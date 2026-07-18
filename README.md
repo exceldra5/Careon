@@ -67,6 +67,7 @@ docs/
   careon_기획서.md             프로젝트 기획서
   careon_구현_및_하네스_계획.md 구현 및 검증 계획
   harness/careon/             schema, template, team spec
+data/                         공유 근거자료, 추출값, RAG와 Vector DB 산출물
 _workspace/                   단계별 검토 및 handoff
 tests/harness/                하네스 검증 테스트
 ```
@@ -75,7 +76,7 @@ tests/harness/                하네스 검증 테스트
 
 - 실제 이름, 생년월일, 병원번호와 연락처를 저장하지 않습니다.
 - 실제 사례를 그대로 옮기지 않고 완전한 가상 시나리오만 사용합니다.
-- 공개·저장 권한이 확인되지 않은 진료지침 원문을 Git에 올리지 않습니다.
+- 공식 원문·추출값·Vector DB는 `data/`에서 공유하되, public 재배포 권한이 확인되지 않은 자료는 Git에 올리지 않습니다.
 - API key, 비밀번호와 접속 토큰을 저장소에 기록하지 않습니다.
 - AI가 작성한 임상 규칙은 반드시 의료 담당자가 원문과 대조하고 승인해야 합니다.
 - 자동 검증은 형식과 참조 무결성을 확인하며 의학적 타당성을 대신하지 않습니다.
@@ -84,6 +85,7 @@ tests/harness/                하네스 검증 테스트
 
 - [프로젝트 기획서](docs/careon_기획서.md)
 - [구현 및 하네스 계획](docs/careon_구현_및_하네스_계획.md)
+- [공유 데이터 구조](data/README.md)
 - [하네스 팀 명세](docs/harness/careon/team-spec.md)
 - [현재 작업 범위](_workspace/00_scope.md)
 

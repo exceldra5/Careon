@@ -1,11 +1,12 @@
-# Local clinical source documents may be licensed or contain sensitive data.
-data/evidence/raw/
-
 # Local secrets and editor/runtime noise.
 .env
 .env.*
 !.env.example
 README.local.md
+
+# Local onboarding handout shared separately with clinical collaborators.
+docs/clinical/
+
 .venv/
 __pycache__/
 *.py[cod]

@@ -51,5 +51,4 @@ description: Turn medically approved CareON source material into traceable draft
 ## References
 
 - `docs/harness/careon/team-spec.md`
-- `README.md#6-의학전공자의-실제-협업-순서`
-
+- `data/README.md`
