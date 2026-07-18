@@ -1,0 +1,14 @@
+# Local clinical source documents may be licensed or contain sensitive data.
+data/evidence/raw/
+
+# Local secrets and editor/runtime noise.
+.env
+.env.*
+!.env.example
+README.local.md
+.venv/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+.DS_Store

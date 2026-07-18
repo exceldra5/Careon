@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://careon.local/schemas/phase-review.schema.json",
+  "title": "CareON phase review record",
+  "type": "object",
+  "required": ["phase", "artifact_version", "status", "reviewer", "reviewed_at", "checks", "blockers"],
+  "properties": {
+    "phase": {"type": "string", "minLength": 1},
+    "artifact_version": {"type": "string", "minLength": 1},
+    "status": {"enum": ["pass", "fix", "blocked"]},
+    "reviewer": {"type": "string", "minLength": 1},
+    "reviewed_at": {"type": "string", "format": "date"},
+    "fix_cycle": {"type": "integer", "minimum": 0, "maximum": 2},
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "passed", "evidence"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "passed": {"type": "boolean"},
+          "evidence": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "blockers": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
+

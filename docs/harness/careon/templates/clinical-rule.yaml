@@ -1,0 +1,25 @@
+# This is a format example, not an approved medical rule.
+# Replace placeholders only from a medically approved source location.
+ruleset_version: "0.1-draft"
+review:
+  status: draft
+  reviewer: null
+  reviewed_at: null
+rules:
+  - id: "RULE-ID"
+    version: "0.1-draft"
+    status: draft
+    required_fields:
+      - "<필수 입력 필드>"
+    conditions:
+      - field: "<구조화 입력 필드>"
+        operator: present
+        value: true
+        unit: null
+        source_ref: "DOCUMENT-ID#LOCATION-1"
+    priority: 0
+    result: needs_info
+    fixed_message_id: "MESSAGE-ID"
+    source_refs:
+      - "DOCUMENT-ID#LOCATION-1"
+

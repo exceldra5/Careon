@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://careon.local/schemas/golden-scenario.schema.json",
+  "title": "CareON Golden scenario",
+  "type": "object",
+  "required": ["scenario_id", "title", "status", "input", "expected", "clinical_review"],
+  "properties": {
+    "scenario_id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]+$"},
+    "title": {"type": "string", "minLength": 1},
+    "status": {"enum": ["draft", "approved", "retired"]},
+    "input": {
+      "type": "object",
+      "required": ["message", "synthetic"],
+      "properties": {
+        "message": {"type": "string", "minLength": 1},
+        "synthetic": {"const": true},
+        "pgdh": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "expected": {
+      "type": "object",
+      "required": ["status", "rule_ids", "source_refs", "missing_fields"],
+      "properties": {
+        "status": {"enum": ["urgent_evaluation", "contact_clinician", "needs_info", "abstain", "self_care"]},
+        "rule_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "source_refs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "missing_fields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      },
+      "additionalProperties": false
+    },
+    "clinical_review": {
+      "type": "object",
+      "required": ["decision", "reviewer", "reviewed_at"],
+      "properties": {
+        "decision": {"enum": ["pending", "approved", "fix", "blocked"]},
+        "reviewer": {"type": ["string", "null"]},
+        "reviewed_at": {"type": ["string", "null"], "format": "date"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+

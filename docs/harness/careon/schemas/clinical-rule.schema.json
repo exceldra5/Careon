@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://careon.local/schemas/clinical-rule.schema.json",
+  "title": "CareON clinical rule collection",
+  "type": "object",
+  "required": ["ruleset_version", "review", "rules"],
+  "properties": {
+    "ruleset_version": {"type": "string", "minLength": 1},
+    "review": {
+      "type": "object",
+      "required": ["status", "reviewer", "reviewed_at"],
+      "properties": {
+        "status": {"enum": ["draft", "approved", "retired"]},
+        "reviewer": {"type": ["string", "null"]},
+        "reviewed_at": {"type": ["string", "null"], "format": "date"}
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/rule"}
+    }
+  },
+  "$defs": {
+    "condition": {
+      "type": "object",
+      "required": ["field", "operator", "value", "source_ref"],
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "operator": {"enum": ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "present"]},
+        "value": {},
+        "unit": {"type": ["string", "null"]},
+        "source_ref": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "status",
+        "required_fields",
+        "conditions",
+        "priority",
+        "result",
+        "fixed_message_id",
+        "source_refs"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]+$"},
+        "version": {"type": "string", "minLength": 1},
+        "status": {"enum": ["draft", "approved", "retired"]},
+        "required_fields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "conditions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}},
+        "priority": {"type": "integer", "minimum": 0},
+        "result": {"enum": ["urgent_evaluation", "contact_clinician", "needs_info"]},
+        "fixed_message_id": {"type": "string", "minLength": 1},
+        "source_refs": {"type": "array", "minItems": 1, "items": {"type": "string"}, "uniqueItems": true}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+
