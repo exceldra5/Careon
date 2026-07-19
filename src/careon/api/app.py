@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from careon import __version__
@@ -67,6 +68,12 @@ def _blocked_response(trace_id: UUID, blockers: list[str]) -> MessageResponse:
 
 def create_app(services: AppServices) -> FastAPI:
     app = FastAPI(title="CareON API", version=__version__)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(request, error):  # type: ignore[no-untyped-def]

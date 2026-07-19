@@ -24,6 +24,7 @@ def quality_commands(python: str) -> tuple[tuple[str, ...], ...]:
             "--cov-report=term-missing",
             "--cov-fail-under=80",
         ),
+        (python, "scripts/run_flutter_gates.py"),
     )
 
 
