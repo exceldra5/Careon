@@ -7,7 +7,6 @@ from careon.api.contracts import (
     ActionContract,
     DecisionStatus,
     MessageRequest,
-    StructuredObservationContract,
 )
 from careon.llm.providers import FakeStructuredProvider
 from careon.rag.pipeline import (
