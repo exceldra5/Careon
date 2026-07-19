@@ -35,9 +35,7 @@ def _scenario_payload(
         "expected": {
             "status": expected_status,
             "rule_ids": ["RULE_TEST_001"] if expected_status != "needs_info" else [],
-            "source_refs": ["SOURCE_TEST_001#fixture"]
-            if expected_status != "needs_info"
-            else [],
+            "source_refs": ["SOURCE_TEST_001#fixture"] if expected_status != "needs_info" else [],
             "missing_fields": ["signal_b"] if expected_status == "needs_info" else [],
         },
         "clinical_review": {

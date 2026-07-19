@@ -1,2 +1,1 @@
-{"scenario_id":"SCENARIO-ID","title":"교체할 가상 시나리오 제목","status":"draft","input":{"message":"실제 환자정보가 아닌 가상 입력으로 교체","synthetic":true,"pgdh":{}},"expected":{"status":"needs_info","rule_ids":[],"source_refs":[],"missing_fields":["교체할 필수 필드"]},"clinical_review":{"decision":"pending","reviewer":null,"reviewed_at":null}}
-
+{"scenario_id":"SCENARIO-ID","title":"교체할 가상 시나리오 제목","status":"draft","input":{"message":"실제 환자정보가 아닌 가상 입력으로 교체","synthetic":true,"pghd":{}},"expected":{"status":"needs_info","rule_ids":[],"source_refs":[],"missing_fields":["교체할 필수 필드"]},"clinical_review":{"decision":"pending","reviewer":null,"reviewed_at":null}}
