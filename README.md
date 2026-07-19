@@ -116,6 +116,17 @@ uvicorn careon.api.app:create_default_app --factory --reload
 메시지 endpoint는 임상 처리기를 호출하지 않고 `configuration_blocked`를
 반환하는 것이 정상입니다.
 
+별도 터미널에서 Flutter Web shell을 실행할 수 있습니다.
+
+```sh
+cd frontend
+flutter run -d chrome --web-port 3000
+```
+
+API 주소를 바꾸려면 `--dart-define=CAREON_API_BASE_URL=http://호스트:포트`를
+추가합니다. Flutter 정적 분석과 테스트만 실행하려면 저장소 root에서
+`python scripts/run_flutter_gates.py`를 사용합니다.
+
 ## 면책
 
 이 저장소의 결과물은 연구·교육·공모전용 프로토타입입니다. 실제 의료적 판단, 진단, 치료 또는 응급상황 대응을 대신하지 않습니다.

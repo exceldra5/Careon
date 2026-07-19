@@ -1,17 +1,21 @@
-# careon_web
+# CareON Flutter Web Shell
 
-A new Flutter project.
+CareON backend의 상태를 재해석하지 않고 표시하는 합성 데이터 전용 Web 화면입니다.
 
-## Getting Started
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome --web-port 3000
+```
 
-This project is a starting point for a Flutter application.
+기본 API 주소는 `http://127.0.0.1:8000`입니다. 다른 주소는 다음처럼 지정합니다.
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter run -d chrome --web-port 3000 \
+  --dart-define=CAREON_API_BASE_URL=http://127.0.0.1:8000
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+승인된 runtime artifact가 없을 때 `configuration_blocked` 화면이 보이는 것이
+정상입니다. 이 화면은 backend가 금지한 행동 안내, 고정 문구, 생성 설명과 근거를
+표시하지 않습니다.

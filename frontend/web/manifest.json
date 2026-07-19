@@ -1,6 +1,6 @@
 {
-    "name": "careon_web",
-    "short_name": "careon_web",
+    "name": "CareON",
+    "short_name": "CareON",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
