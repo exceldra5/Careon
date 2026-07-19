@@ -60,10 +60,32 @@ Only the medical owner can approve clinical content. The coordinator can report 
 - Output: `_workspace/03_contract_review.md`
 - Completion: the medical owner approves scenarios and all hard gates pass
 
+### Pre-gate technical scaffolding
+
+Technical scaffolding may be implemented while Phase 1, 2A, or 2B remains
+`blocked`, provided it cannot produce or activate clinical behavior.
+
+Allowed work:
+
+- repository validation, application skeletons, CI, storage, and API contracts
+- generic rule evaluation using clinically meaningless fixtures
+- artifact loaders that reject missing, draft, retired, or unapproved inputs
+- fake-first LLM, embedding, retrieval, audit, and evaluation interfaces
+- a candidate-only evidence workbench and UI states driven by mock contracts
+
+Non-negotiable restrictions:
+
+- pre-gate work does not change any prior phase to `pass`
+- no clinical threshold, action criterion, fixed message, or source is inferred
+- no candidate artifact becomes active without the required human approvals
+- absent approved artifacts produce `configuration_blocked`, not a clinical result
+- scaffold tests cannot be reported as clinical safety or product readiness evidence
+
 ### Phase 3: Product implementation entry
 
 - Entry requires Phase 0, 1, 2A, and 2B to be `pass`.
 - If any prior phase is `fix` or `blocked`, product implementation remains blocked.
+- Pre-gate technical scaffolding remains non-activatable until this entry gate passes.
 
 ## Handoffs
 
@@ -110,4 +132,3 @@ Use this checklist after backend or Flutter code exists; do not create a separat
 python3 scripts/validate_harness.py
 python3 -m unittest discover -s tests -v
 ```
-
