@@ -8,8 +8,11 @@
 
 ```text
 data/
+  input-specs/
+    candidates/        의료 승인·근거 연결 전 임상 입력 명세 후보
   evidence/
     manifest/          문서 ID, 판본, 출처, 라이선스와 승인 상태
+    pending-permission/ 재배포 권한 확인 전 로컬 분류 영역(commit 금지)
     raw/               재배포가 허용된 공식 원문
     extracted/         원문에서 추출한 텍스트·표·OCR 결과
     chunks/            RAG 검색 단위와 원문 위치 정보
@@ -18,6 +21,16 @@ data/
 ```
 
 빈 디렉터리는 Git에 기록되지 않습니다. 자료를 처음 등록할 때 위 구조에 맞춰 폴더를 만듭니다.
+
+`input-specs/candidates/`의 파일은 화면·API·Rule Engine 입력 항목을 논의하기 위한
+초안입니다. 근거 문서의 정확한 위치와 의료 담당자의 승인 기록이 연결되기 전에는
+active 입력 계약이나 임상 규칙으로 사용하지 않습니다.
+
+`evidence/pending-permission/`은 새 원문을 문서별로 식별하고 checksum을 확인하기
+위한 임시 분류 영역입니다. 이 영역의 원문은 public 재배포 권한이 확인되지 않은
+상태이므로 commit하지 않습니다. 권한이 확인되면 evidence workbench로 manifest를
+등록하고 `raw/candidates/<document-id>/`로 옮깁니다. 권한을 확인할 수 없으면 원문은
+저장소 밖의 승인된 공유 수단으로 이동하고 Git에는 공식 URL과 차단 사유만 남깁니다.
 
 ## 모든 자료에 필요한 추적 정보
 
