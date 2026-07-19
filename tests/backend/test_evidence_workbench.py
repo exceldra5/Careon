@@ -70,8 +70,7 @@ class EvidenceWorkbenchTests(unittest.TestCase):
         self.assertTrue(result.review_path.is_file())
         self.assertEqual(ExtractionStatus.EXTRACTED, result.extraction_status)
         chunks = [
-            json.loads(line)
-            for line in result.chunks_path.read_text(encoding="utf-8").splitlines()
+            json.loads(line) for line in result.chunks_path.read_text(encoding="utf-8").splitlines()
         ]
         self.assertEqual(2, len(chunks))
         self.assertTrue(all(chunk["status"] == "candidate" for chunk in chunks))

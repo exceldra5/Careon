@@ -80,3 +80,27 @@ data/rebuild-vector-index-v3
 ```
 
 자료는 `main`에서 직접 추가하지 않습니다. 별도 branch에서 파일과 추적 정보를 함께 commit하고, Pull Request에서 재배포 권한·환자정보 부재·판본·checksum·재현 설정을 확인한 뒤 merge합니다.
+
+## Candidate 등록 도구
+
+개발 환경을 활성화한 뒤 다음 도구로 원문과 메타데이터를 검토 후보로 등록할
+수 있습니다. 이 명령은 승인이나 active 전환을 수행하지 않습니다.
+
+```sh
+python scripts/evidence_workbench.py \
+  --file "/원문/파일/경로" \
+  --document-id "DOCUMENT_ID" \
+  --title "공식 문서 제목" \
+  --publisher "발행기관" \
+  --version "판본" \
+  --published-at "YYYY-MM-DD" \
+  --source-url "https://공식-출처" \
+  --registered-by "등록자" \
+  --storage-permission metadata_only
+```
+
+`metadata_only`가 안전한 기본값입니다. 이 경우 원문이나 추출 텍스트를 `data/`에
+복사하지 않고 checksum과 공식 메타데이터만 기록합니다. public 재배포 및 파생
+데이터 공유 권한을 확인한 경우에만 `repository_allowed`를 사용합니다. UTF-8
+`.txt`·`.md` 파일은 candidate paragraph와 chunk 검토표가 함께 생성되며, 그 외
+파일은 원문만 candidate로 복사되고 추출 상태가 `manual_required`로 남습니다.
