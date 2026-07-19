@@ -8,7 +8,6 @@ from pathlib import Path
 
 from careon.artifacts.gate import GateStatus, RuntimeArtifactGate
 
-
 REQUIRED_KINDS = ("evidence_manifest", "clinical_rules", "golden_scenarios")
 
 
@@ -128,6 +127,68 @@ class RuntimeArtifactGateTests(unittest.TestCase):
         self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
         self.assertIn("artifact_path_invalid", result.blocker_codes)
         self.assertEqual((), result.active_artifacts)
+
+    def test_invalid_manifest_json_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            manifest_path = root / "activation.json"
+            manifest_path.write_text("{invalid-json}", encoding="utf-8")
+
+            result = RuntimeArtifactGate(root).evaluate(manifest_path)
+
+        self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("activation_manifest_invalid", result.blocker_codes)
+
+    def test_missing_approval_metadata_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            manifest_path = self._write_activation_manifest(root)
+            payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            payload["artifacts"][0]["approval"] = {"reviewer": "", "reviewed_at": None}
+            manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            result = RuntimeArtifactGate(root).evaluate(manifest_path)
+
+        self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("approval_metadata_missing", result.blocker_codes)
+
+    def test_duplicate_artifact_kind_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            manifest_path = self._write_activation_manifest(root)
+            payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            payload["artifacts"].append(payload["artifacts"][0].copy())
+            manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            result = RuntimeArtifactGate(root).evaluate(manifest_path)
+
+        self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("artifact_kind_duplicate", result.blocker_codes)
+        self.assertEqual((), result.active_artifacts)
+
+    def test_unknown_artifact_kind_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            manifest_path = self._write_activation_manifest(root)
+            payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            payload["artifacts"][0]["kind"] = "unknown_fixture_kind"
+            manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            result = RuntimeArtifactGate(root).evaluate(manifest_path)
+
+        self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("artifact_kind_invalid", result.blocker_codes)
+
+    def test_missing_artifact_file_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            manifest_path = self._write_activation_manifest(root)
+            (root / "clinical_rules.json").unlink()
+
+            result = RuntimeArtifactGate(root).evaluate(manifest_path)
+
+        self.assertEqual(GateStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("artifact_file_missing", result.blocker_codes)
 
 
 if __name__ == "__main__":
