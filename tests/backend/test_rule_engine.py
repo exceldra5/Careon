@@ -161,6 +161,10 @@ class DeterministicRuleEngineTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.ABSTAIN, result.status)
         self.assertEqual("no_rule_match", result.abstention_reason)
 
+    def test_rule_rejects_output_outside_deterministic_decision_scope(self) -> None:
+        with self.assertRaisesRegex(ValueError, "rule result"):
+            _rule("RULE_TEST_UNSUPPORTED", result=DecisionStatus.SELF_CARE)
+
 
 if __name__ == "__main__":
     unittest.main()
