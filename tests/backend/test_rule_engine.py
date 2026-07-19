@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import unittest
+
+from careon.api.contracts import DecisionStatus
+from careon.rules.engine import (
+    Condition,
+    DeterministicRuleEngine,
+    Operator,
+    Rule,
+    RuleSet,
+    RuleStatus,
+)
+
+
+def _rule(
+    rule_id: str,
+    *,
+    result: DecisionStatus = DecisionStatus.CONTACT_CLINICIAN,
+    priority: int = 0,
+    condition: Condition | None = None,
+    status: RuleStatus = RuleStatus.APPROVED,
+) -> Rule:
+    active_condition = condition or Condition(
+        field="signal_a",
+        operator=Operator.EQ,
+        value="fixture-match",
+        source_ref="FIXTURE_DOC#section-a",
+    )
+    return Rule(
+        rule_id=rule_id,
+        version="fixture-v1",
+        status=status,
+        required_fields=(active_condition.field,),
+        conditions=(active_condition,),
+        priority=priority,
+        result=result,
+        fixed_message_id=f"MESSAGE_{rule_id}",
+        source_refs=("FIXTURE_DOC#section-a",),
+    )
+
+
+class DeterministicRuleEngineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = DeterministicRuleEngine()
+
+    def test_unapproved_ruleset_is_configuration_blocked(self) -> None:
+        ruleset = RuleSet(
+            version="fixture-v1",
+            status=RuleStatus.DRAFT,
+            rules=(_rule("RULE_TEST_001"),),
+        )
+
+        result = self.engine.evaluate({"signal_a": "fixture-match"}, ruleset)
+
+        self.assertEqual(DecisionStatus.CONFIGURATION_BLOCKED, result.status)
+        self.assertIn("ruleset_not_approved", result.blocker_codes)
+        self.assertEqual((), result.hits)
+
+    def test_missing_required_field_returns_needs_info(self) -> None:
+        ruleset = RuleSet.approved("fixture-v1", (_rule("RULE_TEST_001"),))
+
+        result = self.engine.evaluate({}, ruleset)
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual(("signal_a",), result.missing_fields)
+        self.assertEqual((), result.hits)
+
+    def test_higher_risk_result_wins_over_higher_numeric_priority(self) -> None:
+        ruleset = RuleSet.approved(
+            "fixture-v1",
+            (
+                _rule(
+                    "RULE_TEST_CONTACT",
+                    result=DecisionStatus.CONTACT_CLINICIAN,
+                    priority=999,
+                ),
+                _rule(
+                    "RULE_TEST_URGENT",
+                    result=DecisionStatus.URGENT_EVALUATION,
+                    priority=0,
+                ),
+            ),
+        )
+
+        result = self.engine.evaluate({"signal_a": "fixture-match"}, ruleset)
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual("MESSAGE_RULE_TEST_URGENT", result.fixed_message_id)
+        self.assertEqual(
+            ("RULE_TEST_URGENT", "RULE_TEST_CONTACT"),
+            tuple(hit.rule_id for hit in result.hits),
+        )
+
+    def test_supported_operators_are_deterministic(self) -> None:
+        cases = (
+            (Operator.EQ, "x", "x"),
+            (Operator.NEQ, "x", "y"),
+            (Operator.GT, 5, 4),
+            (Operator.GTE, 5, 5),
+            (Operator.LT, 4, 5),
+            (Operator.LTE, 5, 5),
+            (Operator.CONTAINS, "fixture-token", "token"),
+            (Operator.CONTAINS, ["alpha", "beta"], "beta"),
+            (Operator.PRESENT, "anything", True),
+        )
+        for index, (operator, observed, expected) in enumerate(cases):
+            with self.subTest(operator=operator, observed=observed):
+                condition = Condition(
+                    field="signal_a",
+                    operator=operator,
+                    value=expected,
+                    source_ref="FIXTURE_DOC#operators",
+                )
+                ruleset = RuleSet.approved(
+                    "fixture-v1",
+                    (_rule(f"RULE_TEST_{index:03d}", condition=condition),),
+                )
+
+                result = self.engine.evaluate({"signal_a": observed}, ruleset)
+
+                self.assertEqual(DecisionStatus.CONTACT_CLINICIAN, result.status)
+
+    def test_condition_type_mismatch_abstains_instead_of_downgrading(self) -> None:
+        condition = Condition(
+            field="signal_a",
+            operator=Operator.GT,
+            value=5,
+            source_ref="FIXTURE_DOC#type-check",
+        )
+        ruleset = RuleSet.approved(
+            "fixture-v1",
+            (_rule("RULE_TEST_TYPE", condition=condition),),
+        )
+
+        result = self.engine.evaluate({"signal_a": "not-numeric"}, ruleset)
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertIn("condition_type_mismatch", result.blocker_codes)
+        self.assertEqual((), result.hits)
+
+    def test_retired_rule_is_excluded_from_evaluation(self) -> None:
+        retired = _rule(
+            "RULE_TEST_RETIRED",
+            result=DecisionStatus.URGENT_EVALUATION,
+            status=RuleStatus.RETIRED,
+        )
+        approved = _rule("RULE_TEST_ACTIVE")
+        ruleset = RuleSet.approved("fixture-v1", (retired, approved))
+
+        result = self.engine.evaluate({"signal_a": "fixture-match"}, ruleset)
+
+        self.assertEqual(DecisionStatus.CONTACT_CLINICIAN, result.status)
+        self.assertEqual(("RULE_TEST_ACTIVE",), tuple(hit.rule_id for hit in result.hits))
+
+    def test_no_matching_rule_abstains(self) -> None:
+        ruleset = RuleSet.approved("fixture-v1", (_rule("RULE_TEST_001"),))
+
+        result = self.engine.evaluate({"signal_a": "fixture-no-match"}, ruleset)
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("no_rule_match", result.abstention_reason)
+
+
+if __name__ == "__main__":
+    unittest.main()
