@@ -36,8 +36,9 @@ class RepositorySafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             path = root / "config.txt"
+            private_key_marker = "-----BEGIN " + "PRIVATE KEY-----"
             path.write_text(
-                "-----BEGIN PRIVATE KEY-----\nsynthetic-test-material\n",
+                f"{private_key_marker}\nsynthetic-test-material\n",
                 encoding="utf-8",
             )
 

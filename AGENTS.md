@@ -15,8 +15,11 @@
 
 ## How
 
-- Validate the harness: `python3 scripts/validate_harness.py`
-- Run tests: `python3 -m unittest discover -s tests -v`
+- Create the local environment: `python3 -m venv .venv && source .venv/bin/activate`
+- Install development dependencies: `python -m pip install -e '.[dev]'`
+- Run every local quality gate: `python scripts/run_quality_gates.py`
+- Validate only the harness: `python scripts/validate_harness.py`
+- Run only backend tests with coverage: `python -m pytest --cov=careon`
 - Do not enter product Phase 3 until evidence, rules, and Golden scenarios have explicit medical-review approval.
 - Follow the global commit convention in `~/.codex/rules/ecc/common/git-workflow.md`.
 - Write commit descriptions in Korean using `[<branch>] <gitmoji> <description>`; keep the description concise and imperative.
