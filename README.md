@@ -104,6 +104,18 @@ python scripts/run_quality_gates.py
 임상 승인 자료가 준비되기 전에는 하네스 구조가 통과하더라도
 `Product readiness: blocked`가 표시되는 것이 정상입니다.
 
+로컬 API는 다음 명령으로 실행합니다.
+
+```sh
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+기본 endpoint는 `GET /health`, `POST /api/v1/sessions`,
+`POST /api/v1/sessions/{session_id}/messages`,
+`GET /api/v1/sessions/{session_id}/audit`입니다. 승인된 runtime artifact가 없으면
+메시지 endpoint는 임상 처리기를 호출하지 않고 `configuration_blocked`를
+반환하는 것이 정상입니다.
+
 ## 면책
 
 이 저장소의 결과물은 연구·교육·공모전용 프로토타입입니다. 실제 의료적 판단, 진단, 치료 또는 응급상황 대응을 대신하지 않습니다.

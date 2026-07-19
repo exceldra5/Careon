@@ -125,6 +125,15 @@ class AuditStorage:
             ).all()
         return tuple(self._from_row(row) for row in rows)
 
+    def read_session(self, session_id: UUID) -> tuple[StoredAuditEvent, ...]:
+        with Session(self._engine) as session:
+            rows = session.scalars(
+                select(AuditEventRow)
+                .where(AuditEventRow.session_id == str(session_id))
+                .order_by(AuditEventRow.sequence)
+            ).all()
+        return tuple(self._from_row(row) for row in rows)
+
     def verify_trace(self, trace_id: UUID) -> bool:
         previous_hash: str | None = None
         for stored in self.read_trace(trace_id):
