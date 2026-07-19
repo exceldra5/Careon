@@ -122,8 +122,14 @@ embedding 준비 후 다음 명령으로 같은 case를 비교한다.
   --suite data/ablation/cases/fever-infection-ko-v0.1.json \
   --provider ollama \
   --model qwen3-embedding:0.6b \
-  --dimensions 384
+  --dimensions 384 \
+  --output data/ablation/results/fever-infection-ko-qwen3-embedding-0.6b-v0.1.json
 ```
+
+동일 한국어 case에 `qwen3-embedding:0.6b`를 적용한 결과는 Rule `3/3`, RAG `3/3`,
+결합 `3/3` technical pass다. 따라서 현재 suite에서는 한국어 lexical hashing의 검색
+실패가 다국어 embedding으로 해소되었다. 이 비교는 embedding 선택의 기술적 효과만
+보여주며, case 수가 3개뿐이므로 임상 성능이나 일반화 성능을 입증하지 않는다.
 
 ## 현재 제한
 
@@ -131,7 +137,9 @@ embedding 준비 후 다음 명령으로 같은 case를 비교한다.
 - NCCN 원문은 manifest의 판본 메타데이터 외에는 사용하지 않는다.
 - 환자용 안내 문구, 실제 환자 데이터, 임상 성능 주장은 포함하지 않는다.
 - 이 실험의 `approved`는 ablation 자료 선택을 뜻하며 제품 승인과 다르다.
-- 현재 작업 환경에는 Ollama 실행 파일이 없어 다국어 모델 결과를 아직 생성하지 않았다.
+- 현재 한국어 suite는 3개 synthetic case뿐이며 독립 test set이 아니다.
+- `technical_pass`는 현재 locator top-k 계약 충족만 의미하고 제품 gate는 계속
+  `blocked`다.
 
 ## 권장 비교군
 

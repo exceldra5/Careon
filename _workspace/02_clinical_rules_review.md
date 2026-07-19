@@ -51,5 +51,8 @@
   충족했다.
 - 한국어 case 3개에서는 Rule이 `3/3`을 충족했지만 lexical hashing RAG가 `0/3`으로
   실패했다. 이 결과를 다국어 embedding 도입 필요성의 ablation 기준선으로 보존한다.
+- 동일 한국어 case에 `qwen3-embedding:0.6b` 384차원 embedding을 적용하면 Rule,
+  RAG, 결합 결과가 모두 `3/3`을 충족했다. 이는 현재 synthetic fixture에서의 검색
+  계약 개선이며 임상 검증이나 독립적인 일반화 검증은 아니다.
 - 이 case는 Golden scenario나 임상 검증 자료가 아니라 Rule/RAG 연결을 확인하는
   technical contract fixture다.

@@ -66,6 +66,12 @@ flutter build web --release
 .venv/bin/python scripts/run_ablation_evaluation.py \
   --suite data/ablation/cases/fever-infection-en-v0.1.json \
   --provider hashing
+.venv/bin/python scripts/run_ablation_evaluation.py \
+  --suite data/ablation/cases/fever-infection-ko-v0.1.json \
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --dimensions 384 \
+  --output data/ablation/results/fever-infection-ko-qwen3-embedding-0.6b-v0.1.json
 ```
 
 The expected harness result is structural `pass` plus product readiness `blocked`.
@@ -83,5 +89,7 @@ Final local result:
   `161c3a47546da62be6138d5e34061208f781f54fcf5b087b196e2919352cd0bc`
 - English hashing ablation: Rule `5/5`, RAG `5/5`, combined `5/5`
 - Korean hashing ablation: Rule `3/3`, RAG `0/3`, combined `0/3` (`fix` baseline)
-- Ollama multilingual ablation: provider와 명령 구현 완료, 로컬 실행 파일 부재로 미실행
+- Korean `qwen3-embedding:0.6b` ablation: Rule `3/3`, RAG `3/3`, combined `3/3`
+  (`technical_pass`; synthetic 3-case suite only)
+- Product readiness: 위 ablation 결과와 무관하게 `blocked` 유지
 - Flutter gates: 현재 shell에서 `flutter` 실행 파일을 찾지 못해 `not run`

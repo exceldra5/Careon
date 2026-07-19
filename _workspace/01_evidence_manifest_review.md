@@ -48,4 +48,6 @@
 
 - ablation manifest와 로컬 section 8개로 candidate SQLite Vector DB를 생성했다.
 - 영문 hashing suite와 한국어 다국어 suite가 같은 문서 ID·locator 기대값을 사용한다.
+- 한국어 suite의 locator 검색은 `qwen3-embedding:0.6b`에서 `3/3` technical pass였고,
+  lexical hashing의 `0/3` 기준선과 비교 가능하게 결과 JSON을 보존했다.
 - 검색 결과는 locator·문서 판본·checksum을 유지한 채 구성별 평가에만 사용한다.
