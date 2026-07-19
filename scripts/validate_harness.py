@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 WORKFLOW_SKILLS = (
     ".agents/skills/careon-orchestrator/SKILL.md",
     ".agents/skills/careon-safety-evaluator/SKILL.md",

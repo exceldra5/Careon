@@ -19,13 +19,15 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual("configuration_blocked", settings.clinical_readiness)
 
     def test_invalid_boolean_environment_value_is_rejected(self) -> None:
-        with patch.dict(
-            os.environ,
-            {"CAREON_EXTERNAL_LLM_ENABLED": "sometimes"},
-            clear=True,
+        with (
+            patch.dict(
+                os.environ,
+                {"CAREON_EXTERNAL_LLM_ENABLED": "sometimes"},
+                clear=True,
+            ),
+            self.assertRaisesRegex(ValueError, "CAREON_EXTERNAL_LLM_ENABLED"),
         ):
-            with self.assertRaisesRegex(ValueError, "CAREON_EXTERNAL_LLM_ENABLED"):
-                AppSettings.from_environment()
+            AppSettings.from_environment()
 
     def test_repr_does_not_expose_api_key(self) -> None:
         with patch.dict(

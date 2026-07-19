@@ -11,7 +11,6 @@ from scripts.validate_harness import (
     validate_skill,
 )
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
