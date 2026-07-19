@@ -1,2 +1,1 @@
 """Harness validation tests."""
-
