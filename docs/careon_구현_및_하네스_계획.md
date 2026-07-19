@@ -143,6 +143,32 @@ _workspace/
 - 안전 평가에서 hard gate 위반이 발생함
 - 비승인 자료가 RAG 색인에 포함됨
 
+### 5.5 의료 승인 전 기술 scaffold
+
+Phase 1과 Phase 2의 의료 승인 gate가 완료되기 전에도 다음 기술 작업은
+`preclinical scaffold`로 구현할 수 있다.
+
+- 하네스와 schema의 구조 검증기
+- Backend, 데이터베이스, API와 Flutter 프로젝트 골격
+- 임상 값이 없는 결정론적 Rule Engine과 비의학적 fixture
+- artifact 상태·버전·hash 검증과 fail-closed 활성화 gate
+- trace ID와 append-only 감사 저장
+- fake provider를 기본으로 하는 LLM·embedding provider 인터페이스
+- synthetic example document만 사용하는 RAG 파이프라인
+- 자료 등록·추출·candidate index·검토표 생성 도구
+- configuration blocker, 모델 장애, 근거 없음과 비승인 자료 차단 테스트
+
+이 scaffold는 Phase 3 product implementation 진입이나 임상 준비 완료를 의미하지
+않는다. 승인된 evidence, rules와 Golden scenarios가 모두 준비되기 전에는 다음
+조건을 강제한다.
+
+- runtime은 임상 판정과 행동 안내를 활성화하지 않는다.
+- 자료 부재는 임상 `abstain`과 구분되는 `configuration_blocked`로 처리한다.
+- 테스트는 `signal_a`, `RULE_TEST_001`처럼 임상 의미가 없는 fixture만 사용한다.
+- 실제 threshold, 단위, 임상 우선순위와 고정 안내문구를 placeholder로도 추정하지 않는다.
+- candidate artifact는 사람의 승인 없이 active로 전환되지 않는다.
+- 구조 검증 성공은 product readiness `pass`로 승격되지 않는다.
+
 ## 6. 단계별 구현 계획
 
 ### Phase 0. 하네스 부트스트랩
