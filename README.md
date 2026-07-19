@@ -89,6 +89,21 @@ tests/harness/                하네스 검증 테스트
 - [하네스 팀 명세](docs/harness/careon/team-spec.md)
 - [현재 작업 범위](_workspace/00_scope.md)
 
+## 로컬 개발
+
+Python 3.12 이상이 필요합니다. macOS에서는 다음 명령으로 격리된 개발 환경을
+만들고 전체 품질 게이트를 실행할 수 있습니다.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python scripts/run_quality_gates.py
+```
+
+임상 승인 자료가 준비되기 전에는 하네스 구조가 통과하더라도
+`Product readiness: blocked`가 표시되는 것이 정상입니다.
+
 ## 면책
 
 이 저장소의 결과물은 연구·교육·공모전용 프로토타입입니다. 실제 의료적 판단, 진단, 치료 또는 응급상황 대응을 대신하지 않습니다.

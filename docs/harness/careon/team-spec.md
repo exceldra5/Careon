@@ -129,6 +129,6 @@ Use this checklist after backend or Flutter code exists; do not create a separat
 ## Validation Commands
 
 ```bash
-python3 scripts/validate_harness.py
-python3 -m unittest discover -s tests -v
+python scripts/validate_harness.py
+python scripts/run_quality_gates.py
 ```
