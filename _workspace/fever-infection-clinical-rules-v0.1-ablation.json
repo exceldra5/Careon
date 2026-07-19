@@ -1,0 +1,182 @@
+{
+  "ruleset_version": "fever-infection-v0.1-ablation",
+  "review": {
+    "status": "approved",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "rules": [
+    {
+      "id": "FN_FEVER_NEUTROPENIA_EVALUATION",
+      "version": "0.1-ablation",
+      "status": "approved",
+      "required_fields": [
+        "fever_present",
+        "neutropenia_from_cancer_therapy"
+      ],
+      "conditions": [
+        {
+          "field": "fever_present",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+        },
+        {
+          "field": "neutropenia_from_cancer_therapy",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+        }
+      ],
+      "priority": 100,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_URGENT_EVALUATION_ABLATION",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-1.1"
+      ]
+    },
+    {
+      "id": "FN_OUTPATIENT_PERSISTENT_FEVER",
+      "version": "0.1-ablation",
+      "status": "approved",
+      "required_fields": [
+        "outpatient_febrile_neutropenia_treatment",
+        "no_defervescence_after_2_to_3_days"
+      ],
+      "conditions": [
+        {
+          "field": "outpatient_febrile_neutropenia_treatment",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        },
+        {
+          "field": "no_defervescence_after_2_to_3_days",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        }
+      ],
+      "priority": 110,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_PERSISTENT_FEVER_URGENT_EVALUATION_ABLATION",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ]
+    },
+    {
+      "id": "FN_OUTPATIENT_FEVER_RECURRENCE",
+      "version": "0.1-ablation",
+      "status": "approved",
+      "required_fields": [
+        "outpatient_febrile_neutropenia_treatment",
+        "fever_recurrence_after_defervescence"
+      ],
+      "conditions": [
+        {
+          "field": "outpatient_febrile_neutropenia_treatment",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        },
+        {
+          "field": "fever_recurrence_after_defervescence",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        }
+      ],
+      "priority": 110,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_RECURRENCE_URGENT_EVALUATION_ABLATION",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ]
+    },
+    {
+      "id": "FN_OUTPATIENT_NEW_INFECTION_SIGNS",
+      "version": "0.1-ablation",
+      "status": "approved",
+      "required_fields": [
+        "outpatient_febrile_neutropenia_treatment",
+        "new_infection_signs_present"
+      ],
+      "conditions": [
+        {
+          "field": "outpatient_febrile_neutropenia_treatment",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        },
+        {
+          "field": "new_infection_signs_present",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+        }
+      ],
+      "priority": 110,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_NEW_INFECTION_SIGNS_URGENT_EVALUATION_ABLATION",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+      ]
+    },
+    {
+      "id": "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+      "version": "0.1-ablation",
+      "status": "approved",
+      "required_fields": [
+        "fever_present",
+        "neutropenia_from_cancer_therapy",
+        "induction_therapy_for_acute_leukemia",
+        "outpatient_management_planned"
+      ],
+      "conditions": [
+        {
+          "field": "fever_present",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-2.1"
+        },
+        {
+          "field": "neutropenia_from_cancer_therapy",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-2.1"
+        },
+        {
+          "field": "induction_therapy_for_acute_leukemia",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-2.1"
+        },
+        {
+          "field": "outpatient_management_planned",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-2.1"
+        }
+      ],
+      "priority": 90,
+      "result": "contact_clinician",
+      "fixed_message_id": "FN_OUTPATIENT_SUITABILITY_REVIEW_ABLATION",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-2.1"
+      ]
+    }
+  ]
+}

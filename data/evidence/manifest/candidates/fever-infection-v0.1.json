@@ -1,0 +1,98 @@
+{
+  "manifest_version": "fever-infection-v0.1-draft",
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "documents": [
+    {
+      "document_id": "ASCO-IDSA-FN-2018",
+      "title": "Outpatient Management of Fever and Neutropenia in Adults Treated for Malignancy: American Society of Clinical Oncology and Infectious Diseases Society of America Clinical Practice Guideline Update Summary",
+      "publisher": "American Society of Clinical Oncology and Infectious Diseases Society of America",
+      "version": "JOP-14-4-2018",
+      "published_at": "2018-03-08",
+      "source_url": "https://ascopubs.org/doi/10.1200/JOP.18.00016",
+      "original_filename": "04_체온(발열_감염)_2018.pdf",
+      "sha256": "80fedc769d9d1658b3912b1f88590de767469ef10a1f5a5434ec6f9461957d57",
+      "status": "draft",
+      "storage_permission": "metadata_only",
+      "registered_by": "CareON project coordinator",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-1.1",
+          "locator": "PDF page 2; printed page 251; Recommendation 1.1",
+          "clinical_scope": "암 치료 관련 호중구감소 환자의 발열을 감염으로 간주하고 진단 평가하는 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-2.1",
+          "locator": "PDF page 4; printed page 253; Recommendation 2.1 and qualifying statements",
+          "clinical_scope": "외래 관리 후보 선정과 급성백혈병 관해유도치료·조혈모세포이식 환자의 외래 치료 적합성 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-4.1",
+          "locator": "PDF page 5; printed page 254; Recommendation 4.1",
+          "clinical_scope": "외래 관리 후보인 발열성 호중구감소 환자의 초기 경험적 치료 장소 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-6.1",
+          "locator": "PDF page 5; printed page 254; Recommendation 6.1",
+          "clinical_scope": "외래 치료 중 지속·재발 발열 또는 새로운 감염 징후가 있을 때 재평가와 입원 검토 범위"
+        }
+      ]
+    },
+    {
+      "document_id": "ELN-AML-2022",
+      "title": "Diagnosis and management of AML in adults: 2022 recommendations from an international expert panel on behalf of the ELN",
+      "publisher": "European LeukemiaNet",
+      "version": "Blood-140-12-2022",
+      "published_at": "2022-09-22",
+      "source_url": "https://ashpublications.org/blood/article/140/12/1345/485817/Diagnosis-and-management-of-AML-in-adults-2022",
+      "original_filename": "05_위험군분류_MRD_혈액수치_호흡_출혈_부정맥_ELN2022.pdf",
+      "sha256": "2e627889e0dd89b009ce0fb3b853b957cf24fe2a225abb0cf985a27fe2fb5f99",
+      "status": "draft",
+      "storage_permission": "metadata_only",
+      "registered_by": "CareON project coordinator",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+          "locator": "PDF page 12; printed page 1356; Table 4, footnote c",
+          "clinical_scope": "AML 진단 시 신체검사에서 확인하는 감염 징후의 해부학적 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+          "locator": "PDF pages 12-13; printed pages 1356-1357; Table 4 and footnote h",
+          "clinical_scope": "폐 감염이 의심될 때 흉부 영상검사를 고려하는 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION",
+          "locator": "PDF page 26; printed page 1370; Supportive care, Anti-infectious prophylaxis",
+          "clinical_scope": "AML 감염 예방·치료에서 기관별 감염원과 약제내성 양상을 우선 고려하는 범위"
+        }
+      ]
+    },
+    {
+      "document_id": "NCCN-AML-V4.2026",
+      "title": "NCCN Clinical Practice Guidelines in Oncology: Acute Myeloid Leukemia",
+      "publisher": "National Comprehensive Cancer Network",
+      "version": "4.2026",
+      "published_at": "2026-06-26",
+      "source_url": "https://www.nccn.org/professionals/physician_gls/pdf/aml.pdf",
+      "original_filename": "06_MRD_혈액수치_호흡_NCCN2026.pdf",
+      "sha256": "983e2874bcbfdb12baaa9902d453ba4ada3c2c36b53582063877a797d9df5cfc",
+      "status": "draft",
+      "storage_permission": "metadata_only",
+      "registered_by": "CareON project coordinator",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "NCCN-AML-V4.2026#COVER-TOC",
+          "locator": "PDF pages 1-3; cover, use notice, and table of contents only",
+          "clinical_scope": "판본 식별과 AML supportive care 절의 존재 확인; 임상 규칙 또는 RAG 내용 추출에는 사용하지 않음"
+        }
+      ]
+    }
+  ]
+}

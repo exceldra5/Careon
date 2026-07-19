@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "observation": {
+    "fever_present": true,
+    "neutropenia_from_cancer_therapy": true,
+    "outpatient_febrile_neutropenia_treatment": false,
+    "no_defervescence_after_2_to_3_days": false,
+    "fever_recurrence_after_defervescence": false,
+    "new_infection_signs_present": false,
+    "induction_therapy_for_acute_leukemia": false,
+    "outpatient_management_planned": false
+  }
+}

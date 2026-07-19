@@ -7,6 +7,13 @@ README.local.md
 # Local onboarding handout shared separately with clinical collaborators.
 docs/clinical/
 
+# Evidence source files awaiting public redistribution permission.
+data/evidence/pending-permission/
+
+# Local ablation indexes contain source text that is not approved for public redistribution.
+data/vector-db/local-ablation/
+data/retrieval-preview/local-ablation/
+
 .venv/
 __pycache__/
 *.py[cod]

@@ -1,0 +1,152 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from careon.api.contracts import DecisionStatus
+from careon.rag.ablation import AblationArtifactError, AblationCorpusLoader
+from careon.rules.ablation import AblationRuleSetLoader
+from careon.rules.engine import DeterministicRuleEngine
+
+
+def _manifest(*, storage_permission: str = "local_only") -> dict[str, object]:
+    return {
+        "manifest_version": "fixture-manifest-v1-ablation",
+        "review": {"status": "approved", "reviewer": None, "reviewed_at": None},
+        "documents": [
+            {
+                "document_id": "FIXTURE_DOC_001",
+                "title": "Synthetic Fixture Document",
+                "publisher": "Fixture Publisher",
+                "version": "fixture-v1",
+                "published_at": "2000-01-01",
+                "source_url": "https://example.com/fixture",
+                "original_filename": "fixture.pdf",
+                "sha256": "a" * 64,
+                "status": "approved",
+                "storage_permission": storage_permission,
+                "registered_by": "fixture",
+                "registered_at": "2000-01-01",
+                "source_locations": [
+                    {
+                        "location_id": "FIXTURE_DOC_001#section-a",
+                        "locator": "PDF page 1",
+                        "clinical_scope": "Synthetic test scope",
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def _rules() -> dict[str, object]:
+    return {
+        "ruleset_version": "fixture-rules-v1-ablation",
+        "review": {"status": "approved", "reviewer": None, "reviewed_at": None},
+        "rules": [
+            {
+                "id": "FIXTURE_RULE_001",
+                "version": "fixture-v1-ablation",
+                "status": "approved",
+                "required_fields": ["fixture_signal"],
+                "conditions": [
+                    {
+                        "field": "fixture_signal",
+                        "operator": "eq",
+                        "value": True,
+                        "unit": None,
+                        "source_ref": "FIXTURE_DOC_001#section-a",
+                    }
+                ],
+                "priority": 100,
+                "result": "urgent_evaluation",
+                "fixed_message_id": "FIXTURE_URGENT_MESSAGE",
+                "source_refs": ["FIXTURE_DOC_001#section-a"],
+            }
+        ],
+    }
+
+
+class AblationArtifactLoaderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary_directory.name)
+        self.manifest_path = self.root / "manifest.json"
+        self.rules_path = self.root / "rules.json"
+        self.sections_path = self.root / "sections.json"
+        self._write(self.manifest_path, _manifest())
+        self._write(self.rules_path, _rules())
+        self._write(
+            self.sections_path,
+            {
+                "corpus_version": "fixture-corpus-v1-ablation",
+                "manifest_version": "fixture-manifest-v1-ablation",
+                "sections": [
+                    {
+                        "document_id": "FIXTURE_DOC_001",
+                        "location_id": "FIXTURE_DOC_001#section-a",
+                        "text": "synthetic fever infection fixture",
+                    }
+                ],
+            },
+        )
+
+    def tearDown(self) -> None:
+        self.temporary_directory.cleanup()
+
+    @staticmethod
+    def _write(path: Path, payload: dict[str, object]) -> None:
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_reviewerless_ablation_rules_load_and_run(self) -> None:
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        result = DeterministicRuleEngine().evaluate({"fixture_signal": True}, ruleset)
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual(("FIXTURE_RULE_001",), tuple(hit.rule_id for hit in result.hits))
+
+    def test_rule_loader_rejects_unknown_source_reference(self) -> None:
+        payload = _rules()
+        payload["rules"][0]["source_refs"] = ["FIXTURE_DOC_001#unknown"]  # type: ignore[index]
+        self._write(self.rules_path, payload)
+
+        with self.assertRaisesRegex(AblationArtifactError, "source reference"):
+            AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+    def test_rule_loader_rejects_non_ablation_version(self) -> None:
+        payload = _rules()
+        payload["ruleset_version"] = "fixture-rules-v1"
+        self._write(self.rules_path, payload)
+
+        with self.assertRaisesRegex(AblationArtifactError, "ablation"):
+            AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+    def test_corpus_loader_builds_traceable_chunks(self) -> None:
+        corpus = AblationCorpusLoader().load(self.manifest_path, self.sections_path)
+
+        self.assertEqual("fixture-manifest-v1-ablation", corpus.manifest_version)
+        self.assertEqual("fixture-corpus-v1-ablation", corpus.corpus_version)
+        self.assertEqual(1, len(corpus.chunks))
+        self.assertEqual("FIXTURE_DOC_001", corpus.chunks[0].document_id)
+        self.assertEqual("FIXTURE_DOC_001#section-a", corpus.chunks[0].locator)
+
+    def test_corpus_loader_rejects_metadata_only_document_text(self) -> None:
+        self._write(self.manifest_path, _manifest(storage_permission="metadata_only"))
+
+        with self.assertRaisesRegex(AblationArtifactError, "local text use"):
+            AblationCorpusLoader().load(self.manifest_path, self.sections_path)
+
+    def test_corpus_loader_rejects_manifest_version_mismatch(self) -> None:
+        sections = json.loads(self.sections_path.read_text(encoding="utf-8"))
+        sections["manifest_version"] = "different-v1-ablation"
+        self._write(self.sections_path, sections)
+
+        with self.assertRaisesRegex(AblationArtifactError, "manifest version"):
+            AblationCorpusLoader().load(self.manifest_path, self.sections_path)
+
+
+if __name__ == "__main__":
+    unittest.main()

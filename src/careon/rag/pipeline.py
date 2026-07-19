@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -28,6 +30,11 @@ class RetrievalStatus(StrEnum):
     GROUNDED = "grounded"
     NO_EVIDENCE = "no_evidence"
     CONFIGURATION_BLOCKED = "configuration_blocked"
+
+
+class ExecutionMode(StrEnum):
+    PRODUCT = "product"
+    ABLATION = "ablation"
 
 
 @dataclass(frozen=True)
@@ -93,6 +100,7 @@ class RetrievalResult:
     status: RetrievalStatus
     matches: tuple[RetrievalMatch, ...] = ()
     blockers: tuple[str, ...] = ()
+    execution_mode: ExecutionMode = ExecutionMode.PRODUCT
 
     @property
     def blocker_codes(self) -> tuple[str, ...]:
@@ -140,6 +148,46 @@ class FakeEmbeddingProvider:
             return self._vectors[text]
         except KeyError as error:
             raise ValueError("no deterministic embedding fixture is configured") from error
+
+
+class HashingEmbeddingProvider:
+    """Dependency-free lexical baseline for reproducible local ablations."""
+
+    def __init__(self, dimensions: int = 384) -> None:
+        if dimensions < 32:
+            raise ValueError("hashing embedding dimensions must be at least 32")
+        self.dimensions = dimensions
+        self.model = f"careon-hashing-chargram-v1:{dimensions}"
+
+    def embed(self, text: str) -> tuple[float, ...]:
+        features = self._features(text)
+        if not features:
+            return (0.0,) * self.dimensions
+        values = [0.0] * self.dimensions
+        for feature, count in Counter(features).items():
+            digest = hashlib.sha256(feature.encode("utf-8")).digest()
+            index = int.from_bytes(digest[:8], "big") % self.dimensions
+            sign = 1.0 if digest[8] & 1 else -1.0
+            values[index] += sign * (1.0 + math.log(count))
+        norm = math.sqrt(sum(value * value for value in values))
+        if norm == 0:
+            return tuple(values)
+        return tuple(value / norm for value in values)
+
+    @staticmethod
+    def _features(text: str) -> tuple[str, ...]:
+        tokens = re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE)
+        features: list[str] = []
+        for token in tokens:
+            features.append(f"word:{token}")
+            for width in (2, 3, 4):
+                if len(token) < width:
+                    continue
+                features.extend(
+                    f"char{width}:{token[index : index + width]}"
+                    for index in range(len(token) - width + 1)
+                )
+        return tuple(features)
 
 
 class EmbeddingProvider(Protocol):
@@ -339,33 +387,112 @@ class RagPipeline:
                 blockers=("embedding_model_mismatch",),
             )
 
-        query_vector = self._embedding.embed(query)
-        query_norm = math.sqrt(sum(value * value for value in query_vector))
-        if query_norm == 0:
-            return RetrievalResult(status=RetrievalStatus.NO_EVIDENCE)
-
-        matches: list[RetrievalMatch] = []
-        for embedded in self._store.chunks(index_id):
-            if embedded.chunk.source_status != EvidenceStatus.APPROVED:
-                continue
-            if len(embedded.vector) != len(query_vector):
-                return RetrievalResult(
-                    status=RetrievalStatus.CONFIGURATION_BLOCKED,
-                    blockers=("index_vector_invalid",),
-                )
-            vector_norm = math.sqrt(sum(value * value for value in embedded.vector))
-            if vector_norm == 0:
-                continue
-            score = sum(
-                query_value * chunk_value
-                for query_value, chunk_value in zip(query_vector, embedded.vector, strict=True)
-            ) / (query_norm * vector_norm)
-            if score > 0:
-                matches.append(RetrievalMatch(chunk=embedded.chunk, score=score))
-
-        if not matches:
-            return RetrievalResult(status=RetrievalStatus.NO_EVIDENCE)
-        ordered = tuple(
-            sorted(matches, key=lambda item: (-item.score, item.chunk.chunk_id))[:top_k]
+        return _rank_chunks(
+            self._store,
+            self._embedding,
+            index_id,
+            query,
+            top_k,
+            ExecutionMode.PRODUCT,
+            min_score=0.0,
         )
-        return RetrievalResult(status=RetrievalStatus.GROUNDED, matches=ordered)
+
+
+class AblationRagPipeline:
+    """Search an explicitly marked candidate index without activating product RAG."""
+
+    def __init__(self, store: SqliteVectorStore, embedding: EmbeddingProvider) -> None:
+        self._store = store
+        self._embedding = embedding
+
+    def retrieve_candidate(
+        self,
+        index_id: str,
+        query: str,
+        top_k: int = 3,
+        min_score: float = 0.1,
+    ) -> RetrievalResult:
+        if top_k < 1:
+            raise ValueError("top_k must be positive")
+        if not 0.0 <= min_score <= 1.0:
+            raise ValueError("min_score must be between 0 and 1")
+        index = self._store.index_record(index_id)
+        if index is None or index["status"] != IndexStatus.CANDIDATE.value:
+            return RetrievalResult(
+                status=RetrievalStatus.CONFIGURATION_BLOCKED,
+                blockers=("candidate_index_missing",),
+                execution_mode=ExecutionMode.ABLATION,
+            )
+        if not str(index["version"]).endswith("-ablation") or not str(
+            index["manifest_version"]
+        ).endswith("-ablation"):
+            return RetrievalResult(
+                status=RetrievalStatus.CONFIGURATION_BLOCKED,
+                blockers=("index_not_ablation",),
+                execution_mode=ExecutionMode.ABLATION,
+            )
+        if index["embedding_model"] != self._embedding.model:
+            return RetrievalResult(
+                status=RetrievalStatus.CONFIGURATION_BLOCKED,
+                blockers=("embedding_model_mismatch",),
+                execution_mode=ExecutionMode.ABLATION,
+            )
+        return _rank_chunks(
+            self._store,
+            self._embedding,
+            index_id,
+            query,
+            top_k,
+            ExecutionMode.ABLATION,
+            min_score=min_score,
+        )
+
+
+def _rank_chunks(
+    store: SqliteVectorStore,
+    embedding: EmbeddingProvider,
+    index_id: str,
+    query: str,
+    top_k: int,
+    execution_mode: ExecutionMode,
+    min_score: float,
+) -> RetrievalResult:
+    query_vector = embedding.embed(query)
+    query_norm = math.sqrt(sum(value * value for value in query_vector))
+    if query_norm == 0:
+        return RetrievalResult(
+            status=RetrievalStatus.NO_EVIDENCE,
+            execution_mode=execution_mode,
+        )
+
+    matches: list[RetrievalMatch] = []
+    for embedded in store.chunks(index_id):
+        if embedded.chunk.source_status != EvidenceStatus.APPROVED:
+            continue
+        if len(embedded.vector) != len(query_vector):
+            return RetrievalResult(
+                status=RetrievalStatus.CONFIGURATION_BLOCKED,
+                blockers=("index_vector_invalid",),
+                execution_mode=execution_mode,
+            )
+        vector_norm = math.sqrt(sum(value * value for value in embedded.vector))
+        if vector_norm == 0:
+            continue
+        score = sum(
+            query_value * chunk_value
+            for query_value, chunk_value in zip(query_vector, embedded.vector, strict=True)
+        ) / (query_norm * vector_norm)
+        if score > 0 and score >= min_score:
+            matches.append(RetrievalMatch(chunk=embedded.chunk, score=score))
+
+    if not matches:
+        return RetrievalResult(
+            status=RetrievalStatus.NO_EVIDENCE,
+            execution_mode=execution_mode,
+        )
+    ordered = tuple(sorted(matches, key=lambda item: (-item.score, item.chunk.chunk_id))[:top_k])
+    return RetrievalResult(
+        status=RetrievalStatus.GROUNDED,
+        matches=ordered,
+        execution_mode=execution_mode,
+    )

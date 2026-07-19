@@ -1,0 +1,105 @@
+{
+  "ruleset_version": "fever-infection-v0.1-draft",
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "rules": [
+    {
+      "id": "FN_FEVER_NEUTROPENIA_EVALUATION",
+      "version": "0.1-draft",
+      "status": "draft",
+      "required_fields": [
+        "fever_present",
+        "neutropenia_from_cancer_therapy"
+      ],
+      "conditions": [
+        {
+          "field": "fever_present",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+        },
+        {
+          "field": "neutropenia_from_cancer_therapy",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+        }
+      ],
+      "priority": 100,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_URGENT_EVALUATION_DRAFT",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-1.1",
+        "ASCO-IDSA-FN-2018#REC-4.1"
+      ]
+    },
+    {
+      "id": "FN_OUTPATIENT_FEVER_RECURRENCE",
+      "version": "0.1-draft",
+      "status": "draft",
+      "required_fields": [
+        "outpatient_febrile_neutropenia_treatment",
+        "fever_recurrence_after_defervescence"
+      ],
+      "conditions": [
+        {
+          "field": "outpatient_febrile_neutropenia_treatment",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        },
+        {
+          "field": "fever_recurrence_after_defervescence",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        }
+      ],
+      "priority": 110,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_RECURRENCE_URGENT_EVALUATION_DRAFT",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ]
+    },
+    {
+      "id": "FN_OUTPATIENT_NEW_INFECTION_SIGNS",
+      "version": "0.1-draft",
+      "status": "draft",
+      "required_fields": [
+        "outpatient_febrile_neutropenia_treatment",
+        "new_infection_signs_present"
+      ],
+      "conditions": [
+        {
+          "field": "outpatient_febrile_neutropenia_treatment",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        },
+        {
+          "field": "new_infection_signs_present",
+          "operator": "eq",
+          "value": true,
+          "unit": null,
+          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+        }
+      ],
+      "priority": 110,
+      "result": "urgent_evaluation",
+      "fixed_message_id": "FN_NEW_INFECTION_SIGNS_URGENT_EVALUATION_DRAFT",
+      "source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+      ]
+    }
+  ]
+}

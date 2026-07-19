@@ -27,11 +27,17 @@
 - Flutter Web shell with backend enum parity and blocked-state output suppression
 - approved-scenario-only technical evaluation runner
 - ephemeral backend/Flutter contract E2E fixture harness
+- reviewer metadata 없이도 `-ablation` artifact만 허용하는 별도 Rule/RAG loader
+- ASCO-IDSA·ELN locator에 연결된 발열·감염 ablation Rule Set 5개
+- 외부 모델 없이 재현 가능한 hashing character n-gram embedding baseline
+- candidate index만 검색하고 product RAG activation을 우회하지 않는 ablation pipeline
+- local-only section 8개로 재생성 가능한 SQLite Vector DB 빌더와 검색 CLI
+- synthetic 선언을 강제하는 Rule Engine 실행 CLI
 
 ## Not Implemented or Activated
 
 - real or inferred medical thresholds, units, criteria, or emergency wording
-- medically approved evidence manifest, clinical rules, or Golden scenarios
+- 제품 활성화용 approval metadata가 포함된 evidence, rules, Golden scenarios
 - active production vector index or real clinical corpus
 - real-patient data, authentication, deployment, EMR, or wearable integration
 - clinical validation, medical-device evidence, or release approval
@@ -46,12 +52,25 @@ cd frontend
 flutter build web --release
 ```
 
+발열·감염 ablation은 다음 문서를 기준으로 실행한다.
+
+```sh
+.venv/bin/python scripts/evaluate_ablation_rules.py \
+  data/ablation/synthetic-observations/fever-neutropenia.json
+.venv/bin/python scripts/build_ablation_rag.py \
+  --query "fever recurrence after a period of defervescence new signs infection"
+```
+
 The expected harness result is structural `pass` plus product readiness `blocked`.
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `92 passed`
-- Backend branch coverage: `91.32%`
-- Flutter unit/widget tests: `5 passed`
-- Flutter static analysis: `pass`
-- Flutter release Web build: `pass`
+- Backend, harness, script, and E2E tests: `104 passed`
+- Backend branch coverage: `89.05%`
+- Ruff lint and format: `pass`
+- Repository safety scan: `pass`
+- Harness structure: `pass`
+- Product readiness: `blocked` as intended
+- Local ablation index: `8 chunks`, deterministic SHA-256
+  `161c3a47546da62be6138d5e34061208f781f54fcf5b087b196e2919352cd0bc`
+- Flutter gates: 현재 shell에서 `flutter` 실행 파일을 찾지 못해 `not run`

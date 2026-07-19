@@ -71,6 +71,10 @@ active 입력 계약이나 임상 규칙으로 사용하지 않습니다.
 
 Vector DB는 승인 근거 자체가 아니라 재생성 가능한 검색 산출물입니다. 원문·manifest·설정과 함께 추적되어야 합니다.
 
+`vector-db/local-ablation/`은 재배포가 허용되지 않은 로컬 section text를 포함할 수
+있으므로 Git에서 제외합니다. 이 경로의 index는 제품용 active index가 아니며,
+`docs/ablation/fever-infection.md`의 ablation 명령으로만 재생성합니다.
+
 ## 대용량 파일
 
 GitHub는 일반 Git에서 50 MiB를 넘는 파일에 경고하고 100 MiB를 넘는 파일을 차단합니다. 파일을 commit하기 전에 크기를 확인하고, 큰 PDF나 Vector DB는 개발 담당자가 Git LFS 또는 GitHub Release 같은 공유 방식을 정합니다.
