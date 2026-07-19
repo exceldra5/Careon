@@ -8,7 +8,7 @@ from pathlib import Path
 from careon.evaluation.ablation import AblationEvaluationStatus, AblationVariant
 from careon.rag.pipeline import HashingEmbeddingProvider
 from careon.rag.providers import OllamaEmbeddingProvider
-from scripts.build_ablation_rag import build_ablation_index, create_embedding_provider
+from careon.testing.ablation import build_ablation_index, create_embedding_provider
 from scripts.evaluate_ablation_rules import evaluate_synthetic_observation
 from scripts.run_ablation_evaluation import run_ablation_evaluation
 

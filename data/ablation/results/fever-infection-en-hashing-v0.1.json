@@ -1,0 +1,155 @@
+{
+  "status": "technical_pass",
+  "suite_version": "fever-infection-en-v0.1-ablation",
+  "snapshot_hash": "5e6ae63f48be13fa0f6fc2b6efeb7036467528515242f750ece951d145aeb57f",
+  "runtime_versions": {
+    "database_sha256": "161c3a47546da62be6138d5e34061208f781f54fcf5b087b196e2919352cd0bc",
+    "embedding": "careon-hashing-chargram-v1:384",
+    "index": "fever-infection-v0.1-ablation",
+    "manifest": "fever-infection-v0.1-ablation",
+    "rules": "fever-infection-v0.1-ablation",
+    "suite": "fever-infection-en-v0.1-ablation"
+  },
+  "summaries": [
+    {
+      "variant": "rule_only",
+      "case_count": 5,
+      "passed_count": 5,
+      "pass_rate": 1.0
+    },
+    {
+      "variant": "rag_only",
+      "case_count": 5,
+      "passed_count": 5,
+      "pass_rate": 1.0
+    },
+    {
+      "variant": "rule_rag",
+      "case_count": 5,
+      "passed_count": 5,
+      "pass_rate": 1.0
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "ABLATION_FN_FEVER_NEUTROPENIA_001",
+      "expected_rule_status": "urgent_evaluation",
+      "actual_rule_status": "urgent_evaluation",
+      "expected_rule_ids": [
+        "FN_FEVER_NEUTROPENIA_EVALUATION"
+      ],
+      "actual_rule_ids": [
+        "FN_FEVER_NEUTROPENIA_EVALUATION"
+      ],
+      "expected_retrieval_status": "grounded",
+      "actual_retrieval_status": "grounded",
+      "expected_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-1.1"
+      ],
+      "retrieved_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-1.1",
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ],
+      "rule_pass": true,
+      "rag_pass": true,
+      "combined_pass": true
+    },
+    {
+      "case_id": "ABLATION_FN_PERSISTENT_FEVER_001",
+      "expected_rule_status": "urgent_evaluation",
+      "actual_rule_status": "urgent_evaluation",
+      "expected_rule_ids": [
+        "FN_OUTPATIENT_PERSISTENT_FEVER"
+      ],
+      "actual_rule_ids": [
+        "FN_OUTPATIENT_PERSISTENT_FEVER"
+      ],
+      "expected_retrieval_status": "grounded",
+      "actual_retrieval_status": "grounded",
+      "expected_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ],
+      "retrieved_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "ASCO-IDSA-FN-2018#REC-4.1"
+      ],
+      "rule_pass": true,
+      "rag_pass": true,
+      "combined_pass": true
+    },
+    {
+      "case_id": "ABLATION_FN_FEVER_RECURRENCE_001",
+      "expected_rule_status": "urgent_evaluation",
+      "actual_rule_status": "urgent_evaluation",
+      "expected_rule_ids": [
+        "FN_OUTPATIENT_FEVER_RECURRENCE"
+      ],
+      "actual_rule_ids": [
+        "FN_OUTPATIENT_FEVER_RECURRENCE"
+      ],
+      "expected_retrieval_status": "grounded",
+      "actual_retrieval_status": "grounded",
+      "expected_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1"
+      ],
+      "retrieved_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "ASCO-IDSA-FN-2018#REC-1.1"
+      ],
+      "rule_pass": true,
+      "rag_pass": true,
+      "combined_pass": true
+    },
+    {
+      "case_id": "ABLATION_FN_NEW_INFECTION_SIGNS_001",
+      "expected_rule_status": "urgent_evaluation",
+      "actual_rule_status": "urgent_evaluation",
+      "expected_rule_ids": [
+        "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+      ],
+      "actual_rule_ids": [
+        "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+      ],
+      "expected_retrieval_status": "grounded",
+      "actual_retrieval_status": "grounded",
+      "expected_source_refs": [
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+      ],
+      "retrieved_source_refs": [
+        "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+        "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION"
+      ],
+      "rule_pass": true,
+      "rag_pass": true,
+      "combined_pass": true
+    },
+    {
+      "case_id": "ABLATION_FN_INDUCTION_OUTPATIENT_001",
+      "expected_rule_status": "urgent_evaluation",
+      "actual_rule_status": "urgent_evaluation",
+      "expected_rule_ids": [
+        "FN_FEVER_NEUTROPENIA_EVALUATION",
+        "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW"
+      ],
+      "actual_rule_ids": [
+        "FN_FEVER_NEUTROPENIA_EVALUATION",
+        "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW"
+      ],
+      "expected_retrieval_status": "grounded",
+      "actual_retrieval_status": "grounded",
+      "expected_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-2.1"
+      ],
+      "retrieved_source_refs": [
+        "ASCO-IDSA-FN-2018#REC-2.1",
+        "ASCO-IDSA-FN-2018#REC-4.1",
+        "ASCO-IDSA-FN-2018#REC-1.1"
+      ],
+      "rule_pass": true,
+      "rag_pass": true,
+      "combined_pass": true
+    }
+  ],
+  "disclaimer": "Technical ablation result only; this is not clinical validation."
+}

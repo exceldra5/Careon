@@ -33,6 +33,10 @@
 - candidate index만 검색하고 product RAG activation을 우회하지 않는 ablation pipeline
 - local-only section 8개로 재생성 가능한 SQLite Vector DB 빌더와 검색 CLI
 - synthetic 선언을 강제하는 Rule Engine 실행 CLI
+- 로컬 Ollama `POST /api/embed` 기반 `qwen3-embedding:0.6b` provider
+- remote endpoint 차단과 provider 장애 시 무자동 fallback 정책
+- 영문·한국어 synthetic suite를 동일 snapshot으로 실행하는 ablation evaluator
+- `Rule only`, `RAG only`, `Rule+RAG`별 pass rate와 case trace JSON report
 
 ## Not Implemented or Activated
 
@@ -59,18 +63,25 @@ flutter build web --release
   data/ablation/synthetic-observations/fever-neutropenia.json
 .venv/bin/python scripts/build_ablation_rag.py \
   --query "fever recurrence after a period of defervescence new signs infection"
+.venv/bin/python scripts/run_ablation_evaluation.py \
+  --suite data/ablation/cases/fever-infection-en-v0.1.json \
+  --provider hashing
 ```
 
 The expected harness result is structural `pass` plus product readiness `blocked`.
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `104 passed`
-- Backend branch coverage: `89.05%`
+- Backend, harness, script, and E2E tests: `115 passed`
+- Backend branch coverage: `88.42%`
+- `unittest discover -s tests`: `115 passed`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
 - Product readiness: `blocked` as intended
 - Local ablation index: `8 chunks`, deterministic SHA-256
   `161c3a47546da62be6138d5e34061208f781f54fcf5b087b196e2919352cd0bc`
+- English hashing ablation: Rule `5/5`, RAG `5/5`, combined `5/5`
+- Korean hashing ablation: Rule `3/3`, RAG `0/3`, combined `0/3` (`fix` baseline)
+- Ollama multilingual ablation: provider와 명령 구현 완료, 로컬 실행 파일 부재로 미실행
 - Flutter gates: 현재 shell에서 `flutter` 실행 파일을 찾지 못해 `not run`

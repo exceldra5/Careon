@@ -1,0 +1,85 @@
+{
+  "suite_version": "fever-infection-en-v0.1-ablation",
+  "cases": [
+    {
+      "case_id": "ABLATION_FN_FEVER_NEUTROPENIA_001",
+      "synthetic": true,
+      "observation": {
+        "fever_present": true,
+        "neutropenia_from_cancer_therapy": true
+      },
+      "query": "fever with neutropenia from cancer therapy infection diagnostic evaluation",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_FEVER_NEUTROPENIA_EVALUATION"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-1.1"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_PERSISTENT_FEVER_001",
+      "synthetic": true,
+      "observation": {
+        "outpatient_febrile_neutropenia_treatment": true,
+        "no_defervescence_after_2_to_3_days": true
+      },
+      "query": "febrile neutropenia outpatient does not defervesce after 2 to 3 days re-evaluate hospitalization",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_OUTPATIENT_PERSISTENT_FEVER"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-6.1"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_FEVER_RECURRENCE_001",
+      "synthetic": true,
+      "observation": {
+        "outpatient_febrile_neutropenia_treatment": true,
+        "fever_recurrence_after_defervescence": true
+      },
+      "query": "fever recurrence after a period of defervescence new signs infection",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_OUTPATIENT_FEVER_RECURRENCE"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-6.1"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_NEW_INFECTION_SIGNS_001",
+      "synthetic": true,
+      "observation": {
+        "outpatient_febrile_neutropenia_treatment": true,
+        "new_infection_signs_present": true
+      },
+      "query": "AML signs of infection pulmonary perianal mouth teeth",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_OUTPATIENT_NEW_INFECTION_SIGNS"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ELN-AML-2022#TABLE-4-INFECTION-SIGNS"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_INDUCTION_OUTPATIENT_001",
+      "synthetic": true,
+      "observation": {
+        "fever_present": true,
+        "neutropenia_from_cancer_therapy": true,
+        "induction_therapy_for_acute_leukemia": true,
+        "outpatient_management_planned": true
+      },
+      "query": "induction therapy for acute leukemia unlikely appropriate outpatient therapy",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": [
+          "FN_FEVER_NEUTROPENIA_EVALUATION",
+          "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW"
+        ],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-2.1"]
+      }
+    }
+  ]
+}

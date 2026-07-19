@@ -10,6 +10,7 @@ activation 조건은 변경하지 않는다.
 - 결정론적 Rule Engine: 근거 locator에 연결된 다섯 개의 발열·감염 규칙
 - 로컬 RAG: ASCO-IDSA 2018과 ELN 2022 section을 저장한 candidate SQLite index
 - embedding baseline: 외부 모델 없이 재현 가능한 hashing character n-gram vector
+- multilingual embedding: 로컬 Ollama `qwen3-embedding:0.6b` 선택 경로
 - provenance: 문서 ID, 판본, 원문 checksum, source locator, chunk hash
 
 Hashing embedding은 의미 임베딩 모델이 아니라 검색 파이프라인과 ablation을 먼저
@@ -71,21 +72,75 @@ data/vector-db/local-ablation/fever-infection-v0.1.sqlite3
 영문 원문에 직접 검색하는 실험은 다국어 embedding provider를 연결한 뒤 별도
 ablation으로 비교한다.
 
+## 다국어 Ollama embedding
+
+Ollama와 모델이 로컬에 준비된 경우 한국어 질문과 영문 근거를 같은 embedding
+공간에서 비교할 수 있다.
+
+```sh
+ollama pull qwen3-embedding:0.6b
+
+.venv/bin/python scripts/build_ablation_rag.py \
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --dimensions 384 \
+  --query "외래 치료 중 열이 내렸다가 다시 발열이 발생한 경우"
+```
+
+Ollama provider는 공식 `POST /api/embed` 계약을 사용하고 입력 truncation을 허용하지
+않는다. 기본 endpoint는 `127.0.0.1`이며 원문이 외부 endpoint로 전송되지 않도록
+remote URL은 거부한다. Ollama가 응답하지 않아도 hashing으로 자동 fallback하지 않고
+실패를 그대로 보고한다.
+
+## Rule/RAG 비교 평가
+
+동일 synthetic case에서 다음 세 기술 변형을 한 번에 실행한다.
+
+1. `rule_only`
+2. `rag_only`
+3. `rule_rag`
+
+영문 lexical baseline은 다음 명령으로 재현한다.
+
+```sh
+.venv/bin/python scripts/run_ablation_evaluation.py \
+  --suite data/ablation/cases/fever-infection-en-v0.1.json \
+  --provider hashing \
+  --output data/ablation/results/fever-infection-en-hashing-v0.1.json
+```
+
+현재 결과는 5개 case에서 세 변형 모두 `5/5` technical pass다. 이는 case와 Rule/RAG
+계약의 재현성을 확인한 것이며 독립적인 임상 검증 결과가 아니다.
+
+한국어 질의에 hashing을 사용하면 Rule은 `3/3`이지만 RAG와 결합 결과는 `0/3`으로
+`fix`가 된다. 이 실패 결과는
+`data/ablation/results/fever-infection-ko-hashing-v0.1.json`에 보존한다. 다국어
+embedding 준비 후 다음 명령으로 같은 case를 비교한다.
+
+```sh
+.venv/bin/python scripts/run_ablation_evaluation.py \
+  --suite data/ablation/cases/fever-infection-ko-v0.1.json \
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --dimensions 384
+```
+
 ## 현재 제한
 
 - 체온·ANC 수치에서 boolean 상태를 계산하는 임상 임계값은 구현하지 않았다.
 - NCCN 원문은 manifest의 판본 메타데이터 외에는 사용하지 않는다.
 - 환자용 안내 문구, 실제 환자 데이터, 임상 성능 주장은 포함하지 않는다.
 - 이 실험의 `approved`는 ablation 자료 선택을 뜻하며 제품 승인과 다르다.
+- 현재 작업 환경에는 Ollama 실행 파일이 없어 다국어 모델 결과를 아직 생성하지 않았다.
 
 ## 권장 비교군
 
-동일한 synthetic scenario와 평가 지표로 다음을 비교한다.
+현재 실행기는 동일한 synthetic case와 평가 지표로 다음을 비교한다.
 
-1. LLM only
-2. LLM + RAG
-3. Rule Engine only
-4. Rule Engine + RAG
+1. Rule Engine only
+2. RAG only
+3. Rule Engine + RAG
 
-우선 측정할 값은 위험 상황 routing recall, 불필요한 urgent routing 비율, 필수정보
-누락 시 abstention, 근거 locator 정확도, 검색 top-k hit rate다.
+LLM only와 LLM+RAG는 structured extraction case가 준비된 뒤 같은 suite snapshot에
+추가한다. 우선 측정할 값은 Rule status·ID exact match, source locator top-k recall과
+두 조건을 함께 만족하는 combined pass rate다.

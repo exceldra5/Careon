@@ -128,9 +128,8 @@ class AblationEvaluationTests(unittest.TestCase):
         cases.append(non_synthetic)
 
         for payload in cases:
-            with self.subTest(payload=payload):
-                with self.assertRaises(AblationSuiteError):
-                    self._load(payload)
+            with self.subTest(payload=payload), self.assertRaises(AblationSuiteError):
+                self._load(payload)
 
     def test_runner_reports_all_three_variants_from_same_case(self) -> None:
         snapshot = self._load()

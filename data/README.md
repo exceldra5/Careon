@@ -18,6 +18,7 @@ data/
     chunks/            RAG 검색 단위와 원문 위치 정보
   vector-db/           승인 corpus로 생성한 검색 인덱스
   retrieval-preview/   의학 검토용 질문별 검색 결과
+  ablation/            synthetic 기술 case와 구성별 비교 결과
 ```
 
 빈 디렉터리는 Git에 기록되지 않습니다. 자료를 처음 등록할 때 위 구조에 맞춰 폴더를 만듭니다.

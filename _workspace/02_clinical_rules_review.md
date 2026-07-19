@@ -45,8 +45,11 @@
 - 환자용 고정 안전 문구와 적용·제외 범위가 별도 승인되어야 한다.
 - 실제 서비스 활성화에는 reviewer metadata와 승인된 Golden scenarios가 필요하다.
 
-## Ablation Next Action
+## Ablation Result
 
-- synthetic observation으로 Rule hit, missing-field, abstention 동작을 평가한다.
-- `GPT only`, `RAG only`, `Rule+RAG` 구성에서 동일 scenario를 실행해 안전 routing과
-  source trace 차이를 비교한다.
+- 영문 synthetic case 5개에서 `Rule only`, `RAG only`, `Rule+RAG`가 모두 기술 계약을
+  충족했다.
+- 한국어 case 3개에서는 Rule이 `3/3`을 충족했지만 lexical hashing RAG가 `0/3`으로
+  실패했다. 이 결과를 다국어 embedding 도입 필요성의 ablation 기준선으로 보존한다.
+- 이 case는 Golden scenario나 임상 검증 자료가 아니라 Rule/RAG 연결을 확인하는
+  technical contract fixture다.

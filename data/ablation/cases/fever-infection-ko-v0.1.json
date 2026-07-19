@@ -1,0 +1,50 @@
+{
+  "suite_version": "fever-infection-ko-v0.1-ablation",
+  "cases": [
+    {
+      "case_id": "ABLATION_FN_FEVER_NEUTROPENIA_KO_001",
+      "synthetic": true,
+      "observation": {
+        "fever_present": true,
+        "neutropenia_from_cancer_therapy": true
+      },
+      "query": "항암치료로 호중구가 감소한 환자에게 발열이 생겼을 때 감염 평가",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_FEVER_NEUTROPENIA_EVALUATION"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-1.1"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_FEVER_RECURRENCE_KO_001",
+      "synthetic": true,
+      "observation": {
+        "outpatient_febrile_neutropenia_treatment": true,
+        "fever_recurrence_after_defervescence": true
+      },
+      "query": "외래 치료 중 열이 내렸다가 다시 발열이 발생한 경우",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_OUTPATIENT_FEVER_RECURRENCE"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ASCO-IDSA-FN-2018#REC-6.1"]
+      }
+    },
+    {
+      "case_id": "ABLATION_FN_NEW_INFECTION_SIGNS_KO_001",
+      "synthetic": true,
+      "observation": {
+        "outpatient_febrile_neutropenia_treatment": true,
+        "new_infection_signs_present": true
+      },
+      "query": "급성골수성백혈병 환자의 폐 항문주위 구강 감염 징후",
+      "expected": {
+        "rule_status": "urgent_evaluation",
+        "rule_ids": ["FN_OUTPATIENT_NEW_INFECTION_SIGNS"],
+        "retrieval_status": "grounded",
+        "source_refs": ["ELN-AML-2022#TABLE-4-INFECTION-SIGNS"]
+      }
+    }
+  ]
+}
