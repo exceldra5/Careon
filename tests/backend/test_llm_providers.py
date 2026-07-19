@@ -13,6 +13,7 @@ from careon.llm.providers import (
     ProviderFactory,
     ProviderMode,
     ProviderSettings,
+    ProviderUnavailable,
     StructuredOutputInvalid,
     StructuredRequest,
 )
@@ -78,6 +79,15 @@ class StructuredProviderTests(unittest.TestCase):
         self.assertEqual(FixtureObservation(signal="alpha"), result)
         self.assertEqual(1, provider.call_count)
 
+    def test_missing_fake_fixture_fails_without_network_fallback(self) -> None:
+        provider = ProviderFactory.create(
+            ProviderSettings(),
+            fixtures={"another-fixture": [{"signal": "unused"}]},
+        )
+
+        with self.assertRaises(ProviderUnavailable):
+            provider.generate(_request("missing-fixture"), FixtureObservation)
+
     def test_invalid_output_retries_once_then_succeeds(self) -> None:
         provider = FakeStructuredProvider(
             {"fixture-retry": [{"wrong": "shape"}, {"signal": "recovered"}]}
@@ -135,6 +145,39 @@ class StructuredProviderTests(unittest.TestCase):
         self.assertEqual("http://127.0.0.1:11434/api/chat", call["url"])
         self.assertEqual(0, call["payload"]["options"]["temperature"])
         self.assertEqual(FixtureObservation.model_json_schema(), call["payload"]["format"])
+
+    def test_ollama_invalid_payload_stops_after_one_retry(self) -> None:
+        transport = RecordingTransport([{"invalid": True}, {"invalid": True}])
+        provider = ProviderFactory.create(
+            ProviderSettings(mode=ProviderMode.OLLAMA, model="fixture-model"),
+            transport=transport,
+        )
+
+        with self.assertRaises(StructuredOutputInvalid):
+            provider.generate(_request(), FixtureObservation)
+
+        self.assertEqual(2, len(transport.calls))
+
+    def test_openai_compatible_provider_requires_and_uses_explicit_key(self) -> None:
+        transport = RecordingTransport(
+            [{"choices": [{"message": {"content": json.dumps({"signal": "external-fixture"})}}]}]
+        )
+        settings = ProviderSettings(
+            mode=ProviderMode.OPENAI_COMPATIBLE,
+            model="fixture-model",
+            base_url="https://example.invalid/v1",
+            external_enabled=True,
+            api_key="synthetic-key-for-test",
+        )
+        provider = ProviderFactory.create(settings, transport=transport)
+
+        result = provider.generate(_request(), FixtureObservation)
+
+        self.assertEqual("external-fixture", result.signal)
+        call = transport.calls[0]
+        self.assertEqual("https://example.invalid/v1/chat/completions", call["url"])
+        self.assertEqual("Bearer synthetic-key-for-test", call["headers"]["Authorization"])
+        self.assertEqual(0, call["payload"]["temperature"])
 
 
 if __name__ == "__main__":
