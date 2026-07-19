@@ -12,7 +12,6 @@ from careon.api.contracts import DecisionStatus
 from careon.testing.preclinical import build_preclinical_fixture_stack
 from scripts.validate_harness import validate_repository
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -91,9 +90,9 @@ class PreclinicalEndToEndTests(unittest.TestCase):
         self.assertNotEqual("*", response.headers["access-control-allow-origin"])
 
     def test_flutter_wire_statuses_match_backend_enum_exactly(self) -> None:
-        dart_source = (
-            REPOSITORY_ROOT / "frontend/lib/src/models/message_response.dart"
-        ).read_text(encoding="utf-8")
+        dart_source = (REPOSITORY_ROOT / "frontend/lib/src/models/message_response.dart").read_text(
+            encoding="utf-8"
+        )
         wire_block = dart_source.split("String get wireValue", maxsplit=1)[1].split(
             "class ActionMessage",
             maxsplit=1,

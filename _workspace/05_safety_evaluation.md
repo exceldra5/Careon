@@ -1,0 +1,36 @@
+# CareON Preclinical Technical Safety Evaluation
+
+## Result
+
+- Technical safety controls: `pass`
+- Clinical safety evaluation: `blocked`
+- Release hard gate: `blocked`
+
+## Verified Technical Controls
+
+- missing activation manifest returns `configuration_blocked`
+- partial, draft, retired, hash-mismatched, or path-invalid artifact sets do not activate
+- `configuration_blocked` rejects action, fixed message, explanation, rule hits, and citations
+- urgent synthetic rule hits bypass LLM and RAG calls
+- condition type mismatch abstains rather than producing a lower-risk rule result
+- candidate or model-mismatched RAG indexes cannot be searched as active evidence
+- audit rows reject update/delete and preserve a verifiable trace hash chain
+- Flutter parses backend status values one-to-one and suppresses blocked clinical output
+- an expected urgent scenario downgrade is a non-offsettable evaluation hard failure
+
+## Remaining Blockers
+
+- no approved medical source snapshot exists
+- no source-to-rule medical review exists
+- no medically approved Golden scenario snapshot exists
+- no approved fixed clinical message catalog exists
+- no medical-owner sign-off or clinical regression result exists
+
+Automatic tests are necessary technical evidence only and are not proof of medical validity.
+
+## Local Test Snapshot
+
+- Test date: `2026-07-19`
+- Backend/E2E: `92 passed`, branch coverage `91.32%`
+- Flutter: `5 passed`, static analysis and release Web build `pass`
+- Harness: structure `pass`, product readiness `blocked`
