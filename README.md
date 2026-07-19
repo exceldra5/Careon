@@ -50,14 +50,19 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
 
 ## 현재 개발 상태
 
-현재는 제품 구현 전 단계로, 임상 근거·규칙·평가 시나리오의 승인 과정을 강제하는 repo-local meta-harness를 구축하고 있습니다.
+현재는 의료 승인 전 기술 scaffold 단계입니다. 임상 근거·규칙·평가 시나리오의
+승인 과정을 강제하는 meta-harness와, 자료 없이 안전하게 구현 가능한 backend,
+Flutter Web 및 평가 기반을 로컬에서 구축했습니다.
 
-- 구현 계획과 단계별 승인 조건 정의
-- 임상 근거 manifest, 규칙과 Golden scenario schema 정의
-- 단계별 `pass / fix / blocked` handoff 정의
-- 하네스 구조 검증 테스트 작성
+- 단계별 `pass / fix / blocked` handoff와 runtime artifact gate
+- 결정론적 Rule Engine, append-only 감사 저장과 fail-closed 세션 API
+- fake-first LLM, candidate/active RAG와 Evidence Workbench
+- Flutter Web 차단 화면, 기술 평가 실행기와 합성 E2E fixture
 
-제품 Phase 3 진입 전에는 승인된 근거 문서, 임상 규칙과 Golden scenario가 필요합니다.
+제품 Phase 3 진입 전에는 승인된 근거 문서, 임상 규칙과 Golden scenario가
+필요합니다. 현재 구조 검사는 통과하지만 제품 readiness는 의도적으로
+`blocked`입니다. 자세한 내용은
+[사전 임상 기술 구현 상태](docs/preclinical_implementation_status.md)를 참고합니다.
 
 ## 저장소 구성
 

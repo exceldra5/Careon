@@ -9,10 +9,11 @@ description = "Fail-closed technical foundation for the CareON prototype"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 dependencies = [
-  "fastapi>=0.115,<1",
+  "fastapi>=0.115,<0.139",
   "httpx>=0.28,<1",
   "pydantic>=2.10,<3",
   "sqlalchemy>=2,<3",
+  "starlette>=0.46,<1",
   "uvicorn>=0.34,<1",
 ]
 

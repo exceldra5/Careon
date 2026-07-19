@@ -2,10 +2,10 @@
 
 ## Current State
 
-- Harness structure: implementation in progress
+- Harness structure: `pass`
 - Product Phase 3 readiness: `blocked`
 - Block reason: approved evidence, approved clinical rules, and medically approved Golden scenarios are not yet present
-- Pre-gate technical scaffolding: allowed under the restrictions below
+- Pre-gate technical scaffolding: implemented and technically tested under the restrictions below
 
 ## Fixed MVP Decisions
 

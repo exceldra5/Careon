@@ -1,0 +1,26 @@
+# CareON Preclinical Integration QA
+
+## Status
+
+- Backend/Flutter technical contract: `pass`
+- Product integration readiness: `blocked`
+
+## Contract Checks
+
+- API and Flutter share the exact six decision status wire values.
+- Session messages and audit events preserve the same trace ID.
+- Runtime artifact versions are attached to decision audit events.
+- Citation fields preserve document ID, version, locator, and chunk ID.
+- local Flutter origins are allowlisted without wildcard CORS.
+- invalid input and missing sessions use safe error envelopes without internal paths.
+- `needs_info`, `abstain`, and `configuration_blocked` remain distinct.
+- the default app has no configured clinical processor or active artifact set.
+
+## Boundary
+
+The synthetic active fixture stack exists only under temporary test directories. It cannot
+advance `_workspace/01_evidence_manifest_review.md`,
+`_workspace/02_clinical_rules_review.md`, or `_workspace/03_contract_review.md` to `pass`.
+
+The local E2E suite verified the urgent rule-first path, grounded candidate citation path,
+audit hash-chain integrity, local CORS allowlist, and backend/Flutter enum parity.
