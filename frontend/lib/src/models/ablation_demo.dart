@@ -756,7 +756,7 @@ class FollowUpQuestion {
   factory FollowUpQuestion.fromJson(Map<String, Object?> json) {
     _rejectUnexpected(json, const <String>{'field', 'text', 'answer_type'});
     final answerType = _requiredString(json, 'answer_type');
-    if (answerType != 'yes_no') {
+    if (!const <String>{'yes_no', 'scale_0_10'}.contains(answerType)) {
       throw const FormatException('Unsupported follow-up answer type');
     }
     return FollowUpQuestion(

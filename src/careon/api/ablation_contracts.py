@@ -77,7 +77,7 @@ class AblationMatchContract(StrictContract):
 class FollowUpQuestionContract(StrictContract):
     field: str = Field(min_length=1)
     text: str = Field(min_length=1, max_length=500)
-    answer_type: Literal["yes_no"]
+    answer_type: Literal["yes_no", "scale_0_10"]
 
 
 class AblationActionContract(StrictContract):

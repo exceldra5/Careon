@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-CONVERSATION_POLICY_VERSION = "finite-rule-pruning-v0.1"
+CONVERSATION_POLICY_VERSION = "finite-rule-pruning-v0.2"
 PROCESS_STARTED_AT = datetime.now(UTC).isoformat()
 
 

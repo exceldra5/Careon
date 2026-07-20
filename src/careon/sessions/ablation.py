@@ -97,6 +97,7 @@ ABLATION_NOTICE = (
     "or release evidence."
 )
 _FOLLOW_UP_QUESTIONS = {
+    "fatigue_score": "현재 피로 정도를 0~10점으로 알려 주세요.",
     "fever_present": "현재 열 또는 발열이 있다고 말할 수 있나요?",
     "neutropenia_from_cancer_therapy": "항암치료와 관련된 호중구 감소가 있다고 들으셨나요?",
     "outpatient_febrile_neutropenia_treatment": (
@@ -109,6 +110,7 @@ _FOLLOW_UP_QUESTIONS = {
     "outpatient_management_planned": "현재 외래 관리가 계획되어 있나요?",
 }
 _FOLLOW_UP_ORDER = tuple(_FOLLOW_UP_QUESTIONS)
+_FOLLOW_UP_ANSWER_TYPES = {"fatigue_score": "scale_0_10"}
 _AFFIRMATIVE_REPLIES = frozenset({"네", "예", "응", "맞아요", "그렇습니다", "yes", "y"})
 _NEGATIVE_REPLIES = frozenset({"아니요", "아니오", "아닙니다", "없어요", "없습니다", "no", "n"})
 _FEVER_RULE_FIELDS = (
@@ -183,7 +185,19 @@ _EXPLICIT_NON_FEVER_PATTERNS = {
     "pruritus_present": re.compile(r"(?:가려|pruritus|itch)", re.IGNORECASE),
 }
 _FATIGUE_SCORE_PATTERN = re.compile(
-    r"(?:피로도|fatigue).{0,30}?(?:10점\s*만점에\s*)?(10|[0-9])\s*(?:점|/\s*10)",
+    r"(?:피로(?:도)?|fatigue).{0,30}?(?:10점\s*만점에\s*)?(10|[0-9])\s*(?:점|/\s*10)",
+    re.IGNORECASE,
+)
+_FATIGUE_MENTION_PATTERN = re.compile(
+    r"(?:피로|피곤|기운\s*(?:없|떨어)|fatigue|tired)", re.IGNORECASE
+)
+_FATIGUE_NEGATION_PATTERN = re.compile(
+    r"(?:피로(?:가|는|도)?\s*(?:없|아니)|안\s*피곤|기운\s*(?:없지\s*않|있)|"
+    r"\bno\s+fatigue\b|\bnot\s+tired\b)",
+    re.IGNORECASE,
+)
+_DIRECT_FATIGUE_SCORE_PATTERN = re.compile(
+    r"(?<!\d)(10|[0-9])\s*(?:점|/\s*10)(?!\d)",
     re.IGNORECASE,
 )
 EXTRACTION_SYSTEM_PROMPT = """You copy explicit PGHD facts from synthetic Korean or English
@@ -446,6 +460,13 @@ class AblationDemoProcessor:
                     "의료 판단을 생성하지 않습니다."
                 ),
             )
+        if not _has_any_pghd(extraction) and _mentions_qualitative_fatigue(message):
+            return self._fatigue_score_follow_up_result(
+                trace_id,
+                extraction,
+                message=message,
+                observed_at=observed_at,
+            )
         if not _has_any_pghd(extraction):
             return self._out_of_scope_result(
                 trace_id,
@@ -603,6 +624,48 @@ class AblationDemoProcessor:
             follow_up_question=None,
         )
 
+    def _fatigue_score_follow_up_result(
+        self,
+        trace_id: UUID,
+        extraction: FeverInfectionExtraction,
+        *,
+        message: str,
+        observed_at: datetime,
+    ) -> AblationDemoResult:
+        follow_up_question = FollowUpQuestion(
+            field="fatigue_score",
+            text=_FOLLOW_UP_QUESTIONS["fatigue_score"],
+            answer_type=_FOLLOW_UP_ANSWER_TYPES["fatigue_score"],
+        )
+        return AblationDemoResult(
+            execution_mode="ablation",
+            synthetic=True,
+            trace_id=trace_id,
+            status=DecisionStatus.NEEDS_INFO,
+            extraction=extraction,
+            missing_fields=("fatigue_score",),
+            candidate_rule_ids=(),
+            excluded_rule_ids=(),
+            rule_hits=(),
+            action=None,
+            timeline_entry=_build_timeline_entry(
+                observed_at=observed_at,
+                original_text=message,
+                extraction=extraction,
+                rule_hits=(),
+                status=DecisionStatus.NEEDS_INFO,
+                versions=self._versions,
+            ),
+            patient_information=(),
+            handoff_report=None,
+            retrieval_status="not_run",
+            matches=(),
+            abstention_reason=None,
+            versions=dict(self._versions),
+            assistant_message="피로 증상을 기록하려면 정도를 한 번 더 확인해야 합니다.",
+            follow_up_question=follow_up_question,
+        )
+
     def _out_of_scope_result(
         self,
         trace_id: UUID,
@@ -696,6 +759,14 @@ class AblationDemoProcessor:
         if getattr(extraction, pending_field) is not None:
             return extraction
 
+        if pending_field == "fatigue_score":
+            score = _direct_fatigue_score_answer(source_text)
+            if score is None:
+                return extraction
+            payload = extraction.model_dump()
+            payload[pending_field] = score
+            return FeverInfectionExtraction.model_validate(payload)
+
         answer = _direct_pending_answer(source_text)
         if answer is None:
             question = _FOLLOW_UP_QUESTIONS[pending_field]
@@ -771,6 +842,18 @@ def _direct_pending_answer(source_text: str) -> bool | None:
     if normalized_reply in _NEGATIVE_REPLIES:
         return False
     return None
+
+
+def _direct_fatigue_score_answer(source_text: str) -> int | None:
+    match = _DIRECT_FATIGUE_SCORE_PATTERN.search(source_text)
+    return int(match.group(1)) if match is not None else None
+
+
+def _mentions_qualitative_fatigue(source_text: str) -> bool:
+    return bool(
+        _FATIGUE_MENTION_PATTERN.search(source_text)
+        and not _FATIGUE_NEGATION_PATTERN.search(source_text)
+    )
 
 
 def _message_mentions_fever_domain(source_text: str) -> bool:
@@ -945,7 +1028,11 @@ def _select_follow_up_question(missing_fields: tuple[str, ...]) -> FollowUpQuest
     missing = set(missing_fields)
     for field in _FOLLOW_UP_ORDER:
         if field in missing:
-            return FollowUpQuestion(field=field, text=_FOLLOW_UP_QUESTIONS[field])
+            return FollowUpQuestion(
+                field=field,
+                text=_FOLLOW_UP_QUESTIONS[field],
+                answer_type=_FOLLOW_UP_ANSWER_TYPES.get(field, "yes_no"),
+            )
     return None
 
 
