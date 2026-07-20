@@ -160,7 +160,8 @@ CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
 uvicorn careon.api.app:create_default_app --factory --reload
 ```
 
-그다음 Flutter Web의 상단 저장소 아이콘 `Vector DB 보기`를 선택합니다. 조회 API는
+그다음 Flutter Web 우측 상단의 `개발자 모드`로 이동해 `Vector DB 보기`를
+선택합니다. 조회 API는
 `GET /api/v1/ablation/vector-db`, `GET /api/v1/ablation/vector-db/chunks`,
 `POST /api/v1/ablation/vector-db/search`입니다. 검색 입력은 합성 데이터로만
 표시해야 하며, 실제 환자 정보는 입력하지 않습니다.
@@ -201,11 +202,16 @@ flutter run -d chrome --web-port 3000
   Rule Engine을 다시 평가한다.
 - `호중구 감소가 있었어`처럼 자연스럽게 답해도 직전 질문의 문맥 안에서 별도
   yes/no 구조화 계약으로 해석한다. 모호하거나 관련 없는 답은 알 수 없음으로 남긴다.
-- 판정 가능한 경우 Rule 결과와 RAG 근거를 답변 아래의 `판단 근거`에 접어서
-  표시한다. 추출값·상태값·모델 버전은 `개발자 상세`에서만 확인한다.
+- 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 합성 테스트 결과만
+  표시한다.
+- Rule ID, RAG locator·score, 추출 필드, 모델·artifact 버전과 trace ID는
+  우측 상단의 별도 `개발자 모드`에서만 확인한다.
+- 사용자용 오류 메시지는 기술 코드를 노출하지 않고, 오류 코드는 개발자
+  모드에서만 확인한다.
 
 한 세션 안의 사용자·도우미 메시지는 SQLite에 순서대로 저장되며, 새로고침 전까지
-화면에도 누적됩니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제
+화면에도 누적됩니다. 상단의 `새 대화 시작`으로 로컬 대화와 개발자 기록을 초기화할
+수 있습니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제
 환자 행동 안내가 아닙니다. 현재 답변은 실제 행동 지시를 생성하지 않고, 기본 제품
 API의 `configuration_blocked` 상태도 그대로 유지됩니다.
 

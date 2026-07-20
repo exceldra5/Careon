@@ -44,7 +44,9 @@
 - 검토된 불리언 필드를 한 번에 하나씩 묻고 직전 yes/no 답을 누적하는 문진 처리기
 - 자연어 후속 답변을 직전 질문 문맥에서만 보수적으로 해석하는 별도 구조화 계약
 - 정보 부족 턴에서는 RAG를 건너뛰고 판정 가능한 턴에서 대화 문맥을 검색하는 흐름
-- Flutter 메인 화면의 환자형 채팅, 접힌 Rule/RAG 근거와 개발자 기술 trace
+- Flutter 사용자 화면의 환자형 채팅과 한글 `확인된 내용` 요약
+- Rule/RAG 근거, 모델, trace, 오류 코드와 Vector DB를 분리한 별도 개발자 모드
+- 새 대화 시작 시 사용자 대화와 개발자 응답 기록을 같이 초기화하는 UI
 
 ## Not Implemented or Activated
 
@@ -99,7 +101,7 @@ Final local result:
 - Korean `qwen3-embedding:0.6b` ablation: Rule `3/3`, RAG `3/3`, combined `3/3`
   (`technical_pass`; synthetic 3-case suite only)
 - Product readiness: 위 ablation 결과와 무관하게 `blocked` 유지
-- Flutter gates: static analysis `pass`, widget/model tests `12 passed`
+- Flutter gates: static analysis `pass`, widget/model tests `13 passed`
 - Flutter Web release build: `pass`
 - Local `qwen3.5:4b` full-pipeline smoke test:
   - 1턴 `열이 39도예요` → `needs_info`, Rule hit 없음, RAG `not_run`,

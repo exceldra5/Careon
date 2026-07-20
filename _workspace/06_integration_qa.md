@@ -19,7 +19,10 @@
 - the Flutter chat uses only the synthetic ablation routes, reuses one session, and preserves turns.
 - `needs_info` returns one typed follow-up question and skips retrieval until the accumulated
   facts support a decision.
-- evidence and model/artifact versions remain available in collapsed review details.
+- user mode shows only readable confirmed facts and a synthetic test result.
+- evidence, rule IDs, scores, model/artifact versions, trace IDs, and technical error codes are
+  available only after explicit navigation to the separate developer mode.
+- Vector DB inspection is reachable from developer mode and not from the user conversation.
 - the product message route still returns `configuration_blocked` while ablation execution is enabled.
 
 ## Boundary
