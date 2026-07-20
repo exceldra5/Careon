@@ -55,6 +55,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
   final _developerEvents = <String>[];
   String? _sessionId;
   DemoChatScenario? _activeScenario;
+  Map<String, Object?> _syntheticProfile = const <String, Object?>{};
   int _scenarioMessageIndex = 0;
   bool _loading = false;
 
@@ -77,7 +78,10 @@ class _CareonHomePageState extends State<CareonHomePage> {
 
     try {
       final sessionId =
-          _sessionId ?? await widget.demoApi.createSyntheticSession();
+          _sessionId ??
+          await widget.demoApi.createSyntheticSession(
+            profile: _syntheticProfile,
+          );
       final response = await widget.demoApi.sendSyntheticMessage(
         sessionId: sessionId,
         message: message,
@@ -128,6 +132,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
       _responses.clear();
       _developerEvents.clear();
       _activeScenario = null;
+      _syntheticProfile = const <String, Object?>{};
       _scenarioMessageIndex = 0;
       _messages
         ..clear()
@@ -197,7 +202,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
                     trailing: Text('${scenario.messages.length}턴'),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
-                      _activateScenario(scenario);
+                      _activateScenario(scenario, suite.syntheticProfile);
                     },
                   );
                 },
@@ -209,7 +214,10 @@ class _CareonHomePageState extends State<CareonHomePage> {
     );
   }
 
-  void _activateScenario(DemoChatScenario scenario) {
+  void _activateScenario(
+    DemoChatScenario scenario,
+    Map<String, Object?> syntheticProfile,
+  ) {
     setState(() {
       _sessionId = null;
       _responses.clear();
@@ -218,6 +226,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
         ..clear()
         ..add(const _ChatMessage.assistant(text: _welcomeMessage));
       _activeScenario = scenario;
+      _syntheticProfile = syntheticProfile;
       _scenarioMessageIndex = 0;
       _controller.text = scenario.messages.first;
     });

@@ -1,5 +1,18 @@
 {
   "suite_version": "multi-pghd-v0.1-ablation",
+  "synthetic_profile": {
+    "fixture_id": "PROFILE_MULTI_PGHD_001",
+    "age_years": 54,
+    "eln_risk_group": "adverse",
+    "mrd_status": "positive",
+    "stem_cell_transplant_received": false,
+    "central_venous_catheter_present": true,
+    "latest_blood_test_date": "2026-07-18",
+    "anc": {"value": 0.3, "unit": "10^9/L"},
+    "platelet": {"value": 42.0, "unit": "10^9/L"},
+    "discharge_date": "2026-07-17",
+    "next_outpatient_date": "2026-07-22"
+  },
   "scenarios": [
     {
       "scenario_id": "pghd-fever-infection",

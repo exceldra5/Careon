@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 abstract interface class AblationDemoApi {
   Future<DemoScenarioSuite> listSyntheticScenarios();
 
-  Future<String> createSyntheticSession();
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  });
 
   Future<AblationDemoResponse> sendSyntheticMessage({
     required String sessionId,
@@ -36,10 +38,12 @@ class HttpAblationDemoApi implements AblationDemoApi {
       DemoScenarioSuite.fromJson(await _get('/api/v1/ablation/scenarios'));
 
   @override
-  Future<String> createSyntheticSession() async {
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async {
     final response = await _post('/api/v1/ablation/sessions', <String, Object?>{
       'synthetic': true,
-      'profile': <String, Object?>{},
+      'profile': profile,
     });
     final sessionId = response['session_id'];
     if (sessionId is! String || sessionId.isEmpty) {

@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from careon.api.contracts import DecisionStatus
+from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
 
 
 class MultiPghdScenarioError(ValueError):
@@ -68,12 +68,14 @@ class MultiPghdScenario(BaseModel):
 class MultiPghdScenarioSnapshot:
     suite_version: str
     snapshot_hash: str
+    synthetic_profile: SyntheticPatientProfile
     scenarios: tuple[MultiPghdScenario, ...]
 
     def to_dict(self) -> dict[str, object]:
         return {
             "suite_version": self.suite_version,
             "snapshot_hash": self.snapshot_hash,
+            "synthetic_profile": self.synthetic_profile.model_dump(mode="json"),
             "scenarios": [scenario.model_dump(mode="json") for scenario in self.scenarios],
         }
 
@@ -83,6 +85,7 @@ class MultiPghdScenarioSuiteResponse(BaseModel):
 
     suite_version: str = Field(min_length=1)
     snapshot_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    synthetic_profile: SyntheticPatientProfile
     scenarios: list[MultiPghdScenario] = Field(min_length=1)
 
 
@@ -97,6 +100,14 @@ class MultiPghdScenarioLoader:
         suite_version = payload.get("suite_version")
         if not isinstance(suite_version, str) or not suite_version.endswith("-ablation"):
             raise MultiPghdScenarioError("scenario suite must be explicitly marked ablation")
+        try:
+            synthetic_profile = SyntheticPatientProfile.model_validate(
+                payload.get("synthetic_profile")
+            )
+        except ValidationError as error:
+            raise MultiPghdScenarioError("scenario suite requires a valid synthetic profile") from error
+        if synthetic_profile.fixture_id is None:
+            raise MultiPghdScenarioError("scenario suite profile requires a fixture ID")
         raw_scenarios = payload.get("scenarios")
         if not isinstance(raw_scenarios, list) or not raw_scenarios:
             raise MultiPghdScenarioError("scenario suite requires synthetic scenarios")
@@ -111,6 +122,7 @@ class MultiPghdScenarioLoader:
         canonical = json.dumps(
             {
                 "suite_version": suite_version,
+                "synthetic_profile": synthetic_profile.model_dump(mode="json"),
                 "scenarios": [scenario.model_dump(mode="json") for scenario in scenarios],
             },
             ensure_ascii=False,
@@ -120,6 +132,7 @@ class MultiPghdScenarioLoader:
         return MultiPghdScenarioSnapshot(
             suite_version=suite_version,
             snapshot_hash=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+            synthetic_profile=synthetic_profile,
             scenarios=scenarios,
         )
 

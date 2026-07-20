@@ -140,6 +140,7 @@ class DemoScenarioSuite {
   const DemoScenarioSuite({
     required this.suiteVersion,
     required this.snapshotHash,
+    required this.syntheticProfile,
     required this.scenarios,
   });
 
@@ -147,6 +148,7 @@ class DemoScenarioSuite {
     _rejectUnexpected(json, const <String>{
       'suite_version',
       'snapshot_hash',
+      'synthetic_profile',
       'scenarios',
     });
     final rawScenarios = json['scenarios'];
@@ -156,6 +158,9 @@ class DemoScenarioSuite {
     return DemoScenarioSuite(
       suiteVersion: _requiredString(json, 'suite_version'),
       snapshotHash: _requiredString(json, 'snapshot_hash'),
+      syntheticProfile: Map<String, Object?>.unmodifiable(
+        _objectMap(json['synthetic_profile'], 'synthetic_profile'),
+      ),
       scenarios: rawScenarios
           .map(
             (item) => DemoChatScenario.fromJson(_objectMap(item, 'scenarios')),
@@ -166,6 +171,7 @@ class DemoScenarioSuite {
 
   final String suiteVersion;
   final String snapshotHash;
+  final Map<String, Object?> syntheticProfile;
   final List<DemoChatScenario> scenarios;
 }
 
