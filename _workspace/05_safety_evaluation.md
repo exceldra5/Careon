@@ -35,8 +35,14 @@
   winning fixed action source refs; retrieval failure returns no generated explanation
 - clinician handoff reports contain only accumulated synthetic inputs, confirmed extraction
   facts, fixed next steps, and matched evidence; no diagnosis or treatment is generated
-- the 17 selectable chat scripts are labelled technical demo scenarios, not medically approved
-  Golden scenarios
+- respiratory, bleeding, gastrointestinal, palpitation, fatigue, and transplant-related PGHD
+  can be recorded without being routed to the fever Rule Engine or fever RAG corpus
+- small-model over-mapping of respiratory symptoms into a fever rule field is cleared unless
+  the source message contains an explicit fever-domain expression
+- a later approved fever rule result preserves previously captured non-fever PGHD in the
+  clinician handoff conversation and confirmed-fact summary
+- the 10 multi-PGHD scripts and 17 fever/infection language-regression scripts are labelled
+  technical demo scenarios, not medically approved Golden scenarios
 
 ## Remaining Blockers
 
@@ -51,6 +57,8 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 ## Local Test Snapshot
 
 - Test date: `2026-07-20`
-- Backend/E2E: `145 passed`, branch coverage `87.38%`
-- Flutter: `16 passed`, static analysis `pass`
+- Backend/E2E: `147 passed`, branch coverage `87.61%`
+- Flutter: `17 passed`, static analysis and release web build `pass`
+- Local Ollama smoke: respiratory-only `abstain` with no retrieval; fatigue then fever preserves
+  `피로도 7/10` in an urgent handoff with grounded fever/infection retrieval
 - Harness: structure `pass`, product readiness `blocked`
