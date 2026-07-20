@@ -86,7 +86,7 @@ class HealthStatusTests(unittest.TestCase):
                 version="0.1.0",
                 process_status="ok",
                 clinical_readiness="configuration_blocked",
-                conversation_policy="finite-rule-pruning-v0.1",
+                conversation_policy="finite-rule-pruning-v0.2",
                 process_started_at=status.process_started_at,
             ),
             status,
