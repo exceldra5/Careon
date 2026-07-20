@@ -12,8 +12,8 @@ from careon.api.app import AppServices, create_app
 from careon.api.contracts import DecisionStatus
 from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
 from careon.audit.storage import AuditStorage
-from careon.llm.providers import FakeStructuredProvider
 from careon.information.ablation import AblationPatientInformationCatalogLoader
+from careon.llm.providers import FakeStructuredProvider
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rules.ablation import AblationRuleSetLoader
 from careon.sessions.ablation import (
@@ -27,9 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "_workspace/fever-infection-clinical-rules-v0.1-ablation.json"
 MANIFEST = ROOT / "data/evidence/manifest/ablation/fever-infection-v0.1.json"
 ACTIONS = ROOT / "_workspace/fever-infection-fixed-actions-v0.1-ablation.json"
-PATIENT_INFORMATION = (
-    ROOT / "_workspace/fever-infection-patient-information-v0.1-ablation.json"
-)
+PATIENT_INFORMATION = ROOT / "_workspace/fever-infection-patient-information-v0.1-ablation.json"
 
 
 class _AlwaysBlockedGate:
@@ -125,6 +123,14 @@ def _processor_sequence(
 
 def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _RecordingSearcher]:
     return _processor_sequence([fields])
+
+
+def _patient_information_catalog(ruleset):  # type: ignore[no-untyped-def]
+    return AblationPatientInformationCatalogLoader().load(
+        PATIENT_INFORMATION,
+        ruleset,
+        MANIFEST,
+    )
 
 
 class AblationDemoProcessorTests(unittest.TestCase):
@@ -237,6 +243,9 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 AblationRuleSetLoader().load(RULES, MANIFEST),
                 MANIFEST,
             ),
+            patient_information_catalog=_patient_information_catalog(
+                AblationRuleSetLoader().load(RULES, MANIFEST)
+            ),
             searcher=searcher,
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -322,6 +331,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 ruleset,
                 MANIFEST,
             ),
+            patient_information_catalog=_patient_information_catalog(ruleset),
             searcher=_UnavailableSearcher(),
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -379,6 +389,9 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 ACTIONS,
                 AblationRuleSetLoader().load(RULES, MANIFEST),
                 MANIFEST,
+            ),
+            patient_information_catalog=_patient_information_catalog(
+                AblationRuleSetLoader().load(RULES, MANIFEST)
             ),
             searcher=searcher,
             llm_model="qwen3.5:4b",

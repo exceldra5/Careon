@@ -24,6 +24,12 @@
   available only after explicit navigation to the separate developer mode.
 - the fixed action catalog is validated against the winning Rule status and manifest locators;
   RAG supplies supporting retrieval results but never composes the action.
+- RAG-derived patient information is a fixed Korean draft selected only by an actual matching
+  locator; source ref, document title, and locator remain attached to the API object.
+- clinician-contact responses require an automatically assembled handoff report, which is stored
+  in the same session response and can be viewed or copied from Flutter.
+- the Flutter scenario picker provides 17 synthetic scripts and advances one user message at a
+  time without changing the product activation boundary.
 - Vector DB inspection is reachable from developer mode and not from the user conversation.
 - the product message route still returns `configuration_blocked` while ablation execution is enabled.
 

@@ -16,9 +16,12 @@ from fastapi.responses import JSONResponse
 from careon import __version__
 from careon.api.ablation_contracts import (
     AblationActionContract,
+    AblationHandoffReportContract,
     AblationMatchContract,
     AblationMessageRequest,
     AblationMessageResponse,
+    AblationPatientInformationContract,
+    AblationReportEvidenceContract,
     FeverInfectionExtractionContract,
     FollowUpQuestionContract,
 )
@@ -160,6 +163,9 @@ def create_app(services: AppServices) -> FastAPI:
             retrieval_query="\n".join(
                 [turn.request.message for turn in previous_turns] + [request.message]
             ),
+            conversation_messages=tuple(
+                [turn.request.message for turn in previous_turns] + [request.message]
+            ),
         )
         response = AblationMessageResponse(
             execution_mode="ablation",
@@ -182,6 +188,28 @@ def create_app(services: AppServices) -> FastAPI:
                     source_refs=list(result.action.source_refs),
                 )
                 if result.action is not None
+                else None
+            ),
+            patient_information=[
+                AblationPatientInformationContract(**asdict(item))
+                for item in result.patient_information
+            ],
+            handoff_report=(
+                AblationHandoffReportContract(
+                    report_id=result.handoff_report.report_id,
+                    status=result.handoff_report.status,
+                    title=result.handoff_report.title,
+                    confirmed_facts=list(result.handoff_report.confirmed_facts),
+                    conversation=list(result.handoff_report.conversation),
+                    next_steps=list(result.handoff_report.next_steps),
+                    evidence=[
+                        AblationReportEvidenceContract(**asdict(item))
+                        for item in result.handoff_report.evidence
+                    ],
+                    markdown=result.handoff_report.markdown,
+                    notice=result.handoff_report.notice,
+                )
+                if result.handoff_report is not None
                 else None
             ),
             retrieval_status=result.retrieval_status,
@@ -214,6 +242,14 @@ def create_app(services: AppServices) -> FastAPI:
                 "rule_hits": [hit.model_dump(mode="json") for hit in result.rule_hits],
                 "action": (
                     response.action.model_dump(mode="json") if response.action is not None else None
+                ),
+                "patient_information": [
+                    item.model_dump(mode="json") for item in response.patient_information
+                ],
+                "handoff_report_id": (
+                    response.handoff_report.report_id
+                    if response.handoff_report is not None
+                    else None
                 ),
                 "retrieval_status": result.retrieval_status,
                 "matches": [asdict(match) for match in result.matches],
@@ -395,6 +431,9 @@ def create_default_app() -> FastAPI:
         )
         if settings.ablation_demo_enabled:
             from careon.actions.ablation import AblationActionCatalogLoader
+            from careon.information.ablation import (
+                AblationPatientInformationCatalogLoader,
+            )
 
             ruleset = AblationRuleSetLoader().load(
                 Path("_workspace/fever-infection-clinical-rules-v0.1-ablation.json"),
@@ -402,6 +441,11 @@ def create_default_app() -> FastAPI:
             )
             action_catalog = AblationActionCatalogLoader().load(
                 Path("_workspace/fever-infection-fixed-actions-v0.1-ablation.json"),
+                ruleset,
+                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+            )
+            patient_information_catalog = AblationPatientInformationCatalogLoader().load(
+                Path("_workspace/fever-infection-patient-information-v0.1-ablation.json"),
                 ruleset,
                 Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
             )
@@ -416,6 +460,7 @@ def create_default_app() -> FastAPI:
                 provider=provider,
                 ruleset=ruleset,
                 action_catalog=action_catalog,
+                patient_information_catalog=patient_information_catalog,
                 searcher=vector_inspector,
                 llm_model=settings.ablation_llm_model,
                 embedding_model=embedding.model,

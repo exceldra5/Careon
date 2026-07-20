@@ -194,6 +194,124 @@ class AblationAction {
   final List<String> sourceRefs;
 }
 
+class AblationPatientInformation {
+  const AblationPatientInformation({
+    required this.informationId,
+    required this.title,
+    required this.body,
+    required this.sourceRef,
+    required this.documentTitle,
+    required this.locator,
+  });
+
+  factory AblationPatientInformation.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'information_id',
+      'title',
+      'body',
+      'source_ref',
+      'document_title',
+      'locator',
+    });
+    return AblationPatientInformation(
+      informationId: _requiredString(json, 'information_id'),
+      title: _requiredString(json, 'title'),
+      body: _requiredString(json, 'body'),
+      sourceRef: _requiredString(json, 'source_ref'),
+      documentTitle: _requiredString(json, 'document_title'),
+      locator: _requiredString(json, 'locator'),
+    );
+  }
+
+  final String informationId;
+  final String title;
+  final String body;
+  final String sourceRef;
+  final String documentTitle;
+  final String locator;
+}
+
+class AblationReportEvidence {
+  const AblationReportEvidence({
+    required this.documentTitle,
+    required this.locator,
+  });
+
+  factory AblationReportEvidence.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{'document_title', 'locator'});
+    return AblationReportEvidence(
+      documentTitle: _requiredString(json, 'document_title'),
+      locator: _requiredString(json, 'locator'),
+    );
+  }
+
+  final String documentTitle;
+  final String locator;
+}
+
+class AblationHandoffReport {
+  const AblationHandoffReport({
+    required this.reportId,
+    required this.status,
+    required this.title,
+    required this.confirmedFacts,
+    required this.conversation,
+    required this.nextSteps,
+    required this.evidence,
+    required this.markdown,
+    required this.notice,
+  });
+
+  factory AblationHandoffReport.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'report_id',
+      'status',
+      'title',
+      'confirmed_facts',
+      'conversation',
+      'next_steps',
+      'evidence',
+      'markdown',
+      'notice',
+    });
+    final status = _requiredString(json, 'status');
+    if (status != 'urgent_evaluation' && status != 'contact_clinician') {
+      throw const FormatException('Unsupported handoff report status');
+    }
+    final conversation = _stringList(json['conversation'], 'conversation');
+    final nextSteps = _stringList(json['next_steps'], 'next_steps');
+    if (conversation.isEmpty || nextSteps.isEmpty) {
+      throw const FormatException(
+        'Handoff report requires conversation and next steps',
+      );
+    }
+    return AblationHandoffReport(
+      reportId: _requiredString(json, 'report_id'),
+      status: status,
+      title: _requiredString(json, 'title'),
+      confirmedFacts: _stringList(json['confirmed_facts'], 'confirmed_facts'),
+      conversation: conversation,
+      nextSteps: nextSteps,
+      evidence: _objectList(
+        json['evidence'],
+        'evidence',
+      ).map(AblationReportEvidence.fromJson).toList(growable: false),
+      markdown: _requiredString(json, 'markdown'),
+      notice: _requiredString(json, 'notice'),
+    );
+  }
+
+  final String reportId;
+  final String status;
+  final String title;
+  final List<String> confirmedFacts;
+  final List<String> conversation;
+  final List<String> nextSteps;
+  final List<AblationReportEvidence> evidence;
+  final String markdown;
+  final String notice;
+}
+
 class AblationMatch {
   const AblationMatch({
     required this.chunkId,
@@ -268,6 +386,8 @@ class AblationDemoResponse {
     required this.missingFields,
     required this.ruleHits,
     required this.action,
+    required this.patientInformation,
+    required this.handoffReport,
     required this.retrievalStatus,
     required this.matches,
     required this.abstentionReason,
@@ -287,6 +407,8 @@ class AblationDemoResponse {
       'missing_fields',
       'rule_hits',
       'action',
+      'patient_information',
+      'handoff_report',
       'retrieval_status',
       'matches',
       'abstention_reason',
@@ -302,6 +424,7 @@ class AblationDemoResponse {
     final status = DecisionStatus.fromJson(_requiredString(json, 'status'));
     final rawFollowUpQuestion = json['follow_up_question'];
     final rawAction = json['action'];
+    final rawHandoffReport = json['handoff_report'];
     final action = rawAction == null
         ? null
         : AblationAction.fromJson(_objectMap(rawAction, 'action'));
@@ -326,6 +449,21 @@ class AblationDemoResponse {
     if (!actionStatuses.contains(status) && action != null) {
       throw const FormatException('Fixed action requires a rule action status');
     }
+    final handoffReport = rawHandoffReport == null
+        ? null
+        : AblationHandoffReport.fromJson(
+            _objectMap(rawHandoffReport, 'handoff_report'),
+          );
+    if (actionStatuses.contains(status) && handoffReport == null) {
+      throw const FormatException(
+        'Rule action status requires a handoff report',
+      );
+    }
+    if (!actionStatuses.contains(status) && handoffReport != null) {
+      throw const FormatException(
+        'Handoff report requires a rule action status',
+      );
+    }
     return AblationDemoResponse(
       traceId: _requiredString(json, 'trace_id'),
       status: status,
@@ -340,6 +478,11 @@ class AblationDemoResponse {
         'rule_hits',
       ).map(AblationRuleHit.fromJson).toList(growable: false),
       action: action,
+      patientInformation: _objectList(
+        json['patient_information'],
+        'patient_information',
+      ).map(AblationPatientInformation.fromJson).toList(growable: false),
+      handoffReport: handoffReport,
       retrievalStatus: _requiredString(json, 'retrieval_status'),
       matches: _objectList(
         json['matches'],
@@ -362,6 +505,8 @@ class AblationDemoResponse {
   final List<String> missingFields;
   final List<AblationRuleHit> ruleHits;
   final AblationAction? action;
+  final List<AblationPatientInformation> patientInformation;
+  final AblationHandoffReport? handoffReport;
   final String retrievalStatus;
   final List<AblationMatch> matches;
   final String? abstentionReason;

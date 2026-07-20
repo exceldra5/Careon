@@ -1,0 +1,40 @@
+{
+  "patient_information_catalog_version": "fever-infection-patient-information-v0.1-ablation",
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "entries": [
+    {
+      "information_id": "FN_FEVER_NEUTROPENIA_WHY_ABLATION",
+      "source_ref": "ASCO-IDSA-FN-2018#REC-1.1",
+      "title": "왜 빠른 평가가 필요한가요?",
+      "body": "항암치료 관련 호중구 감소가 있는 상태의 발열은 감염 가능성을 확인하기 위한 신속한 평가가 필요한 신호입니다."
+    },
+    {
+      "information_id": "FN_INITIAL_EVALUATION_LOCATION_ABLATION",
+      "source_ref": "ASCO-IDSA-FN-2018#REC-4.1",
+      "title": "어디에서 평가를 받게 되나요?",
+      "body": "발열성 호중구 감소의 초기 평가는 치료기관 안내에 따라 진료실, 응급실 또는 병원 부서에서 이루어질 수 있습니다."
+    },
+    {
+      "information_id": "FN_OUTPATIENT_SUITABILITY_ABLATION",
+      "source_ref": "ASCO-IDSA-FN-2018#REC-2.1",
+      "title": "외래 계획을 다시 확인하는 이유",
+      "body": "급성백혈병 관해유도치료 중인 환자는 외래 치료에 적합한 후보가 아닐 가능성이 큽니다."
+    },
+    {
+      "information_id": "FN_REEVALUATION_WHY_ABLATION",
+      "source_ref": "ASCO-IDSA-FN-2018#REC-6.1",
+      "title": "재평가가 필요한 변화",
+      "body": "치료 중 열이 지속되거나 다시 나거나 새로운 감염 징후가 생기면 새롭거나 진행 중인 감염 부위와 입원 필요성을 다시 평가합니다."
+    },
+    {
+      "information_id": "AML_INFECTION_SIGNS_SCOPE_ABLATION",
+      "source_ref": "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+      "title": "함께 전달하면 좋은 감염 징후",
+      "body": "감염 징후는 폐, 항문 주위, 입과 치아 등 여러 부위에서 확인될 수 있습니다."
+    }
+  ]
+}

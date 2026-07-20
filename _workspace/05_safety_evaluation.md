@@ -31,6 +31,12 @@
   context only and cannot become a fact by itself
 - the patient-like chat cannot render evidence or developer trace; explicit navigation is
   required to enter developer mode
+- patient-facing RAG information is selected only when a retrieved locator intersects the
+  winning fixed action source refs; retrieval failure returns no generated explanation
+- clinician handoff reports contain only accumulated synthetic inputs, confirmed extraction
+  facts, fixed next steps, and matched evidence; no diagnosis or treatment is generated
+- the 17 selectable chat scripts are labelled technical demo scenarios, not medically approved
+  Golden scenarios
 
 ## Remaining Blockers
 
@@ -45,6 +51,6 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 ## Local Test Snapshot
 
 - Test date: `2026-07-20`
-- Backend/E2E: `143 passed`, branch coverage `87.63%`
-- Flutter: `13 passed`, static analysis and release Web build `pass`
+- Backend/E2E: `145 passed`, branch coverage `87.38%`
+- Flutter: `16 passed`, static analysis `pass`
 - Harness: structure `pass`, product readiness `blocked`

@@ -26,6 +26,8 @@ class FakeCareonApi implements AblationDemoApi {
       'missing_fields': <Object?>[],
       'rule_hits': <Object?>[],
       'action': null,
+      'patient_information': <Object?>[],
+      'handoff_report': null,
       'retrieval_status': 'not_run',
       'matches': <Object?>[],
       'abstention_reason': 'model_unavailable',

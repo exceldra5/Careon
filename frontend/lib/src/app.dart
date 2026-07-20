@@ -1,9 +1,11 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
+import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/developer_mode_page.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class CareonApp extends StatelessWidget {
   const CareonApp({required this.demoApi, this.vectorInspectorApi, super.key});
@@ -52,6 +54,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
   final _responses = <AblationDemoResponse>[];
   final _developerEvents = <String>[];
   String? _sessionId;
+  DemoChatScenario? _activeScenario;
+  int _scenarioMessageIndex = 0;
   bool _loading = false;
 
   @override
@@ -83,6 +87,15 @@ class _CareonHomePageState extends State<CareonHomePage> {
         _sessionId = sessionId;
         _responses.add(response);
         _messages.add(_ChatMessage.assistant(response: response));
+        final scenario = _activeScenario;
+        if (scenario != null &&
+            _scenarioMessageIndex < scenario.messages.length &&
+            scenario.messages[_scenarioMessageIndex] == message) {
+          _scenarioMessageIndex += 1;
+          if (_scenarioMessageIndex < scenario.messages.length) {
+            _controller.text = scenario.messages[_scenarioMessageIndex];
+          }
+        }
       });
     } on AblationDemoApiException catch (error) {
       if (!mounted) return;
@@ -114,9 +127,77 @@ class _CareonHomePageState extends State<CareonHomePage> {
       _sessionId = null;
       _responses.clear();
       _developerEvents.clear();
+      _activeScenario = null;
+      _scenarioMessageIndex = 0;
       _messages
         ..clear()
         ..add(const _ChatMessage.assistant(text: _welcomeMessage));
+    });
+  }
+
+  void _openScenarioPicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.82,
+        maxChildSize: 0.94,
+        builder: (_, controller) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '채팅 테스트 시나리오',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 5),
+                  const Text('모두 비식별 합성 입력이며 임상 검증용 Golden scenario가 아닙니다.'),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: controller,
+                itemCount: demoChatScenarios.length,
+                itemBuilder: (_, index) {
+                  final scenario = demoChatScenarios[index];
+                  return ListTile(
+                    title: Text(scenario.title),
+                    subtitle: Text(
+                      '${scenario.category} · ${scenario.description}\n기술 기대: ${scenario.expectedFlow}',
+                    ),
+                    isThreeLine: true,
+                    trailing: Text('${scenario.messages.length}턴'),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _activateScenario(scenario);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _activateScenario(DemoChatScenario scenario) {
+    setState(() {
+      _sessionId = null;
+      _responses.clear();
+      _developerEvents.clear();
+      _messages
+        ..clear()
+        ..add(const _ChatMessage.assistant(text: _welcomeMessage));
+      _activeScenario = scenario;
+      _scenarioMessageIndex = 0;
+      _controller.text = scenario.messages.first;
     });
   }
 
@@ -149,6 +230,11 @@ class _CareonHomePageState extends State<CareonHomePage> {
       title: const Text('CareON'),
       centerTitle: false,
       actions: [
+        IconButton(
+          tooltip: '테스트 시나리오',
+          icon: const Icon(Icons.fact_check_outlined),
+          onPressed: _loading ? null : _openScenarioPicker,
+        ),
         if (_sessionId != null || _messages.length > 1)
           IconButton(
             tooltip: '새 대화 시작',
@@ -183,6 +269,12 @@ class _CareonHomePageState extends State<CareonHomePage> {
                   },
                 ),
               ),
+              if (_activeScenario case final scenario?)
+                _ScenarioProgress(
+                  scenario: scenario,
+                  messageIndex: _scenarioMessageIndex,
+                  onClose: _startNewConversation,
+                ),
               _MessageComposer(
                 controller: _controller,
                 loading: _loading,
@@ -237,6 +329,52 @@ class _DemoNotice extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _ScenarioProgress extends StatelessWidget {
+  const _ScenarioProgress({
+    required this.scenario,
+    required this.messageIndex,
+    required this.onClose,
+  });
+
+  final DemoChatScenario scenario;
+  final int messageIndex;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final complete = messageIndex >= scenario.messages.length;
+    final position = complete ? scenario.messages.length : messageIndex + 1;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF4ED),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.fact_check_outlined, size: 19),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              complete
+                  ? '${scenario.title} · 실행 완료'
+                  : '${scenario.title} · $position / ${scenario.messages.length}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          IconButton(
+            tooltip: '시나리오 종료',
+            onPressed: onClose,
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
@@ -354,6 +492,14 @@ class _UserResult extends StatelessWidget {
         if (response.action case final action?) ...[
           const SizedBox(height: 10),
           _ActionGuidance(action: action),
+          if (response.patientInformation.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _PatientInformationSection(items: response.patientInformation),
+          ],
+          if (response.handoffReport case final report?) ...[
+            const SizedBox(height: 14),
+            _HandoffReportCard(report: report),
+          ],
         ] else ...[
           const SizedBox(height: 8),
           Text(_resultMessage(response.status)),
@@ -370,6 +516,132 @@ class _UserResult extends StatelessWidget {
     DecisionStatus.selfCare => '입력한 합성 정보 처리가 완료되었습니다.',
     DecisionStatus.needsInfo => '추가 확인이 필요합니다.',
   };
+}
+
+class _PatientInformationSection extends StatelessWidget {
+  const _PatientInformationSection({required this.items});
+
+  final List<AblationPatientInformation> items;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF3F8),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.menu_book_outlined, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              '근거에서 확인한 정보',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final item in items) ...[
+          Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(item.body),
+          const SizedBox(height: 5),
+          Text(
+            '근거 문서: ${item.documentTitle}',
+            style: const TextStyle(color: Color(0xFF5F6368), fontSize: 12),
+          ),
+          if (item != items.last) const Divider(height: 22),
+        ],
+        const SizedBox(height: 3),
+        const Text(
+          '현재 대화와 관련된 검색 근거가 있을 때만 합성 데모용 검토 초안을 표시합니다.',
+          style: TextStyle(color: Color(0xFF5F6368), fontSize: 12),
+        ),
+      ],
+    ),
+  );
+}
+
+class _HandoffReportCard extends StatelessWidget {
+  const _HandoffReportCard({required this.report});
+
+  final AblationHandoffReport report;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFD5DEE3)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.description_outlined),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '의료진 전달용 요약',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            const Chip(label: Text('자동 생성됨')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '확인된 내용 ${report.confirmedFacts.length}개 · 대화 ${report.conversation.length}턴',
+        ),
+        const SizedBox(height: 10),
+        FilledButton.tonalIcon(
+          onPressed: () => _showReport(context),
+          icon: const Icon(Icons.open_in_new_rounded),
+          label: const Text('보고서 보기'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _showReport(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(report.title),
+      content: SizedBox(
+        width: 650,
+        child: SingleChildScrollView(child: SelectableText(report.markdown)),
+      ),
+      actions: [
+        TextButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: report.markdown));
+            if (dialogContext.mounted) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                const SnackBar(content: Text('보고서를 클립보드에 복사했습니다.')),
+              );
+            }
+          },
+          icon: const Icon(Icons.copy_rounded),
+          label: const Text('복사'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('닫기'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ActionGuidance extends StatelessWidget {

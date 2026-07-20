@@ -11,6 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from careon.actions.ablation import AblationAction, AblationActionCatalog
 from careon.api.contracts import DecisionStatus, RuleHitContract
+from careon.information.ablation import (
+    AblationPatientInformationCatalog,
+    AblationPatientInformationView,
+)
 from careon.llm.providers import (
     ProviderUnavailable,
     StructuredOutputInvalid,
@@ -19,6 +23,7 @@ from careon.llm.providers import (
 )
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rag.providers import EmbeddingProviderError
+from careon.reports.ablation import AblationHandoffReport, AblationHandoffReportBuilder
 from careon.rules.engine import DeterministicRuleEngine, RuleSet
 
 EXTRACTION_VERSION = "fever-infection-extraction-v0.1-ablation"
@@ -129,6 +134,8 @@ class AblationDemoResult:
     missing_fields: tuple[str, ...]
     rule_hits: tuple[RuleHitContract, ...]
     action: AblationAction | None
+    patient_information: tuple[AblationPatientInformationView, ...]
+    handoff_report: AblationHandoffReport | None
     retrieval_status: str
     matches: tuple[VectorSearchMatchView, ...]
     abstention_reason: str | None
@@ -147,6 +154,7 @@ class AblationDemoProcessor:
         provider: StructuredProvider,
         ruleset: RuleSet,
         action_catalog: AblationActionCatalog,
+        patient_information_catalog: AblationPatientInformationCatalog,
         searcher: AblationSearcher,
         llm_model: str,
         embedding_model: str,
@@ -156,6 +164,7 @@ class AblationDemoProcessor:
         self._provider = provider
         self._ruleset = ruleset
         self._action_catalog = action_catalog
+        self._patient_information_catalog = patient_information_catalog
         self._searcher = searcher
         self._engine = DeterministicRuleEngine()
         self._versions = {
@@ -173,6 +182,7 @@ class AblationDemoProcessor:
         previous_extraction: FeverInfectionExtraction | None = None,
         pending_field: str | None = None,
         retrieval_query: str | None = None,
+        conversation_messages: tuple[str, ...] | None = None,
     ) -> AblationDemoResult:
         try:
             extraction = self._provider.generate(
@@ -235,6 +245,26 @@ class AblationDemoProcessor:
             if evaluation.fixed_message_id is not None
             else None
         )
+        patient_information = (
+            self._patient_information_catalog.select(
+                matches,
+                allowed_source_refs=action.source_refs,
+            )
+            if action is not None and retrieval_status == "grounded"
+            else ()
+        )
+        handoff_report = (
+            AblationHandoffReportBuilder().build(
+                trace_id=trace_id,
+                status=evaluation.status,
+                confirmed_facts=_confirmed_facts(extraction),
+                conversation=conversation_messages or (message,),
+                next_steps=action.steps,
+                patient_information=patient_information,
+            )
+            if action is not None
+            else None
+        )
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
@@ -247,6 +277,8 @@ class AblationDemoProcessor:
                 for hit in evaluation.hits
             ),
             action=action,
+            patient_information=patient_information,
+            handoff_report=handoff_report,
             retrieval_status=retrieval_status,
             matches=matches,
             abstention_reason=abstention_reason,
@@ -269,6 +301,8 @@ class AblationDemoProcessor:
             missing_fields=(),
             rule_hits=(),
             action=None,
+            patient_information=(),
+            handoff_report=None,
             retrieval_status="not_run",
             matches=(),
             abstention_reason=reason,
@@ -357,6 +391,54 @@ def _merge_extractions(
     merged = previous.model_dump()
     merged.update(current.model_dump(exclude_none=True))
     return FeverInfectionExtraction.model_validate(merged)
+
+
+def _confirmed_facts(extraction: FeverInfectionExtraction) -> tuple[str, ...]:
+    facts: list[str] = []
+    if extraction.reported_temperature_celsius is not None:
+        facts.append(f"체온 {extraction.reported_temperature_celsius:.1f}°C")
+    labels = (
+        (extraction.fever_present, "발열이 있다고 입력함", "발열이 없다고 응답함"),
+        (
+            extraction.neutropenia_from_cancer_therapy,
+            "항암치료 관련 호중구 감소가 있다고 응답함",
+            "항암치료 관련 호중구 감소가 없다고 응답함",
+        ),
+        (
+            extraction.outpatient_febrile_neutropenia_treatment,
+            "외래에서 발열성 호중구 감소 치료 중이라고 응답함",
+            "외래 발열성 호중구 감소 치료 중이 아니라고 응답함",
+        ),
+        (
+            extraction.no_defervescence_after_2_to_3_days,
+            "2~3일이 지나도 열이 내리지 않았다고 응답함",
+            "2~3일 내에 열이 내렸다고 응답함",
+        ),
+        (
+            extraction.fever_recurrence_after_defervescence,
+            "열이 내린 뒤 다시 발열했다고 응답함",
+            "열이 내린 뒤 다시 발열하지 않았다고 응답함",
+        ),
+        (
+            extraction.new_infection_signs_present,
+            "새로운 감염 징후가 있다고 응답함",
+            "새로운 감염 징후가 없다고 응답함",
+        ),
+        (
+            extraction.induction_therapy_for_acute_leukemia,
+            "급성백혈병 관해유도치료 중이라고 응답함",
+            "급성백혈병 관해유도치료 중이 아니라고 응답함",
+        ),
+        (
+            extraction.outpatient_management_planned,
+            "외래 관리가 계획되어 있다고 응답함",
+            "외래 관리 계획이 없다고 응답함",
+        ),
+    )
+    for value, positive, negative in labels:
+        if value is not None:
+            facts.append(positive if value else negative)
+    return tuple(facts)
 
 
 def _select_follow_up_question(missing_fields: tuple[str, ...]) -> FollowUpQuestion | None:

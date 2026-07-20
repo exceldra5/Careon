@@ -205,6 +205,15 @@ flutter run -d chrome --web-port 3000
 - 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 Rule Engine이 선택한
   `지금 해야 할 일`을 표시한다. 행동 문구는 LLM이나 RAG가 생성하지 않고
   `_workspace/fever-infection-fixed-actions-v0.1-ablation.json`의 고정 문구만 사용한다.
+- 상단 `테스트 시나리오`에서 17개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
+  전송할 때마다 다음 문장이 자동으로 준비된다. 이 스크립트는 데모 동작 확인용이며
+  의료 승인을 받은 Golden scenario가 아니다.
+- Rule이 의료진 평가 필요 상태를 선택하고 RAG가 관련 locator를 검색하면
+  `근거에서 확인한 정보`에 source-traceable 한국어 검토 초안을 표시한다. 검색이
+  실패하거나 Rule source와 일치하지 않으면 이 정보는 생성하지 않는다.
+- 같은 턴에서 확인 사실, 환자 입력 기록, 고정 조치와 검색 근거를 조립한
+  `의료진 전달용 합성 요약`이 자동 생성된다. `보고서 보기`에서 Markdown을 확인하고
+  복사할 수 있으며, 응답과 함께 SQLite 세션 기록에 저장된다.
 - Rule ID, RAG locator·score, 추출 필드, 모델·artifact 버전과 trace ID는
   우측 상단의 별도 `개발자 모드`에서만 확인한다.
 - 사용자용 오류 메시지는 기술 코드를 노출하지 않고, 오류 코드는 개발자

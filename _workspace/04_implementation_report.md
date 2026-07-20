@@ -5,7 +5,7 @@
 - Technical scaffold: `pass`
 - Product Phase 3 entry: `blocked`
 - Clinical readiness or release: `blocked`
-- Scope: synthetic, clinically meaningless fixtures only
+- Scope: synthetic ablation artifacts only; no product clinical activation
 
 이 보고서는 Phase 3 제품 구현 승인이 아니라 의료 승인 전 기술 scaffold의 구현
 상태를 기록합니다.
@@ -50,6 +50,11 @@
 - RAG 장애와 무관하게 긴급 고정 조치를 유지하는 rule-first 안전 경계
 - Rule/RAG 근거, 모델, trace, 오류 코드와 Vector DB를 분리한 별도 개발자 모드
 - 새 대화 시작 시 사용자 대화와 개발자 응답 기록을 같이 초기화하는 UI
+- 실제 검색 locator와 Rule source ref가 일치할 때만 한국어 검토 초안을 표시하는
+  RAG 기반 환자 정보 계층
+- 의료진 평가 상태에서 확인 사실, 누적 환자 입력, 고정 조치와 검색 근거를 Markdown으로
+  조립하고 SQLite 응답에 보존하는 합성 보고서 파이프라인
+- 앱에서 선택하고 턴별로 실행할 수 있는 17개 합성 채팅 시나리오
 
 ## Not Implemented or Activated
 
@@ -91,8 +96,8 @@ The expected harness result is structural `pass` plus product readiness `blocked
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `143 passed`
-- Backend branch coverage: `87.63%`
+- Backend, harness, script, and E2E tests: `145 passed`
+- Backend branch coverage: `87.38%`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
@@ -104,7 +109,7 @@ Final local result:
 - Korean `qwen3-embedding:0.6b` ablation: Rule `3/3`, RAG `3/3`, combined `3/3`
   (`technical_pass`; synthetic 3-case suite only)
 - Product readiness: 위 ablation 결과와 무관하게 `blocked` 유지
-- Flutter gates: static analysis `pass`, widget/model tests `13 passed`
+- Flutter gates: static analysis `pass`, widget/model tests `16 passed`
 - Flutter Web release build: `pass`
 - Local `qwen3.5:4b` full-pipeline smoke test:
   - 1턴 `열이 39도예요` → `needs_info`, Rule hit 없음, RAG `not_run`,
@@ -114,3 +119,5 @@ Final local result:
   - 자연어 2턴 `호중구 감소가 있었어`도 같은 질문 문맥에서 `true`로 구조화되어
     동일 Rule hit, `FN_URGENT_EVALUATION_ABLATION` 고정 조치와 RAG `grounded`
     5건 확인
+  - 실제 Rule source와 일치하는 한국어 환자 정보 2건 및 누적 2턴·확인 사실·근거를
+    포함한 `의료진 전달용 합성 요약` 자동 생성 확인

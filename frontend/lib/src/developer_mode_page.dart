@@ -127,6 +127,12 @@ class _ResponseCard extends StatelessWidget {
             for (final sourceRef in action.sourceRefs)
               SelectableText('action_source: $sourceRef'),
           ],
+          for (final information in response.patientInformation)
+            SelectableText(
+              'patient_information: ${information.informationId} · ${information.sourceRef}',
+            ),
+          if (response.handoffReport case final report?)
+            SelectableText('handoff_report: ${report.reportId}'),
           for (final version in response.versions.entries)
             SelectableText('${version.key}: ${version.value}'),
           if (response.abstentionReason case final reason?)

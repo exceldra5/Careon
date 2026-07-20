@@ -58,6 +58,32 @@ class AblationActionContract(StrictContract):
     source_refs: list[str] = Field(min_length=1)
 
 
+class AblationPatientInformationContract(StrictContract):
+    information_id: str = Field(min_length=1)
+    title: str = Field(min_length=1, max_length=500)
+    body: str = Field(min_length=1, max_length=2000)
+    source_ref: str = Field(min_length=1)
+    document_title: str = Field(min_length=1)
+    locator: str = Field(min_length=1)
+
+
+class AblationReportEvidenceContract(StrictContract):
+    document_title: str = Field(min_length=1)
+    locator: str = Field(min_length=1)
+
+
+class AblationHandoffReportContract(StrictContract):
+    report_id: str = Field(min_length=1)
+    status: Literal["urgent_evaluation", "contact_clinician"]
+    title: str = Field(min_length=1, max_length=500)
+    confirmed_facts: list[str]
+    conversation: list[str] = Field(min_length=1)
+    next_steps: list[str] = Field(min_length=1)
+    evidence: list[AblationReportEvidenceContract]
+    markdown: str = Field(min_length=1, max_length=20000)
+    notice: str = Field(min_length=1)
+
+
 class AblationMessageResponse(StrictContract):
     execution_mode: Literal["ablation"]
     synthetic: Literal[True]
@@ -67,6 +93,8 @@ class AblationMessageResponse(StrictContract):
     missing_fields: list[str]
     rule_hits: list[RuleHitContract]
     action: AblationActionContract | None
+    patient_information: list[AblationPatientInformationContract] = Field(default_factory=list)
+    handoff_report: AblationHandoffReportContract | None = None
     retrieval_status: Literal[
         "grounded", "no_evidence", "configuration_blocked", "unavailable", "not_run"
     ]
@@ -91,14 +119,23 @@ class AblationMessageResponse(StrictContract):
             raise ValueError("rule action status requires a fixed action")
         if self.status not in action_statuses and self.action is not None:
             raise ValueError("fixed action requires a rule action status")
+        if self.status in action_statuses and self.handoff_report is None:
+            raise ValueError("rule action status requires a handoff report")
+        if self.status not in action_statuses and self.handoff_report is not None:
+            raise ValueError("handoff report requires a rule action status")
+        if self.patient_information and self.retrieval_status != "grounded":
+            raise ValueError("patient information requires grounded retrieval")
         return self
 
 
 __all__ = [
     "AblationMatchContract",
     "AblationActionContract",
+    "AblationHandoffReportContract",
     "AblationMessageRequest",
     "AblationMessageResponse",
+    "AblationPatientInformationContract",
+    "AblationReportEvidenceContract",
     "FeverInfectionExtractionContract",
     "FollowUpQuestionContract",
 ]

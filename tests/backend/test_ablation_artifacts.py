@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 
 from careon.actions.ablation import AblationActionCatalogLoader
-from careon.information.ablation import AblationPatientInformationCatalogLoader
 from careon.api.contracts import DecisionStatus
+from careon.information.ablation import AblationPatientInformationCatalogLoader
 from careon.rag.ablation import AblationArtifactError, AblationCorpusLoader
 from careon.rules.ablation import AblationRuleSetLoader
 from careon.rules.engine import DeterministicRuleEngine

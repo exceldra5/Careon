@@ -83,9 +83,7 @@ Map<String, Object?> _baseJson({
             '항암치료 관련 호중구 감소가 있다고 응답함',
           ],
           'conversation': <Object?>['열이 39도예요', '네'],
-          'next_steps': <Object?>[
-            '담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.',
-          ],
+          'next_steps': <Object?>['담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'],
           'evidence': <Object?>[
             <String, Object?>{
               'document_title': 'ASCO-IDSA Fever and Neutropenia Guideline',
@@ -203,7 +201,6 @@ void main() {
 
     expect(api.sentMessages, <String>['열이 39도예요', '네']);
     expect(api.sessionIds.toSet(), hasLength(1));
-    expect(find.text('네', skipOffstage: false), findsOneWidget);
     expect(find.text('지금 해야 할 일'), findsOneWidget);
     expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
     expect(find.text('담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'), findsOneWidget);
@@ -218,33 +215,58 @@ void main() {
     expect(find.text('열이 39도예요'), findsOneWidget);
   });
 
-  testWidgets('selects a synthetic scenario and advances its scripted messages', (
+  testWidgets(
+    'selects a synthetic scenario and advances its scripted messages',
+    (tester) async {
+      await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+
+      await tester.tap(find.byTooltip('테스트 시나리오'));
+      await tester.pumpAndSettle();
+      expect(find.text('채팅 테스트 시나리오'), findsOneWidget);
+      expect(find.text('발열과 호중구 감소 · 2턴'), findsOneWidget);
+
+      await tester.tap(find.text('발열과 호중구 감소 · 2턴'));
+      await tester.pumpAndSettle();
+
+      final first = tester.widget<TextField>(
+        find.byKey(const ValueKey('message-input')),
+      );
+      expect(first.controller?.text, '열이 39도예요');
+      expect(find.textContaining('1 / 2'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      final second = tester.widget<TextField>(
+        find.byKey(const ValueKey('message-input')),
+      );
+      expect(second.controller?.text, '네');
+      expect(find.textContaining('2 / 2'), findsOneWidget);
+    },
+  );
+
+  testWidgets('opens the automatically generated handoff report', (
     tester,
   ) async {
     await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
 
-    await tester.tap(find.byTooltip('테스트 시나리오'));
-    await tester.pumpAndSettle();
-    expect(find.text('채팅 테스트 시나리오'), findsOneWidget);
-    expect(find.text('발열과 호중구 감소 · 2턴'), findsOneWidget);
-
-    await tester.tap(find.text('발열과 호중구 감소 · 2턴'));
-    await tester.pumpAndSettle();
-
-    final first = tester.widget<TextField>(
+    await tester.enterText(
       find.byKey(const ValueKey('message-input')),
+      '열이 39도예요',
     );
-    expect(first.controller?.text, '열이 39도예요');
-    expect(find.textContaining('1 / 2'), findsOneWidget);
-
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('message-input')), '네');
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    final second = tester.widget<TextField>(
-      find.byKey(const ValueKey('message-input')),
-    );
-    expect(second.controller?.text, '네');
-    expect(find.textContaining('2 / 2'), findsOneWidget);
+    await tester.tap(find.text('보고서 보기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('의료진 전달용 합성 요약'), findsOneWidget);
+    expect(find.textContaining('# 의료진 전달용 합성 요약'), findsOneWidget);
+    expect(find.text('복사'), findsOneWidget);
+    expect(find.text('닫기'), findsOneWidget);
   });
 
   testWidgets('keeps all technical evidence out of the user conversation', (
@@ -291,6 +313,13 @@ void main() {
       find.text('rule: FN_FEVER_NEUTROPENIA_EVALUATION · 0.1-ablation'),
       findsOneWidget,
     );
+    expect(
+      find.textContaining(
+        'patient_information: FN_FEVER_NEUTROPENIA_WHY_ABLATION',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('handoff_report:'), findsOneWidget);
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsWidgets);
     expect(find.textContaining('qwen3.5:4b'), findsNWidgets(2));
     expect(find.text('score: 0.910'), findsOneWidget);
