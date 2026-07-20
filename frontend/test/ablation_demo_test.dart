@@ -295,6 +295,7 @@ Map<String, Object?> _baseJson({
           ],
           'applied_rules': ruleHits,
           'next_steps': <Object?>['담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'],
+          'retrieval_status': 'grounded',
           'evidence': <Object?>[
             <String, Object?>{
               'document_title': 'ASCO-IDSA Fever and Neutropenia Guideline',

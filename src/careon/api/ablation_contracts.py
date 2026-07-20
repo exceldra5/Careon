@@ -138,6 +138,9 @@ class AblationHandoffReportContract(StrictContract):
     risk_history: list[AblationRiskHistoryEntryContract] = Field(min_length=1)
     applied_rules: list[RuleHitContract]
     next_steps: list[str] = Field(min_length=1)
+    retrieval_status: Literal[
+        "grounded", "no_evidence", "configuration_blocked", "unavailable", "not_run"
+    ]
     evidence: list[AblationReportEvidenceContract]
     versions: dict[str, str] = Field(min_length=1)
     markdown: str = Field(min_length=1, max_length=20000)

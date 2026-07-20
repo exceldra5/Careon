@@ -304,6 +304,7 @@ def create_app(services: AppServices) -> FastAPI:
                     ],
                     applied_rules=list(result.handoff_report.applied_rules),
                     next_steps=list(result.handoff_report.next_steps),
+                    retrieval_status=result.handoff_report.retrieval_status,
                     evidence=[
                         AblationReportEvidenceContract(**asdict(item))
                         for item in result.handoff_report.evidence

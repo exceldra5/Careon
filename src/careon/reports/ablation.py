@@ -12,7 +12,7 @@ from careon.api.contracts import (
     RuleHitContract,
     SyntheticPatientProfile,
 )
-from careon.information.ablation import AblationPatientInformationView
+from careon.rag.inspector import VectorSearchMatchView
 
 REPORT_NOTICE = "합성 ablation 보고서이며 진단·처방 또는 실제 의료기록을 대신하지 않습니다."
 
@@ -63,6 +63,7 @@ class AblationHandoffReport:
     risk_history: tuple[AblationRiskHistoryEntry, ...]
     applied_rules: tuple[RuleHitContract, ...]
     next_steps: tuple[str, ...]
+    retrieval_status: str
     evidence: tuple[AblationReportEvidence, ...]
     versions: dict[str, str]
     markdown: str
@@ -82,7 +83,8 @@ class AblationHandoffReportBuilder:
         patient_profile: SyntheticPatientProfile,
         timeline: tuple[AblationTimelineEntry, ...],
         next_steps: tuple[str, ...],
-        patient_information: tuple[AblationPatientInformationView, ...],
+        retrieval_status: str,
+        retrieved_matches: tuple[VectorSearchMatchView, ...],
         versions: dict[str, str],
     ) -> AblationHandoffReport:
         if status not in {
@@ -92,13 +94,7 @@ class AblationHandoffReportBuilder:
             raise ValueError("handoff report requires a clinician-contact status")
         if not conversation or not timeline or not next_steps or not versions:
             raise ValueError("handoff report requires timeline, fixed next steps, and versions")
-        evidence = tuple(
-            AblationReportEvidence(
-                document_title=item.document_title,
-                locator=item.locator,
-            )
-            for item in patient_information
-        )
+        evidence = _unique_evidence(retrieved_matches)
         risk_history = tuple(
             AblationRiskHistoryEntry(
                 observed_at=entry.observed_at,
@@ -119,6 +115,7 @@ class AblationHandoffReportBuilder:
             confirmed_facts=confirmed_facts,
             conversation=conversation,
             next_steps=next_steps,
+            retrieval_status=retrieval_status,
             evidence=evidence,
             versions=versions,
         )
@@ -133,6 +130,7 @@ class AblationHandoffReportBuilder:
             risk_history=risk_history,
             applied_rules=applied_rules,
             next_steps=next_steps,
+            retrieval_status=retrieval_status,
             evidence=evidence,
             versions=dict(versions),
             markdown=markdown,
@@ -150,6 +148,7 @@ class AblationHandoffReportBuilder:
         confirmed_facts: tuple[str, ...],
         conversation: tuple[str, ...],
         next_steps: tuple[str, ...],
+        retrieval_status: str,
         evidence: tuple[AblationReportEvidence, ...],
         versions: dict[str, str],
     ) -> str:
@@ -187,12 +186,34 @@ class AblationHandoffReportBuilder:
         lines.extend(f"- {item}" for item in conversation)
         lines.extend(["", "## 지금 해야 할 일"])
         lines.extend(f"{index}. {item}" for index, item in enumerate(next_steps, start=1))
+        lines.extend(["", "## RAG 근거 상태", f"- 검색 상태: {retrieval_status}"])
         if evidence:
-            lines.extend(["", "## 검색된 근거"])
+            lines.extend(["", "## 실제 검색된 근거"])
             lines.extend(f"- {item.document_title} ({item.locator})" for item in evidence)
+        else:
+            lines.append("- 보고서에 포함할 검색 근거 없음")
         lines.extend(["", "## 실행 버전"])
         lines.extend(f"- {key}: {value}" for key, value in sorted(versions.items()))
         return "\n".join(lines).rstrip() + "\n"
+
+
+def _unique_evidence(
+    matches: tuple[VectorSearchMatchView, ...],
+) -> tuple[AblationReportEvidence, ...]:
+    seen: set[tuple[str, str]] = set()
+    evidence: list[AblationReportEvidence] = []
+    for match in matches:
+        key = (match.document_title, match.locator)
+        if key in seen:
+            continue
+        seen.add(key)
+        evidence.append(
+            AblationReportEvidence(
+                document_title=match.document_title,
+                locator=match.locator,
+            )
+        )
+    return tuple(evidence)
 
 
 def _unique_rule_hits(

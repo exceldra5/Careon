@@ -614,6 +614,8 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNotNone(result.handoff_report)
         assert result.handoff_report is not None
         self.assertEqual((), result.handoff_report.evidence)
+        self.assertEqual("unavailable", result.handoff_report.retrieval_status)
+        self.assertIn("검색 상태: unavailable", result.handoff_report.markdown)
 
     def test_draft_patient_information_is_hidden_without_removing_urgent_action(self) -> None:
         ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)
@@ -655,6 +657,13 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual((), result.patient_information)
         self.assertEqual("draft", result.versions["patient_information_review"])
         self.assertIsNotNone(result.handoff_report)
+        assert result.handoff_report is not None
+        self.assertEqual("grounded", result.handoff_report.retrieval_status)
+        self.assertEqual(
+            ("ASCO-IDSA-FN-2018#REC-1.1",),
+            tuple(item.locator for item in result.handoff_report.evidence),
+        )
+        self.assertIn("검색 상태: grounded", result.handoff_report.markdown)
 
     def test_specific_induction_outpatient_rule_wins_over_general_urgent_rule(self) -> None:
         processor, _ = _processor(

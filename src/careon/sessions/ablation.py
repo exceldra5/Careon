@@ -517,7 +517,8 @@ class AblationDemoProcessor:
                 patient_profile=patient_profile,
                 timeline=timeline,
                 next_steps=action.steps,
-                patient_information=patient_information,
+                retrieval_status=retrieval_status,
+                retrieved_matches=matches,
                 versions=self._versions,
             )
             if action is not None

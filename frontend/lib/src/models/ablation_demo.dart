@@ -604,6 +604,7 @@ class AblationHandoffReport {
     required this.riskHistory,
     required this.appliedRules,
     required this.nextSteps,
+    required this.retrievalStatus,
     required this.evidence,
     required this.versions,
     required this.markdown,
@@ -622,6 +623,7 @@ class AblationHandoffReport {
       'risk_history',
       'applied_rules',
       'next_steps',
+      'retrieval_status',
       'evidence',
       'versions',
       'markdown',
@@ -660,6 +662,7 @@ class AblationHandoffReport {
         'applied_rules',
       ).map(AblationRuleHit.fromJson).toList(growable: false),
       nextSteps: nextSteps,
+      retrievalStatus: _requiredString(json, 'retrieval_status'),
       evidence: _objectList(
         json['evidence'],
         'evidence',
@@ -680,6 +683,7 @@ class AblationHandoffReport {
   final List<AblationRiskHistoryEntry> riskHistory;
   final List<AblationRuleHit> appliedRules;
   final List<String> nextSteps;
+  final String retrievalStatus;
   final List<AblationReportEvidence> evidence;
   final Map<String, String> versions;
   final String markdown;
