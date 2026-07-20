@@ -465,6 +465,8 @@ class AblationDemoApiTests(unittest.TestCase):
         self.audit_storage.initialize()
         self.processor, _ = _processor(
             {
+                "symptom_onset_text": "오늘 아침부터",
+                "symptom_duration_text": "약 3시간",
                 "reported_temperature_celsius": 39.0,
                 "fever_present": True,
                 "neutropenia_from_cancer_therapy": True,
@@ -491,7 +493,22 @@ class AblationDemoApiTests(unittest.TestCase):
     def test_ablation_message_runs_while_product_message_stays_blocked(self) -> None:
         session = self.client.post(
             "/api/v1/ablation/sessions",
-            json={"synthetic": True, "profile": {}},
+            json={
+                "synthetic": True,
+                "profile": {
+                    "fixture_id": "PROFILE_HANDOFF_001",
+                    "age_years": 54,
+                    "eln_risk_group": "adverse",
+                    "mrd_status": "positive",
+                    "stem_cell_transplant_received": False,
+                    "central_venous_catheter_present": True,
+                    "latest_blood_test_date": "2026-07-18",
+                    "anc": {"value": 0.3, "unit": "10^9/L"},
+                    "platelet": {"value": 42, "unit": "10^9/L"},
+                    "discharge_date": "2026-07-17",
+                    "next_outpatient_date": "2026-07-22",
+                },
+            },
         )
         session_id = session.json()["session_id"]
 
@@ -522,6 +539,34 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertEqual(
             "urgent_evaluation",
             ablation.json()["handoff_report"]["status"],
+        )
+        self.assertEqual(
+            54,
+            ablation.json()["handoff_report"]["patient_profile"]["age_years"],
+        )
+        self.assertEqual(
+            "오늘 아침부터",
+            ablation.json()["timeline_entry"]["symptom_onset_text"],
+        )
+        self.assertEqual(
+            "약 3시간",
+            ablation.json()["handoff_report"]["timeline"][0]["symptom_duration_text"],
+        )
+        self.assertEqual(
+            [{"name": "reported_temperature", "value": 39.0, "unit": "°C"}],
+            ablation.json()["timeline_entry"]["explicit_measurements"],
+        )
+        self.assertEqual(
+            "urgent_evaluation",
+            ablation.json()["handoff_report"]["risk_history"][0]["status"],
+        )
+        self.assertEqual(
+            "FN_FEVER_NEUTROPENIA_EVALUATION",
+            ablation.json()["handoff_report"]["applied_rules"][0]["rule_id"],
+        )
+        self.assertEqual(
+            ablation.json()["versions"],
+            ablation.json()["handoff_report"]["versions"],
         )
         self.assertIn(
             "항암치료 중이고 열이 39도예요",
@@ -606,6 +651,14 @@ class AblationDemoApiTests(unittest.TestCase):
             ["열이 39도예요", "네"],
             turns[-1].response.handoff_report.conversation,
         )
+        self.assertEqual(
+            ["열이 39도예요", "네"],
+            [
+                entry["original_text"]
+                for entry in second.json()["handoff_report"]["timeline"]
+            ],
+        )
+        self.assertEqual(2, len(second.json()["handoff_report"]["risk_history"]))
         multi_turn.close()
 
 
