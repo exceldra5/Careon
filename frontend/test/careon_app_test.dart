@@ -60,32 +60,59 @@ class FakeCareonApi implements AblationDemoApi {
 }
 
 void main() {
-  testWidgets('technical abstention ends the chat without exposing developer details', (
+  testWidgets('desktop layout keeps chat primary with a calm context rail', (
     tester,
   ) async {
-    final api = FakeCareonApi();
-    await tester.pumpWidget(CareonApp(demoApi: api));
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    expect(find.text('CareON'), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
+    await tester.pumpWidget(CareonApp(demoApi: FakeCareonApi()));
 
-    await tester.enterText(
-      find.byKey(const ValueKey('message-input')),
-      'fixture-only input',
-    );
-    await tester.tap(find.byTooltip('메시지 보내기'));
-    await tester.pumpAndSettle();
-
-    expect(api.sendCount, 1);
-    expect(find.text('현재 입력을 안전하게 처리하지 못했습니다.'), findsOneWidget);
-    expect(find.text('문진 종료'), findsOneWidget);
-    expect(find.text('새 증상 입력'), findsOneWidget);
-    expect(find.textContaining('model_unavailable'), findsNothing);
-
-    await tester.tap(find.byTooltip('개발자 모드'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('model_unavailable'), findsOneWidget);
-    expect(find.textContaining('자가관리'), findsNothing);
-    expect(find.textContaining('행동 지침'), findsNothing);
+    expect(find.byKey(const ValueKey('careon-desktop-shell')), findsOneWidget);
+    expect(find.text('건강 변화 상담'), findsOneWidget);
+    expect(find.text('대화'), findsOneWidget);
+    expect(find.text('CareON이 확인하는 방식'), findsOneWidget);
+    expect(find.byKey(const ValueKey('message-input')), findsOneWidget);
   });
+
+  testWidgets('compact layout preserves the chat composer', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(CareonApp(demoApi: FakeCareonApi()));
+
+    expect(find.byKey(const ValueKey('careon-compact-shell')), findsOneWidget);
+    expect(find.text('건강 변화 상담'), findsOneWidget);
+    expect(find.byKey(const ValueKey('message-input')), findsOneWidget);
+  });
+
+  testWidgets(
+    'technical abstention ends the chat without exposing developer details',
+    (tester) async {
+      final api = FakeCareonApi();
+      await tester.pumpWidget(CareonApp(demoApi: api));
+
+      expect(find.text('CareON'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        'fixture-only input',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(api.sendCount, 1);
+      expect(find.text('현재 입력을 안전하게 처리하지 못했습니다.'), findsOneWidget);
+      expect(find.text('문진 종료'), findsOneWidget);
+      expect(find.text('새 증상 입력'), findsOneWidget);
+      expect(find.textContaining('model_unavailable'), findsNothing);
+
+      await tester.tap(find.byTooltip('개발자 모드'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('model_unavailable'), findsOneWidget);
+      expect(find.textContaining('자가관리'), findsNothing);
+      expect(find.textContaining('행동 지침'), findsNothing);
+    },
+  );
 }

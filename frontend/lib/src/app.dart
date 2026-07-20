@@ -4,6 +4,7 @@ import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
+import 'package:careon_web/src/design_system.dart';
 import 'package:careon_web/src/developer_mode_page.dart';
 import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
@@ -33,11 +34,7 @@ class CareonApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'CareON',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B87)),
-      scaffoldBackgroundColor: const Color(0xFFF4F7F9),
-      useMaterial3: true,
-    ),
+    theme: CareonTheme.light,
     home: CareonHomePage(
       demoApi: demoApi,
       vectorInspectorApi: vectorInspectorApi,
@@ -557,104 +554,602 @@ class _CareonHomePageState extends State<CareonHomePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('CareON'),
-      centerTitle: false,
-      actions: [
-        if (widget.localDataStore != null)
-          _RecordsAction(
-            enabled: !_loading && !_restoring,
-            onPressed: _openRecords,
-          ),
-        IconButton(
-          tooltip: '테스트 시나리오',
-          icon: const Icon(Icons.fact_check_outlined),
-          onPressed: _loading ? null : _openScenarioPicker,
-        ),
-        if (_sessionId != null || _messages.length > 1)
-          IconButton(
-            tooltip: '새 대화 시작',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _startNewConversation,
-          ),
-        IconButton(
-          tooltip: '개발자 모드',
-          icon: const Icon(Icons.developer_mode_outlined),
-          onPressed: _openDeveloperMode,
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: Column(
-            children: [
-              const _DemoNotice(),
-              if (_selectedVisitRecord case final record?)
-                _ActiveVisitRecordBanner(record: record),
-              Expanded(
-                child: ListView.separated(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  itemCount: _messages.length + (_loading ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, index) {
-                    if (_loading && index == _messages.length) {
-                      return const _TypingIndicator();
-                    }
-                    return _ChatBubble(
-                      message: _messages[index],
-                      onStartNewConversation: _startNewConversation,
-                    );
-                  },
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final isDesktop = constraints.maxWidth >= 1180;
+      final canStartNew = _sessionId != null || _messages.length > 1;
+      final chat = _ChatWorkspace(
+        messages: _messages,
+        loading: _loading,
+        restoring: _restoring,
+        selectedVisitRecord: _selectedVisitRecord,
+        activeScenario: _activeScenario,
+        scenarioMessageIndex: _scenarioMessageIndex,
+        controller: _controller,
+        scrollController: _scrollController,
+        showRecordBanner: !isDesktop,
+        onSubmit: _submit,
+        onStartNewConversation: _startNewConversation,
+      );
+      if (isDesktop) {
+        return Scaffold(
+          key: const ValueKey('careon-desktop-shell'),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1480),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _CareonSidebar(
+                        recordsEnabled:
+                            widget.localDataStore != null &&
+                            !_loading &&
+                            !_restoring,
+                        scenarioEnabled: !_loading,
+                        canStartNew: canStartNew,
+                        onOpenRecords: _openRecords,
+                        onOpenScenarios: _openScenarioPicker,
+                        onStartNewConversation: _startNewConversation,
+                        onOpenDeveloperMode: _openDeveloperMode,
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(child: chat),
+                      const SizedBox(width: 18),
+                      _CareonContextRail(
+                        record: _selectedVisitRecord,
+                        recordsEnabled:
+                            widget.localDataStore != null &&
+                            !_loading &&
+                            !_restoring,
+                        onOpenRecords: _openRecords,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              if (_activeScenario case final scenario?)
-                _ScenarioProgress(
-                  scenario: scenario,
-                  messageIndex: _scenarioMessageIndex,
-                  onClose: _startNewConversation,
-                ),
-              _MessageComposer(
-                controller: _controller,
-                loading: _loading || _restoring,
-                onSubmit: _submit,
-              ),
-            ],
+            ),
           ),
+        );
+      }
+      return Scaffold(
+        key: const ValueKey('careon-compact-shell'),
+        appBar: AppBar(
+          titleSpacing: 18,
+          title: const _CareonWordmark(compact: true),
+          actions: [
+            if (widget.localDataStore != null)
+              if (constraints.maxWidth >= 700)
+                Tooltip(
+                  message: '내 기록',
+                  child: TextButton.icon(
+                    onPressed: _loading || _restoring ? null : _openRecords,
+                    icon: const Icon(Icons.folder_shared_outlined),
+                    label: const Text('내 기록'),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: '내 기록',
+                  icon: const Icon(Icons.folder_shared_outlined),
+                  onPressed: _loading || _restoring ? null : _openRecords,
+                ),
+            IconButton(
+              tooltip: '테스트 시나리오',
+              icon: const Icon(Icons.fact_check_outlined),
+              onPressed: _loading ? null : _openScenarioPicker,
+            ),
+            if (canStartNew)
+              IconButton(
+                tooltip: '새 대화 시작',
+                icon: const Icon(Icons.edit_square),
+                onPressed: _startNewConversation,
+              ),
+            IconButton(
+              tooltip: '개발자 모드',
+              icon: const Icon(Icons.developer_mode_outlined),
+              onPressed: _openDeveloperMode,
+            ),
+            const SizedBox(width: 6),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: chat,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _CareonWordmark extends StatelessWidget {
+  const _CareonWordmark({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: compact ? 30 : 34,
+        height: compact ? 30 : 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: CareonColors.primary,
+          borderRadius: BorderRadius.circular(compact ? 10 : 12),
+        ),
+        child: Icon(
+          Icons.favorite_outline_rounded,
+          size: compact ? 18 : 21,
+          color: Colors.white,
+        ),
+      ),
+      SizedBox(width: compact ? 10 : 8),
+      Text(
+        'CareON',
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: CareonColors.ink,
+          fontWeight: FontWeight.w800,
+          fontSize: compact ? 20 : 19,
+        ),
+      ),
+    ],
+  );
+}
+
+class _CareonSidebar extends StatelessWidget {
+  const _CareonSidebar({
+    required this.recordsEnabled,
+    required this.scenarioEnabled,
+    required this.canStartNew,
+    required this.onOpenRecords,
+    required this.onOpenScenarios,
+    required this.onStartNewConversation,
+    required this.onOpenDeveloperMode,
+  });
+
+  final bool recordsEnabled;
+  final bool scenarioEnabled;
+  final bool canStartNew;
+  final VoidCallback onOpenRecords;
+  final VoidCallback onOpenScenarios;
+  final VoidCallback onStartNewConversation;
+  final VoidCallback onOpenDeveloperMode;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 224,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: CareonColors.surface,
+        border: Border.all(color: CareonColors.border),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
+              child: _CareonWordmark(),
+            ),
+            const _SidebarItem(
+              icon: Icons.chat_bubble_outline_rounded,
+              label: '대화',
+              selected: true,
+            ),
+            const SizedBox(height: 6),
+            _SidebarItem(
+              icon: Icons.folder_shared_outlined,
+              label: '내 기록',
+              onPressed: recordsEnabled ? onOpenRecords : null,
+            ),
+            const SizedBox(height: 6),
+            _SidebarItem(
+              icon: Icons.fact_check_outlined,
+              label: '테스트 시나리오',
+              onPressed: scenarioEnabled ? onOpenScenarios : null,
+            ),
+            const SizedBox(height: 18),
+            const Divider(),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: canStartNew ? onStartNewConversation : null,
+              icon: const Icon(Icons.edit_square, size: 18),
+              label: const Text('새 대화'),
+            ),
+            const Spacer(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
+              child: Text(
+                '합성 ablation 환경',
+                style: TextStyle(
+                  color: CareonColors.inkMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            _SidebarItem(
+              icon: Icons.developer_mode_outlined,
+              label: '개발자 모드',
+              tooltip: '개발자 모드',
+              onPressed: onOpenDeveloperMode,
+            ),
+          ],
         ),
       ),
     ),
   );
 }
 
-class _RecordsAction extends StatelessWidget {
-  const _RecordsAction({required this.enabled, required this.onPressed});
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    this.tooltip,
+    this.onPressed,
+  });
 
-  final bool enabled;
-  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final String? tooltip;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final callback = enabled ? onPressed : null;
-    if (MediaQuery.sizeOf(context).width < 700) {
-      return IconButton(
-        tooltip: '내 기록',
-        icon: const Icon(Icons.folder_shared_outlined),
-        onPressed: callback,
-      );
-    }
+    final foreground = selected
+        ? CareonColors.primaryStrong
+        : CareonColors.inkMuted;
     return Tooltip(
-      message: '내 기록',
-      child: TextButton.icon(
-        onPressed: callback,
-        icon: const Icon(Icons.folder_shared_outlined),
-        label: const Text('내 기록'),
+      message: tooltip ?? label,
+      child: Material(
+        color: selected ? CareonColors.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: foreground),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _CareonContextRail extends StatelessWidget {
+  const _CareonContextRail({
+    required this.record,
+    required this.recordsEnabled,
+    required this.onOpenRecords,
+  });
+
+  final SyntheticVisitRecord? record;
+  final bool recordsEnabled;
+  final VoidCallback onOpenRecords;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 272,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ContextCard(
+          icon: Icons.local_hospital_outlined,
+          title: '현재 참고 기록',
+          action: recordsEnabled
+              ? TextButton(onPressed: onOpenRecords, child: const Text('기록 관리'))
+              : null,
+          child: switch (record) {
+            final record? => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  record.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  record.department,
+                  style: const TextStyle(color: CareonColors.inkMuted),
+                ),
+                const SizedBox(height: 12),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.link_rounded,
+                      size: 16,
+                      color: CareonColors.primary,
+                    ),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '새 대화의 참고 정보로 연결됩니다.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            null => const Text(
+              '선택된 합성 내원 기록이 없습니다.',
+              style: TextStyle(color: CareonColors.inkMuted),
+            ),
+          },
+        ),
+        const SizedBox(height: 14),
+        const _ContextCard(
+          icon: Icons.shield_outlined,
+          title: 'CareON이 확인하는 방식',
+          child: Column(
+            children: [
+              _ProcessStep(index: '1', text: '대화에서 증상과 변화를 구조화해요.'),
+              _ProcessStep(index: '2', text: '검토된 안전 규칙을 먼저 확인해요.'),
+              _ProcessStep(index: '3', text: '관련 근거가 있을 때만 정보를 보여줘요.'),
+            ],
+          ),
+        ),
+        const Spacer(),
+        const Padding(
+          padding: EdgeInsets.all(8),
+          child: Text(
+            '실제 진단이나 치료를 대신하지 않는 합성 검증 화면입니다.',
+            style: TextStyle(
+              color: CareonColors.inkMuted,
+              fontSize: 12,
+              height: 1.45,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ContextCard extends StatelessWidget {
+  const _ContextCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: CareonColors.surface,
+      border: Border.all(color: CareonColors.border),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 19, color: CareonColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+          if (action case final action?) ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: action),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _ProcessStep extends StatelessWidget {
+  const _ProcessStep({required this.index, required this.text});
+
+  final String index;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: CareonColors.primarySoft,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            index,
+            style: const TextStyle(
+              color: CareonColors.primaryStrong,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+      ],
+    ),
+  );
+}
+
+class _ChatWorkspace extends StatelessWidget {
+  const _ChatWorkspace({
+    required this.messages,
+    required this.loading,
+    required this.restoring,
+    required this.selectedVisitRecord,
+    required this.activeScenario,
+    required this.scenarioMessageIndex,
+    required this.controller,
+    required this.scrollController,
+    required this.showRecordBanner,
+    required this.onSubmit,
+    required this.onStartNewConversation,
+  });
+
+  final List<_ChatMessage> messages;
+  final bool loading;
+  final bool restoring;
+  final SyntheticVisitRecord? selectedVisitRecord;
+  final DemoChatScenario? activeScenario;
+  final int scenarioMessageIndex;
+  final TextEditingController controller;
+  final ScrollController scrollController;
+  final bool showRecordBanner;
+  final VoidCallback onSubmit;
+  final VoidCallback onStartNewConversation;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: CareonColors.surface,
+      border: Border.all(color: CareonColors.border),
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x100E2824),
+          blurRadius: 24,
+          offset: Offset(0, 8),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(21),
+      child: Column(
+        children: [
+          const _ChatHeader(),
+          const _DemoNotice(),
+          if (showRecordBanner)
+            if (selectedVisitRecord case final record?)
+              _ActiveVisitRecordBanner(record: record),
+          Expanded(
+            child: ColoredBox(
+              color: const Color(0xFFFAF9F7),
+              child: ListView.separated(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                itemCount: messages.length + (loading ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                itemBuilder: (context, index) {
+                  if (loading && index == messages.length) {
+                    return const _TypingIndicator();
+                  }
+                  return _ChatBubble(
+                    message: messages[index],
+                    onStartNewConversation: onStartNewConversation,
+                  );
+                },
+              ),
+            ),
+          ),
+          if (activeScenario case final scenario?)
+            _ScenarioProgress(
+              scenario: scenario,
+              messageIndex: scenarioMessageIndex,
+              onClose: onStartNewConversation,
+            ),
+          _MessageComposer(
+            controller: controller,
+            loading: loading || restoring,
+            onSubmit: onSubmit,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ChatHeader extends StatelessWidget {
+  const _ChatHeader();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(20, 17, 20, 15),
+    decoration: const BoxDecoration(
+      color: CareonColors.surface,
+      border: Border(bottom: BorderSide(color: CareonColors.border)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: const BoxDecoration(
+            color: Color(0xFF31A56F),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('건강 변화 상담', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 2),
+              const Text(
+                '증상과 변화를 편하게 남겨 주세요',
+                style: TextStyle(color: CareonColors.inkMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const Chip(
+          avatar: Icon(Icons.lock_outline_rounded, size: 15),
+          label: Text('로컬 합성 데이터'),
+          visualDensity: VisualDensity.compact,
+        ),
+      ],
+    ),
+  );
 }
 
 enum _ChatRole { assistant, user, error }
@@ -682,19 +1177,34 @@ class _DemoNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    margin: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
     decoration: BoxDecoration(
-      color: const Color(0xFFE6F2F6),
-      borderRadius: BorderRadius.circular(12),
+      color: CareonColors.primarySoft,
+      borderRadius: BorderRadius.circular(10),
     ),
     child: const Row(
       children: [
-        Icon(Icons.science_outlined, size: 18),
+        Icon(
+          Icons.science_outlined,
+          size: 17,
+          color: CareonColors.primaryStrong,
+        ),
         SizedBox(width: 8),
-        Text('합성 테스트 모드', style: TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          '합성 테스트 모드',
+          style: TextStyle(
+            color: CareonColors.primaryStrong,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         SizedBox(width: 8),
-        Expanded(child: Text('실제 진단이나 치료를 대신하지 않는 ablation 검증 화면입니다.')),
+        Expanded(
+          child: Text(
+            '실제 진단이나 치료를 대신하지 않는 검증 화면입니다.',
+            style: TextStyle(fontSize: 13),
+          ),
+        ),
       ],
     ),
   );
@@ -711,12 +1221,16 @@ class _ActiveVisitRecordBanner extends StatelessWidget {
     margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(12),
+      color: CareonColors.surfaceSubtle,
+      borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
       children: [
-        const Icon(Icons.local_hospital_outlined, size: 18),
+        const Icon(
+          Icons.local_hospital_outlined,
+          size: 18,
+          color: CareonColors.primaryStrong,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -749,12 +1263,16 @@ class _ScenarioProgress extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF4ED),
+        color: CareonColors.warningSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const Icon(Icons.fact_check_outlined, size: 19),
+          const Icon(
+            Icons.fact_check_outlined,
+            size: 19,
+            color: CareonColors.warning,
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
@@ -788,38 +1306,77 @@ class _ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.role == _ChatRole.user;
     final isError = message.role == _ChatRole.error;
-    final colors = Theme.of(context).colorScheme;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: Material(
-          color: isUser
-              ? colors.primary
-              : isError
-              ? colors.errorContainer
-              : Colors.white,
-          elevation: 2,
-          shadowColor: const Color(0x33000000),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(isUser ? 18 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 18),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: switch (message.response) {
-              final response? => _AssistantResponse(
-                response: response,
-                onStartNewConversation: onStartNewConversation,
+        constraints: const BoxConstraints(maxWidth: 700),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!isUser) ...[
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isError
+                      ? CareonColors.dangerSoft
+                      : CareonColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isError
+                      ? Icons.error_outline_rounded
+                      : Icons.favorite_outline_rounded,
+                  size: 18,
+                  color: isError
+                      ? CareonColors.danger
+                      : CareonColors.primaryStrong,
+                ),
               ),
-              null => Text(
-                message.text ?? '',
-                style: TextStyle(color: isUser ? colors.onPrimary : null),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: isUser
+                      ? CareonColors.primary
+                      : isError
+                      ? CareonColors.dangerSoft
+                      : CareonColors.surface,
+                  border: isUser
+                      ? null
+                      : Border.all(color: CareonColors.border),
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(18),
+                    topRight: const Radius.circular(18),
+                    bottomLeft: Radius.circular(isUser ? 18 : 5),
+                    bottomRight: Radius.circular(isUser ? 5 : 18),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 17,
+                    vertical: 14,
+                  ),
+                  child: switch (message.response) {
+                    final response? => _AssistantResponse(
+                      response: response,
+                      onStartNewConversation: onStartNewConversation,
+                    ),
+                    null => Text(
+                      message.text ?? '',
+                      style: TextStyle(
+                        color: isUser ? Colors.white : CareonColors.ink,
+                        height: 1.45,
+                      ),
+                    ),
+                  },
+                ),
               ),
-            },
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1015,6 +1572,7 @@ class _PatientInformationSection extends StatelessWidget {
     decoration: BoxDecoration(
       color: const Color(0xFFEAF3F8),
       borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: CareonColors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1064,7 +1622,7 @@ class _HandoffReportCard extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      border: Border.all(color: const Color(0xFFD5DEE3)),
+      border: Border.all(color: CareonColors.border),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
@@ -1154,9 +1712,9 @@ class _ActionGuidance extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.errorContainer.withValues(alpha: 0.55),
+        color: CareonColors.dangerSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.error.withValues(alpha: 0.25)),
+        border: Border.all(color: CareonColors.danger.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1227,8 +1785,9 @@ class _TypingIndicator extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CareonColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(18)),
+        border: Border.fromBorderSide(BorderSide(color: CareonColors.border)),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -1253,11 +1812,13 @@ class _MessageComposer extends StatelessWidget {
   final VoidCallback onSubmit;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    elevation: 8,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: CareonColors.surface,
+      border: Border(top: BorderSide(color: CareonColors.border)),
+    ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -1272,9 +1833,6 @@ class _MessageComposer extends StatelessWidget {
               decoration: const InputDecoration(
                 counterText: '',
                 hintText: '증상이나 관찰 내용을 입력해 주세요.',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(18)),
-                ),
               ),
             ),
           ),
