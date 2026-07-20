@@ -57,7 +57,8 @@ Flutter Web 및 평가 기반을 로컬에서 구축했습니다.
 - 단계별 `pass / fix / blocked` handoff와 runtime artifact gate
 - 결정론적 Rule Engine, append-only 감사 저장과 fail-closed 세션 API
 - fake-first LLM, candidate/active RAG와 Evidence Workbench
-- Flutter Web 차단 화면, 기술 평가 실행기와 합성 E2E fixture
+- Flutter Web 차단 화면과 로컬 ablation Vector DB 검토 화면
+- 기술 평가 실행기와 합성 E2E fixture
 
 제품 Phase 3 진입 전에는 승인된 근거 문서, 임상 규칙과 Golden scenario가
 필요합니다. 현재 구조 검사는 통과하지만 제품 readiness는 의도적으로
@@ -131,6 +132,38 @@ flutter run -d chrome --web-port 3000
 API 주소를 바꾸려면 `--dart-define=CAREON_API_BASE_URL=http://호스트:포트`를
 추가합니다. Flutter 정적 분석과 테스트만 실행하려면 저장소 root에서
 `python scripts/run_flutter_gates.py`를 사용합니다.
+
+### 로컬 Vector DB 확인
+
+발열·감염 ablation index를 만든 뒤, 원본 벡터 숫자 대신 인덱스 정보·근거 청크·검색
+점수를 사람이 읽기 쉬운 형태로 확인할 수 있습니다. 이 기능은 `candidate`와
+`-ablation` 표기가 모두 있는 로컬 index만 읽으며 제품 RAG를 활성화하지 않습니다.
+
+터미널에서 JSON, Markdown 또는 CSV로 확인하려면 다음 명령을 사용합니다.
+
+```sh
+.venv/bin/python scripts/inspect_vector_db.py --format markdown
+
+.venv/bin/python scripts/inspect_vector_db.py \
+  --query "외래 치료 중 열이 내렸다가 다시 발열이 발생한 경우" \
+  --format json
+```
+
+현재 로컬 index가 hashing으로 생성되었다면 `--provider hashing`을 추가합니다.
+파일로 저장하려면 `--output /tmp/careon-vector-db.md`처럼 출력 경로를 지정합니다.
+
+Flutter 화면에서 확인하려면 API를 ablation inspector 모드로 명시적으로 실행합니다.
+
+```sh
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+그다음 Flutter Web의 상단 저장소 아이콘 `Vector DB 보기`를 선택합니다. 조회 API는
+`GET /api/v1/ablation/vector-db`, `GET /api/v1/ablation/vector-db/chunks`,
+`POST /api/v1/ablation/vector-db/search`입니다. 검색 입력은 합성 데이터로만
+표시해야 하며, 실제 환자 정보는 입력하지 않습니다.
 
 ## 면책
 

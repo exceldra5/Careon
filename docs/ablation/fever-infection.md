@@ -72,6 +72,31 @@ data/vector-db/local-ablation/fever-infection-v0.1.sqlite3
 영문 원문에 직접 검색하는 실험은 다국어 embedding provider를 연결한 뒤 별도
 ablation으로 비교한다.
 
+## Vector DB 내용 확인
+
+SQLite 파일을 직접 열지 않고도 index metadata와 근거 청크를 읽을 수 있다. 원본
+embedding 숫자는 출력하지 않는다.
+
+```sh
+.venv/bin/python scripts/inspect_vector_db.py --format markdown
+.venv/bin/python scripts/inspect_vector_db.py --format csv --output /tmp/careon-chunks.csv
+```
+
+현재 기본 DB는 Ollama index이므로 기본 provider와 일치한다. hashing으로 다시 만든
+DB는 `--provider hashing`을 지정한다. `--query`를 추가하면 같은 read-only inspector로
+top-k 검색 결과와 source locator, cosine score를 확인할 수 있다.
+
+Flutter Web 검토 화면은 아래처럼 ablation inspector를 명시적으로 켠 API에서만
+데이터를 읽는다.
+
+```sh
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+화면과 API는 `candidate` 및 `-ablation` 표시를 검사하며 제품 index activation과
+제품 message 경로의 clinical readiness에는 영향을 주지 않는다.
+
 ## 다국어 Ollama embedding
 
 Ollama와 모델이 로컬에 준비된 경우 한국어 질문과 영문 근거를 같은 embedding

@@ -1,11 +1,14 @@
 import 'package:careon_web/src/api/careon_api.dart';
+import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/vector_inspector_page.dart';
 import 'package:flutter/material.dart';
 
 class CareonApp extends StatelessWidget {
-  const CareonApp({required this.api, super.key});
+  const CareonApp({required this.api, this.vectorInspectorApi, super.key});
 
   final CareonApi api;
+  final VectorInspectorApi? vectorInspectorApi;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -16,14 +19,15 @@ class CareonApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xFFF5F7F8),
       useMaterial3: true,
     ),
-    home: CareonHomePage(api: api),
+    home: CareonHomePage(api: api, vectorInspectorApi: vectorInspectorApi),
   );
 }
 
 class CareonHomePage extends StatefulWidget {
-  const CareonHomePage({required this.api, super.key});
+  const CareonHomePage({required this.api, this.vectorInspectorApi, super.key});
 
   final CareonApi api;
+  final VectorInspectorApi? vectorInspectorApi;
 
   @override
   State<CareonHomePage> createState() => _CareonHomePageState();
@@ -73,7 +77,21 @@ class _CareonHomePageState extends State<CareonHomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('CareON')),
+    appBar: AppBar(
+      title: const Text('CareON'),
+      actions: [
+        if (widget.vectorInspectorApi case final inspectorApi?)
+          IconButton(
+            tooltip: 'Vector DB 보기',
+            icon: const Icon(Icons.storage_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => VectorInspectorPage(api: inspectorApi),
+              ),
+            ),
+          ),
+      ],
+    ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),

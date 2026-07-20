@@ -10,6 +10,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from careon.rag.pipeline import EmbeddingProvider, HashingEmbeddingProvider
+
 
 class EmbeddingProviderError(RuntimeError):
     """Base error for embedding provider failures."""
@@ -126,10 +128,34 @@ class OllamaEmbeddingProvider:
         return tuple(vector)
 
 
+def create_embedding_provider(
+    provider: str,
+    *,
+    dimensions: int,
+    model: str = "qwen3-embedding:0.6b",
+    base_url: str = "http://127.0.0.1:11434",
+    timeout_seconds: float = 60.0,
+) -> EmbeddingProvider:
+    """Create an explicit local ablation embedding provider without fallback."""
+    if provider == "hashing":
+        return HashingEmbeddingProvider(dimensions=dimensions)
+    if provider == "ollama":
+        return OllamaEmbeddingProvider(
+            OllamaEmbeddingSettings(
+                model=model,
+                base_url=base_url,
+                dimensions=dimensions,
+                timeout_seconds=timeout_seconds,
+            )
+        )
+    raise ValueError(f"unsupported embedding provider: {provider}")
+
+
 __all__ = [
     "EmbeddingProviderUnavailable",
     "EmbeddingResponseInvalid",
     "HttpxEmbeddingTransport",
     "OllamaEmbeddingProvider",
     "OllamaEmbeddingSettings",
+    "create_embedding_provider",
 ]

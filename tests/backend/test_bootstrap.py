@@ -16,6 +16,24 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual(RuntimeEnvironment.LOCAL, settings.environment)
         self.assertEqual("sqlite:///./careon.db", settings.database_url)
         self.assertFalse(settings.external_llm_enabled)
+        self.assertFalse(settings.ablation_inspector_enabled)
+        self.assertEqual("configuration_blocked", settings.clinical_readiness)
+
+    def test_ablation_inspector_requires_explicit_local_configuration(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "CAREON_ABLATION_INSPECTOR_ENABLED": "true",
+                "CAREON_ABLATION_EMBEDDING_PROVIDER": "ollama",
+                "CAREON_ABLATION_EMBEDDING_DIMENSIONS": "384",
+            },
+            clear=True,
+        ):
+            settings = AppSettings.from_environment()
+
+        self.assertTrue(settings.ablation_inspector_enabled)
+        self.assertEqual("ollama", settings.ablation_embedding_provider)
+        self.assertEqual(384, settings.ablation_embedding_dimensions)
         self.assertEqual("configuration_blocked", settings.clinical_readiness)
 
     def test_invalid_boolean_environment_value_is_rejected(self) -> None:

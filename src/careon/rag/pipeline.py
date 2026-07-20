@@ -197,8 +197,16 @@ class EmbeddingProvider(Protocol):
 
 
 class SqliteVectorStore:
-    def __init__(self, database_path: Path) -> None:
-        self._connection = sqlite3.connect(database_path, check_same_thread=False)
+    def __init__(self, database_path: Path, *, read_only: bool = False) -> None:
+        if read_only:
+            database = f"{database_path.resolve().as_uri()}?mode=ro"
+            self._connection = sqlite3.connect(
+                database,
+                check_same_thread=False,
+                uri=True,
+            )
+        else:
+            self._connection = sqlite3.connect(database_path, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
 
     def initialize(self) -> None:

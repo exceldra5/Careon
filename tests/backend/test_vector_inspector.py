@@ -123,6 +123,18 @@ class VectorInspectorTests(unittest.TestCase):
 
         self.assertFalse(missing_path.exists())
 
+    def test_invalid_database_is_reported_as_unavailable(self) -> None:
+        invalid_path = self.root / "invalid.sqlite3"
+        invalid_path.write_text("not a sqlite database", encoding="utf-8")
+        inspector = AblationVectorInspector(
+            database_path=invalid_path,
+            index_id="FIXTURE_INDEX_ABLATION",
+            embedding=self.embedding,
+        )
+
+        with self.assertRaisesRegex(VectorInspectorUnavailable, "schema is unavailable"):
+            inspector.summary()
+
     def test_non_ablation_index_is_rejected(self) -> None:
         store = SqliteVectorStore(self.root / "product.sqlite3")
         store.initialize()

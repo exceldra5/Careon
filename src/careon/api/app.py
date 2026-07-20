@@ -23,10 +23,23 @@ from careon.api.contracts import (
     SessionCreatedResponse,
     SessionCreateRequest,
 )
+from careon.api.vector_inspector_contracts import (
+    VectorChunkContract,
+    VectorChunkListContract,
+    VectorIndexSummaryContract,
+    VectorSearchMatchContract,
+    VectorSearchRequest,
+    VectorSearchResponseContract,
+)
 from careon.artifacts.gate import ArtifactGateResult, GateStatus, RuntimeArtifactGate
 from careon.audit.storage import AuditStorage
 from careon.config import AppSettings
 from careon.health import build_health_status
+from careon.rag.inspector import (
+    AblationVectorInspector,
+    VectorInspectorUnavailable,
+)
+from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
 from careon.sessions.storage import SessionStorage
 
 
@@ -50,6 +63,7 @@ class AppServices:
     artifact_gate: ArtifactGate
     activation_manifest_path: Path
     processor: DecisionProcessor | None = None
+    vector_inspector: AblationVectorInspector | None = None
 
 
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
@@ -83,6 +97,74 @@ def create_app(services: AppServices) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, str]:
         return asdict(build_health_status(__version__))
+
+    def inspector_or_error() -> AblationVectorInspector:
+        if services.vector_inspector is None:
+            raise VectorInspectorUnavailable("ablation inspector is not configured")
+        return services.vector_inspector
+
+    @app.get(
+        "/api/v1/ablation/vector-db",
+        response_model=VectorIndexSummaryContract,
+        responses={503: {"model": ApiErrorContract}},
+    )
+    def inspect_vector_index() -> VectorIndexSummaryContract | JSONResponse:
+        try:
+            summary = inspector_or_error().summary()
+        except VectorInspectorUnavailable:
+            return _error(
+                503,
+                "ablation_inspector_unavailable",
+                "Local ablation Vector DB inspector is unavailable",
+            )
+        return VectorIndexSummaryContract(**asdict(summary))
+
+    @app.get(
+        "/api/v1/ablation/vector-db/chunks",
+        response_model=VectorChunkListContract,
+        responses={503: {"model": ApiErrorContract}},
+    )
+    def inspect_vector_chunks() -> VectorChunkListContract | JSONResponse:
+        try:
+            chunks = inspector_or_error().list_chunks()
+        except VectorInspectorUnavailable:
+            return _error(
+                503,
+                "ablation_inspector_unavailable",
+                "Local ablation Vector DB inspector is unavailable",
+            )
+        return VectorChunkListContract(
+            execution_mode="ablation",
+            chunks=[VectorChunkContract(**asdict(chunk)) for chunk in chunks],
+        )
+
+    @app.post(
+        "/api/v1/ablation/vector-db/search",
+        response_model=VectorSearchResponseContract,
+        responses={503: {"model": ApiErrorContract}},
+    )
+    def search_vector_index(
+        request: VectorSearchRequest,
+    ) -> VectorSearchResponseContract | JSONResponse:
+        try:
+            result = inspector_or_error().search(
+                request.query,
+                top_k=request.top_k,
+                min_score=request.min_score,
+            )
+        except (VectorInspectorUnavailable, EmbeddingProviderError, OSError):
+            return _error(
+                503,
+                "ablation_inspector_unavailable",
+                "Local ablation Vector DB inspector is unavailable",
+            )
+        return VectorSearchResponseContract(
+            execution_mode="ablation",
+            status=result.status,
+            query=result.query,
+            matches=[VectorSearchMatchContract(**asdict(match)) for match in result.matches],
+            blockers=list(result.blockers),
+        )
 
     @app.post(
         "/api/v1/sessions",
@@ -165,10 +247,24 @@ def create_default_app() -> FastAPI:
     audit_storage = AuditStorage(settings.database_url)
     audit_storage.initialize()
     artifact_root = Path("data/runtime")
+    vector_inspector = None
+    if settings.ablation_inspector_enabled:
+        embedding = create_embedding_provider(
+            settings.ablation_embedding_provider,
+            dimensions=settings.ablation_embedding_dimensions,
+            model=settings.ablation_embedding_model,
+            base_url=settings.ablation_embedding_base_url,
+        )
+        vector_inspector = AblationVectorInspector(
+            database_path=settings.ablation_vector_database,
+            index_id=settings.ablation_vector_index_id,
+            embedding=embedding,
+        )
     services = AppServices(
         session_storage=session_storage,
         audit_storage=audit_storage,
         artifact_gate=RuntimeArtifactGate(artifact_root),
         activation_manifest_path=artifact_root / "activation.json",
+        vector_inspector=vector_inspector,
     )
     return create_app(services)

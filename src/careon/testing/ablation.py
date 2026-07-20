@@ -16,29 +16,7 @@ from careon.rag.pipeline import (
     RagPipeline,
     SqliteVectorStore,
 )
-from careon.rag.providers import OllamaEmbeddingProvider, OllamaEmbeddingSettings
-
-
-def create_embedding_provider(
-    provider: str,
-    *,
-    dimensions: int,
-    model: str = "qwen3-embedding:0.6b",
-    base_url: str = "http://127.0.0.1:11434",
-    timeout_seconds: float = 60.0,
-) -> EmbeddingProvider:
-    if provider == "hashing":
-        return HashingEmbeddingProvider(dimensions=dimensions)
-    if provider == "ollama":
-        return OllamaEmbeddingProvider(
-            OllamaEmbeddingSettings(
-                model=model,
-                base_url=base_url,
-                dimensions=dimensions,
-                timeout_seconds=timeout_seconds,
-            )
-        )
-    raise ValueError(f"unsupported embedding provider: {provider}")
+from careon.rag.providers import create_embedding_provider
 
 
 def build_ablation_index(
