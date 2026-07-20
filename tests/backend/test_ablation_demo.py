@@ -177,7 +177,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         )
 
         result = processor.process(
-            "열이 39도이고 호중구가 감소했으며 잇몸에서 피가 나요",
+            "열이 39도이고 항암치료 관련 호중구가 감소했으며 잇몸에서 피가 나요",
             trace_id=uuid4(),
         )
 
@@ -608,7 +608,10 @@ class AblationDemoApiTests(unittest.TestCase):
 
         ablation = self.client.post(
             f"/api/v1/ablation/sessions/{session_id}/messages",
-            json={"synthetic": True, "message": "항암치료 중이고 열이 39도예요"},
+            json={
+                "synthetic": True,
+                "message": "항암치료 관련 호중구 감소가 있고 열이 39도예요",
+            },
         )
         product = self.client.post(
             f"/api/v1/sessions/{session_id}/messages",
@@ -663,7 +666,7 @@ class AblationDemoApiTests(unittest.TestCase):
             ablation.json()["handoff_report"]["versions"],
         )
         self.assertIn(
-            "항암치료 중이고 열이 39도예요",
+            "항암치료 관련 호중구 감소가 있고 열이 39도예요",
             ablation.json()["handoff_report"]["conversation"],
         )
         self.assertEqual("configuration_blocked", product.json()["status"])

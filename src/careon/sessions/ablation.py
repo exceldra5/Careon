@@ -45,6 +45,47 @@ _FEVER_DOMAIN_PATTERN = re.compile(
     r"관해유도|induction|(?:^|\s)열(?:\s|이|은|을|도|감|나요|남|있|없|오|내|잡|재발))",
     re.IGNORECASE,
 )
+_EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
+    r"(?:열이?\s*(?:없|아니)|발열이?\s*(?:없|아니)|열이\s*있다는\s*말은\s*하지\s*않|"
+    r"\bno\s+fever\b|\bnot\s+(?:have|having)\s+(?:a\s+)?fever\b)",
+    re.IGNORECASE,
+)
+_EXPLICIT_FEVER_RULE_PATTERNS = {
+    "fever_present": re.compile(
+        r"(?:발열|고열|\bfever\b|(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))",
+        re.IGNORECASE,
+    ),
+    "neutropenia_from_cancer_therapy": re.compile(
+        r"(?=.*(?:항암|암\s*치료|cancer\s+therapy))(?=.*(?:호중구.{0,8}감소|neutropen))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "outpatient_febrile_neutropenia_treatment": re.compile(
+        r"(?=.*(?:외래|outpatient))(?=.*(?:발열성\s*호중구\s*감소|febrile\s+neutropen))(?=.*(?:치료|treat))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "no_defervescence_after_2_to_3_days": re.compile(
+        r"(?=.*(?:2\s*[~-]?\s*3일|[23]일|2\s*(?:to|or|-)\s*3\s*days?))"
+        r"(?=.*(?:열.{0,12}(?:안\s*내|내리지|지속)|not\s+defervesc|fever.{0,12}persist))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "fever_recurrence_after_defervescence": re.compile(
+        r"(?:열.{0,20}(?:내렸|잡혔).{0,20}(?:다시|또)|fever.{0,20}(?:return|recur)|"
+        r"defervesc.{0,20}(?:return|recur))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "new_infection_signs_present": re.compile(
+        r"(?:새(?:로운)?\s*감염\s*징후|new\s+(?:signs?\s+of\s+)?infection)",
+        re.IGNORECASE,
+    ),
+    "induction_therapy_for_acute_leukemia": re.compile(
+        r"(?:급성백혈병.{0,15}관해유도치료|관해유도치료|induction\s+therapy.{0,20}acute\s+leukemia)",
+        re.IGNORECASE,
+    ),
+    "outpatient_management_planned": re.compile(
+        r"(?:외래(?:\s*관리)?(?:가|를|로)?\s*계획|outpatient\s+management.{0,12}planned)",
+        re.IGNORECASE,
+    ),
+}
 ABLATION_NOTICE = (
     "Synthetic ablation result only; not clinical advice, diagnosis, treatment, "
     "or release evidence."
@@ -138,7 +179,7 @@ _EXPLICIT_NON_FEVER_PATTERNS = {
     "pruritus_present": re.compile(r"(?:가려|pruritus|itch)", re.IGNORECASE),
 }
 _FATIGUE_SCORE_PATTERN = re.compile(
-    r"(?:피로도|fatigue).{0,30}(?:10|[0-9])\s*(?:점|/\s*10)",
+    r"(?:피로도|fatigue).{0,30}?(?:10점\s*만점에\s*)?(10|[0-9])\s*(?:점|/\s*10)",
     re.IGNORECASE,
 )
 EXTRACTION_SYSTEM_PROMPT = """You copy explicit PGHD facts from synthetic Korean or English
@@ -376,6 +417,13 @@ class AblationDemoProcessor:
             trace_id,
         )
         extraction = _merge_extractions(previous_extraction, extraction)
+        if not _has_any_pghd(extraction):
+            return self._out_of_scope_result(
+                trace_id,
+                extraction,
+                message=message,
+                observed_at=observed_at,
+            )
         if _has_non_fever_pghd(extraction) and not _has_fever_rule_signal(extraction):
             return self._unsupported_pghd_result(
                 trace_id,
@@ -520,6 +568,44 @@ class AblationDemoProcessor:
             follow_up_question=None,
         )
 
+    def _out_of_scope_result(
+        self,
+        trace_id: UUID,
+        extraction: FeverInfectionExtraction,
+        *,
+        message: str,
+        observed_at: datetime,
+    ) -> AblationDemoResult:
+        return AblationDemoResult(
+            execution_mode="ablation",
+            synthetic=True,
+            trace_id=trace_id,
+            status=DecisionStatus.ABSTAIN,
+            extraction=extraction,
+            missing_fields=(),
+            rule_hits=(),
+            action=None,
+            timeline_entry=_build_timeline_entry(
+                observed_at=observed_at,
+                original_text=message,
+                extraction=extraction,
+                rule_hits=(),
+                status=DecisionStatus.ABSTAIN,
+                versions=self._versions,
+            ),
+            patient_information=(),
+            handoff_report=None,
+            retrieval_status="not_run",
+            matches=(),
+            abstention_reason="out_of_scope",
+            versions=dict(self._versions),
+            assistant_message=(
+                "현재 입력에서는 지원되는 합성 PGHD를 확인하지 못했습니다. "
+                "의료 판단을 생성하지 않습니다."
+            ),
+            follow_up_question=None,
+        )
+
     def _abstain(
         self,
         trace_id: UUID,
@@ -608,14 +694,21 @@ def _normalize_explicit_facts(
             payload[field_name] = None
 
     for field_name, pattern in _EXPLICIT_NON_FEVER_PATTERNS.items():
-        if payload[field_name] is True and pattern.search(source_text) is None:
-            payload[field_name] = None
+        payload[field_name] = True if pattern.search(source_text) is not None else None
 
-    if (
-        payload["fatigue_score"] is not None
-        and _FATIGUE_SCORE_PATTERN.search(source_text) is None
-    ):
+    for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
+        anchored = pattern.search(source_text) is not None
+        if field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(
+            source_text
+        ):
+            anchored = False
+        payload[field_name] = True if anchored else None
+
+    fatigue_match = _FATIGUE_SCORE_PATTERN.search(source_text)
+    if fatigue_match is None:
         payload["fatigue_score"] = None
+    else:
+        payload["fatigue_score"] = int(fatigue_match.group(1))
 
     match = _REPORTED_CELSIUS_PATTERN.search(source_text)
     if match is None:
@@ -668,6 +761,10 @@ def _has_fever_rule_signal(extraction: FeverInfectionExtraction) -> bool:
     if extraction.reported_temperature_celsius is not None:
         return True
     return any(getattr(extraction, field) is not None for field in _FEVER_RULE_FIELDS)
+
+
+def _has_any_pghd(extraction: FeverInfectionExtraction) -> bool:
+    return _has_fever_rule_signal(extraction) or _has_non_fever_pghd(extraction)
 
 
 def _has_non_fever_pghd(extraction: FeverInfectionExtraction) -> bool:

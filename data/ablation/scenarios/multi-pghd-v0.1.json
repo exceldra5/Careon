@@ -571,6 +571,7 @@
       "expected_flow": "재평가 고정 안내",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
+        "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
         "no_defervescence_after_2_to_3_days": true
       }
@@ -603,6 +604,7 @@
       "expected_flow": "추가 문진 → 재평가 고정 안내",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
+        "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
         "no_defervescence_after_2_to_3_days": true
       }
@@ -634,6 +636,7 @@
       "expected_flow": "발열 재발 고정 안내",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
+        "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
         "fever_recurrence_after_defervescence": true
       }
@@ -665,6 +668,7 @@
       "expected_flow": "새 감염 징후 고정 안내",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
+        "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
         "new_infection_signs_present": true
       }
@@ -849,6 +853,7 @@
       "expected_flow": "발열 재발 관련 확인 또는 고정 안내",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
+        "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
         "fever_recurrence_after_defervescence": true
       }
