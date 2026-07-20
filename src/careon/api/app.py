@@ -22,6 +22,7 @@ from careon.api.ablation_contracts import (
     AblationMessageRequest,
     AblationMessageResponse,
     AblationPatientInformationContract,
+    AblationProfileContextContract,
     AblationReportEvidenceContract,
     AblationRiskHistoryEntryContract,
     AblationSessionSnapshotContract,
@@ -38,6 +39,7 @@ from careon.api.contracts import (
     MessageResponse,
     SessionCreatedResponse,
     SessionCreateRequest,
+    SyntheticPatientProfile,
 )
 from careon.api.vector_inspector_contracts import (
     VectorChunkContract,
@@ -108,6 +110,40 @@ def _blocked_response(trace_id: UUID, blockers: list[str]) -> MessageResponse:
         configuration_blockers=sorted(set(blockers)),
         abstention_reason="configuration_not_ready",
     )
+
+
+def _profile_context(
+    profile: SyntheticPatientProfile,
+) -> AblationProfileContextContract | None:
+    values = profile.model_dump(exclude_none=True, mode="json")
+    if not values:
+        return None
+    return AblationProfileContextContract(
+        fixture_id=profile.fixture_id,
+        referenced_fields=sorted(key for key in values if key != "fixture_id"),
+        notice=(
+            "합성 병원 내원 기록을 대화 문맥으로 참고했습니다. "
+            "과거 기록은 현재 증상이나 임상 판정을 자동 확정하지 않습니다."
+        ),
+    )
+
+
+def _contextual_retrieval_query(
+    messages: list[str],
+    profile: SyntheticPatientProfile,
+) -> str:
+    values = profile.model_dump(exclude_none=True, mode="json")
+    if not values:
+        return "\n".join(messages)
+
+    context_lines = ["[synthetic hospital visit context]"]
+    for key, value in values.items():
+        if isinstance(value, dict) and set(value) == {"value", "unit"}:
+            rendered = f"{value['value']} {value['unit']}"
+        else:
+            rendered = str(value)
+        context_lines.append(f"{key}={rendered}")
+    return "\n".join([*context_lines, "[current conversation]", *messages])
 
 
 def create_app(services: AppServices) -> FastAPI:
@@ -266,8 +302,9 @@ def create_app(services: AppServices) -> FastAPI:
             trace_id=trace_id,
             previous_extraction=previous_extraction,
             pending_field=pending_field,
-            retrieval_query="\n".join(
-                [turn.request.message for turn in previous_turns] + [request.message]
+            retrieval_query=_contextual_retrieval_query(
+                [turn.request.message for turn in previous_turns] + [request.message],
+                stored_session.profile,
             ),
             conversation_messages=tuple(
                 [turn.request.message for turn in previous_turns] + [request.message]
@@ -316,6 +353,7 @@ def create_app(services: AppServices) -> FastAPI:
                 if result.action is not None
                 else None
             ),
+            profile_context=_profile_context(stored_session.profile),
             patient_information=[
                 AblationPatientInformationContract(**asdict(item))
                 for item in result.patient_information
@@ -400,6 +438,11 @@ def create_app(services: AppServices) -> FastAPI:
                 "rule_hits": [hit.model_dump(mode="json") for hit in result.rule_hits],
                 "action": (
                     response.action.model_dump(mode="json") if response.action is not None else None
+                ),
+                "profile_context": (
+                    response.profile_context.model_dump(mode="json")
+                    if response.profile_context is not None
+                    else None
                 ),
                 "patient_information": [
                     item.model_dump(mode="json") for item in response.patient_information

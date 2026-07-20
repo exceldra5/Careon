@@ -5,8 +5,10 @@ import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/developer_mode_page.dart';
+import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/records_page.dart';
 import 'package:careon_web/src/report_export.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ class CareonApp extends StatelessWidget {
     this.vectorInspectorApi,
     this.recoveryApi,
     this.checkpointStore,
+    this.localDataStore,
     super.key,
   });
 
@@ -24,6 +27,7 @@ class CareonApp extends StatelessWidget {
   final VectorInspectorApi? vectorInspectorApi;
   final AblationSessionRecoveryApi? recoveryApi;
   final AblationSessionCheckpointStore? checkpointStore;
+  final CareonLocalDataStore? localDataStore;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -39,6 +43,7 @@ class CareonApp extends StatelessWidget {
       vectorInspectorApi: vectorInspectorApi,
       recoveryApi: recoveryApi,
       checkpointStore: checkpointStore,
+      localDataStore: localDataStore,
     ),
   );
 }
@@ -49,6 +54,7 @@ class CareonHomePage extends StatefulWidget {
     this.vectorInspectorApi,
     this.recoveryApi,
     this.checkpointStore,
+    this.localDataStore,
     super.key,
   });
 
@@ -56,6 +62,7 @@ class CareonHomePage extends StatefulWidget {
   final VectorInspectorApi? vectorInspectorApi;
   final AblationSessionRecoveryApi? recoveryApi;
   final AblationSessionCheckpointStore? checkpointStore;
+  final CareonLocalDataStore? localDataStore;
 
   @override
   State<CareonHomePage> createState() => _CareonHomePageState();
@@ -71,7 +78,10 @@ class _CareonHomePageState extends State<CareonHomePage> {
   ];
   final _responses = <AblationDemoResponse>[];
   final _developerEvents = <String>[];
+  final _conversationSummaries = <CachedConversationSummary>[];
+  final _visitRecords = <SyntheticVisitRecord>[];
   String? _sessionId;
+  String? _selectedVisitRecordId;
   DemoChatScenario? _activeScenario;
   Map<String, Object?> _syntheticProfile = const <String, Object?>{};
   int _scenarioMessageIndex = 0;
@@ -81,22 +91,88 @@ class _CareonHomePageState extends State<CareonHomePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.recoveryApi != null && widget.checkpointStore != null) {
+    if (widget.localDataStore != null ||
+        (widget.recoveryApi != null && widget.checkpointStore != null)) {
       _restoring = true;
-      unawaited(_restoreConversation());
+      unawaited(_initializeLocalState());
     }
   }
 
-  Future<void> _restoreConversation() async {
+  Future<void> _initializeLocalState() async {
     try {
-      final sessionId = await widget.checkpointStore!.read();
-      if (sessionId == null || sessionId.isEmpty) return;
+      await _loadLocalRecords();
+      if (widget.recoveryApi != null && widget.checkpointStore != null) {
+        final sessionId = await widget.checkpointStore!.read();
+        if (sessionId != null && sessionId.isNotEmpty) {
+          await _restoreConversation(sessionId);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _loadLocalRecords() async {
+    final store = widget.localDataStore;
+    if (store == null) return;
+    try {
+      var visitRecords = await store.readVisitRecords();
+      var selectedVisitRecordId = await store.readSelectedVisitRecordId();
+      if (visitRecords.isEmpty) {
+        final suite = await widget.demoApi.listSyntheticScenarios();
+        final seededRecord = SyntheticVisitRecord.fromProfile(
+          suite.syntheticProfile,
+        );
+        visitRecords = <SyntheticVisitRecord>[seededRecord];
+        selectedVisitRecordId = seededRecord.id;
+        await store.writeVisitRecords(visitRecords);
+        await store.writeSelectedVisitRecordId(seededRecord.id);
+      } else if (!visitRecords.any(
+        (item) => item.id == selectedVisitRecordId,
+      )) {
+        selectedVisitRecordId = visitRecords.first.id;
+        await store.writeSelectedVisitRecordId(selectedVisitRecordId);
+      }
+      final conversations = await store.readConversationSummaries();
+      if (!mounted) return;
+      setState(() {
+        _visitRecords
+          ..clear()
+          ..addAll(visitRecords);
+        _conversationSummaries
+          ..clear()
+          ..addAll(conversations);
+        _selectedVisitRecordId = selectedVisitRecordId;
+        _syntheticProfile =
+            _selectedVisitRecord?.profile ?? const <String, Object?>{};
+      });
+    } on AblationDemoApiException catch (error) {
+      if (mounted) {
+        setState(() => _developerEvents.add('local_seed_${error.code}'));
+      }
+    } on FormatException {
+      if (mounted) {
+        setState(() => _developerEvents.add('local_cache_contract_error'));
+      }
+    }
+  }
+
+  Future<void> _restoreConversation(String sessionId) async {
+    try {
       final snapshot = await widget.recoveryApi!.readSyntheticSession(
         sessionId,
       );
       if (!mounted) return;
+      final profileFixtureId = snapshot.profile['fixture_id'];
+      final restoredVisitRecordId =
+          profileFixtureId is String &&
+              _visitRecords.any((item) => item.id == profileFixtureId)
+          ? profileFixtureId
+          : null;
       setState(() {
         _sessionId = snapshot.sessionId;
+        _syntheticProfile = snapshot.profile;
+        _selectedVisitRecordId = restoredVisitRecordId;
         _responses
           ..clear()
           ..addAll(snapshot.turns.map((turn) => turn.response));
@@ -109,22 +185,97 @@ class _CareonHomePageState extends State<CareonHomePage> {
             ..add(_ChatMessage.assistant(response: turn.response));
         }
       });
+      if (restoredVisitRecordId != null) {
+        await widget.localDataStore?.writeSelectedVisitRecordId(
+          restoredVisitRecordId,
+        );
+      }
+      await widget.checkpointStore?.write(snapshot.sessionId);
+      await _cacheConversationSnapshot(snapshot);
     } on AblationDemoApiException catch (error) {
       if (!mounted) return;
       setState(() => _developerEvents.add('restore_${error.code}'));
       if (error.code == 'http_404') {
-        await widget.checkpointStore!.clear();
+        await widget.checkpointStore?.clear();
       }
     } on FormatException {
       if (!mounted) return;
       setState(() => _developerEvents.add('restore_contract_error'));
-      await widget.checkpointStore!.clear();
+      await widget.checkpointStore?.clear();
     } finally {
-      if (mounted) {
-        setState(() => _restoring = false);
-        _scrollToBottom();
+      if (mounted) _scrollToBottom();
+    }
+  }
+
+  SyntheticVisitRecord? get _selectedVisitRecord {
+    for (final record in _visitRecords) {
+      if (record.id == _selectedVisitRecordId) return record;
+    }
+    return null;
+  }
+
+  Future<void> _cacheConversationSnapshot(
+    AblationSessionSnapshot snapshot,
+  ) async {
+    if (snapshot.turns.isEmpty || widget.localDataStore == null) return;
+    final updatedAt = snapshot.turns.last.createdAt;
+    final profileFixtureId = snapshot.profile['fixture_id'];
+    await _upsertConversationSummary(
+      CachedConversationSummary(
+        sessionId: snapshot.sessionId,
+        title: _conversationTitle(snapshot.turns.first.message),
+        createdAt: snapshot.createdAt,
+        updatedAt: updatedAt,
+        visitRecordId: profileFixtureId is String ? profileFixtureId : null,
+      ),
+    );
+  }
+
+  Future<void> _cacheConversationTurn({
+    required String sessionId,
+    required String firstMessage,
+  }) async {
+    if (widget.localDataStore == null) return;
+    CachedConversationSummary? existing;
+    for (final summary in _conversationSummaries) {
+      if (summary.sessionId == sessionId) {
+        existing = summary;
+        break;
       }
     }
+    final now = DateTime.now().toUtc();
+    await _upsertConversationSummary(
+      CachedConversationSummary(
+        sessionId: sessionId,
+        title: existing?.title ?? _conversationTitle(firstMessage),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        visitRecordId: existing?.visitRecordId ?? _selectedVisitRecordId,
+      ),
+    );
+  }
+
+  Future<void> _upsertConversationSummary(
+    CachedConversationSummary summary,
+  ) async {
+    await widget.localDataStore?.upsertConversationSummary(summary);
+    if (!mounted) return;
+    setState(() {
+      _conversationSummaries.removeWhere(
+        (item) => item.sessionId == summary.sessionId,
+      );
+      _conversationSummaries.add(summary);
+      _conversationSummaries.sort(
+        (left, right) => right.updatedAt.compareTo(left.updatedAt),
+      );
+    });
+  }
+
+  String _conversationTitle(String message) {
+    final normalized = message.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return normalized.length <= 32
+        ? normalized
+        : '${normalized.substring(0, 32)}…';
   }
 
   @override
@@ -170,6 +321,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
           }
         }
       });
+      await _cacheConversationTurn(sessionId: sessionId, firstMessage: message);
     } on AblationDemoApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -202,12 +354,44 @@ class _CareonHomePageState extends State<CareonHomePage> {
       _responses.clear();
       _developerEvents.clear();
       _activeScenario = null;
-      _syntheticProfile = const <String, Object?>{};
+      _syntheticProfile =
+          _selectedVisitRecord?.profile ?? const <String, Object?>{};
       _scenarioMessageIndex = 0;
       _messages
         ..clear()
         ..add(const _ChatMessage.assistant(text: _welcomeMessage));
     });
+  }
+
+  Future<void> _openRecords() async {
+    final selection = await Navigator.of(context).push<CareonRecordsSelection>(
+      MaterialPageRoute<CareonRecordsSelection>(
+        builder: (_) => CareonRecordsPage(
+          conversations: List.unmodifiable(_conversationSummaries),
+          visitRecords: List.unmodifiable(_visitRecords),
+          selectedVisitRecordId: _selectedVisitRecordId,
+        ),
+      ),
+    );
+    if (!mounted || selection == null) return;
+    switch (selection) {
+      case ConversationRecordsSelection(:final summary):
+        if (widget.recoveryApi == null) return;
+        setState(() => _restoring = true);
+        await _restoreConversation(summary.sessionId);
+        if (mounted) setState(() => _restoring = false);
+      case VisitRecordsSelection(:final record):
+        await widget.localDataStore?.writeSelectedVisitRecordId(record.id);
+        if (!mounted) return;
+        _startNewConversation();
+        setState(() {
+          _selectedVisitRecordId = record.id;
+          _syntheticProfile = record.profile;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('선택한 합성 내원 기록을 새 채팅에서 참고합니다.')),
+        );
+    }
   }
 
   Future<void> _openScenarioPicker() async {
@@ -332,6 +516,12 @@ class _CareonHomePageState extends State<CareonHomePage> {
       title: const Text('CareON'),
       centerTitle: false,
       actions: [
+        if (widget.localDataStore != null)
+          IconButton(
+            tooltip: '채팅 및 내원 기록',
+            icon: const Icon(Icons.folder_shared_outlined),
+            onPressed: _loading || _restoring ? null : _openRecords,
+          ),
         IconButton(
           tooltip: '테스트 시나리오',
           icon: const Icon(Icons.fact_check_outlined),
@@ -357,6 +547,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
           child: Column(
             children: [
               const _DemoNotice(),
+              if (_selectedVisitRecord case final record?)
+                _ActiveVisitRecordBanner(record: record),
               Expanded(
                 child: ListView.separated(
                   controller: _scrollController,
@@ -431,6 +623,35 @@ class _DemoNotice extends StatelessWidget {
         Text('합성 테스트 모드', style: TextStyle(fontWeight: FontWeight.w700)),
         SizedBox(width: 8),
         Expanded(child: Text('실제 진단이나 치료를 대신하지 않는 ablation 검증 화면입니다.')),
+      ],
+    ),
+  );
+}
+
+class _ActiveVisitRecordBanner extends StatelessWidget {
+  const _ActiveVisitRecordBanner({required this.record});
+
+  final SyntheticVisitRecord record;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.local_hospital_outlined, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            '${record.title} 참고 중',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ],
     ),
   );
@@ -544,12 +765,30 @@ class _AssistantResponse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (response.status == DecisionStatus.needsInfo) {
-      return _FollowUpResponse(response: response);
-    }
-    return _UserResult(
-      response: response,
-      onStartNewConversation: onStartNewConversation,
+    final content = response.status == DecisionStatus.needsInfo
+        ? _FollowUpResponse(response: response)
+        : _UserResult(
+            response: response,
+            onStartNewConversation: onStartNewConversation,
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (response.profileContext != null) ...[
+          const Row(
+            children: [
+              Icon(Icons.folder_shared_outlined, size: 17),
+              SizedBox(width: 6),
+              Text(
+                '저장된 합성 내원 기록을 참고했어요.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        content,
+      ],
     );
   }
 }

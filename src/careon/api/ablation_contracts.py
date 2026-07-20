@@ -97,6 +97,12 @@ class AblationPatientInformationContract(StrictContract):
     locator: str = Field(min_length=1)
 
 
+class AblationProfileContextContract(StrictContract):
+    fixture_id: str | None = Field(default=None, min_length=1, max_length=100)
+    referenced_fields: list[str]
+    notice: str = Field(min_length=1, max_length=500)
+
+
 class AblationReportEvidenceContract(StrictContract):
     document_title: str = Field(min_length=1)
     locator: str = Field(min_length=1)
@@ -159,6 +165,7 @@ class AblationMessageResponse(StrictContract):
     rule_hits: list[RuleHitContract]
     timeline_entry: AblationTimelineEntryContract
     action: AblationActionContract | None
+    profile_context: AblationProfileContextContract | None = None
     patient_information: list[AblationPatientInformationContract] = Field(default_factory=list)
     handoff_report: AblationHandoffReportContract | None = None
     retrieval_status: Literal[
@@ -218,6 +225,7 @@ __all__ = [
     "AblationMessageRequest",
     "AblationMessageResponse",
     "AblationPatientInformationContract",
+    "AblationProfileContextContract",
     "AblationReportEvidenceContract",
     "AblationRiskHistoryEntryContract",
     "AblationSessionSnapshotContract",

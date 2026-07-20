@@ -2,6 +2,7 @@ import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/app.dart';
+import 'package:careon_web/src/local_cache.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -11,11 +12,13 @@ void main() {
   );
   final baseUri = Uri.parse(apiBaseUrl);
   final demoApi = HttpAblationDemoApi(baseUri: baseUri);
+  const localStore = SharedPreferencesCareonLocalDataStore();
   runApp(
     CareonApp(
       demoApi: demoApi,
       recoveryApi: demoApi,
       checkpointStore: const SharedPreferencesAblationSessionCheckpointStore(),
+      localDataStore: localStore,
       vectorInspectorApi: HttpVectorInspectorApi(baseUri: baseUri),
     ),
   );

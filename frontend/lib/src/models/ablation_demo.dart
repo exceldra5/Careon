@@ -590,6 +590,31 @@ class SyntheticPatientProfileView {
   }
 
   final Map<String, Object?> values;
+
+  Iterable<String> readableFacts() sync* {
+    const labels = <String, String>{
+      'fixture_id': '합성 기록 ID',
+      'age_years': '나이',
+      'eln_risk_group': 'ELN 위험군',
+      'mrd_status': 'MRD 상태',
+      'stem_cell_transplant_received': '조혈모세포이식 여부',
+      'central_venous_catheter_present': '중심정맥관 유무',
+      'latest_blood_test_date': '최근 혈액검사일',
+      'anc': 'ANC',
+      'platelet': 'Platelet',
+      'discharge_date': '퇴원일',
+      'next_outpatient_date': '다음 외래일',
+    };
+    for (final entry in values.entries) {
+      final value = entry.value;
+      final rendered = switch (value) {
+        Map<String, Object?>() => '${value['value']} ${value['unit']}',
+        bool() => value ? '예' : '아니요',
+        _ => '$value',
+      };
+      yield '${labels[entry.key] ?? entry.key}: $rendered';
+    }
+  }
 }
 
 class AblationHandoffReport {
@@ -771,6 +796,34 @@ class FollowUpQuestion {
   final String answerType;
 }
 
+class AblationProfileContext {
+  const AblationProfileContext({
+    required this.fixtureId,
+    required this.referencedFields,
+    required this.notice,
+  });
+
+  factory AblationProfileContext.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'fixture_id',
+      'referenced_fields',
+      'notice',
+    });
+    return AblationProfileContext(
+      fixtureId: _nullableString(json['fixture_id'], 'fixture_id'),
+      referencedFields: _stringList(
+        json['referenced_fields'],
+        'referenced_fields',
+      ),
+      notice: _requiredString(json, 'notice'),
+    );
+  }
+
+  final String? fixtureId;
+  final List<String> referencedFields;
+  final String notice;
+}
+
 class AblationDemoResponse {
   const AblationDemoResponse({
     required this.traceId,
@@ -782,6 +835,7 @@ class AblationDemoResponse {
     required this.ruleHits,
     required this.timelineEntry,
     required this.action,
+    required this.profileContext,
     required this.patientInformation,
     required this.handoffReport,
     required this.retrievalStatus,
@@ -806,6 +860,7 @@ class AblationDemoResponse {
       'rule_hits',
       'timeline_entry',
       'action',
+      'profile_context',
       'patient_information',
       'handoff_report',
       'retrieval_status',
@@ -823,6 +878,7 @@ class AblationDemoResponse {
     final status = DecisionStatus.fromJson(_requiredString(json, 'status'));
     final rawFollowUpQuestion = json['follow_up_question'];
     final rawAction = json['action'];
+    final rawProfileContext = json['profile_context'];
     final rawHandoffReport = json['handoff_report'];
     final action = rawAction == null
         ? null
@@ -888,6 +944,11 @@ class AblationDemoResponse {
         _objectMap(json['timeline_entry'], 'timeline_entry'),
       ),
       action: action,
+      profileContext: rawProfileContext == null
+          ? null
+          : AblationProfileContext.fromJson(
+              _objectMap(rawProfileContext, 'profile_context'),
+            ),
       patientInformation: _objectList(
         json['patient_information'],
         'patient_information',
@@ -918,6 +979,7 @@ class AblationDemoResponse {
   final List<AblationRuleHit> ruleHits;
   final AblationTimelineEntry timelineEntry;
   final AblationAction? action;
+  final AblationProfileContext? profileContext;
   final List<AblationPatientInformation> patientInformation;
   final AblationHandoffReport? handoffReport;
   final String retrievalStatus;

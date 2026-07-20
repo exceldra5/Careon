@@ -951,9 +951,7 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertIn("latest_blood_test_date=2026-07-18", self.searcher.queries[-1])
         self.assertIn("anc=0.3 10^9/L", self.searcher.queries[-1])
 
-        restored = self.client.get(
-            f"/api/v1/ablation/sessions/{session.json()['session_id']}"
-        )
+        restored = self.client.get(f"/api/v1/ablation/sessions/{session.json()['session_id']}")
         self.assertEqual("VISIT_AML_20260718", restored.json()["profile"]["fixture_id"])
 
     def test_ablation_message_requires_configured_processor(self) -> None:

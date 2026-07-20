@@ -522,6 +522,20 @@ void main() {
     expect(snapshot.turns.last.response.handoffReport, isNotNull);
   });
 
+  test('parses the hospital visit context referenced by the backend', () {
+    final response = AblationDemoResponse.fromJson(<String, Object?>{
+      ..._needsInfoJson(),
+      'profile_context': <String, Object?>{
+        'fixture_id': 'VISIT_AML_20260718',
+        'referenced_fields': <Object?>['latest_blood_test_date', 'anc'],
+        'notice': '합성 병원 내원 기록을 대화 문맥으로 참고했습니다.',
+      },
+    });
+
+    expect(response.profileContext?.fixtureId, 'VISIT_AML_20260718');
+    expect(response.profileContext?.referencedFields, contains('anc'));
+  });
+
   test('parses the versioned shared scenario API contract', () {
     final suite = _scenarioSuite();
 
@@ -732,33 +746,155 @@ void main() {
     expect(find.text('열이 39도예요'), findsNothing);
   });
 
-  testWidgets('uses a cached hospital visit record when creating a chat session', (
+  testWidgets(
+    'uses a cached hospital visit record when creating a chat session',
+    (tester) async {
+      final api = FakeConversationApi();
+      final visit = SyntheticVisitRecord(
+        id: 'VISIT_AML_20260718',
+        title: 'AML 퇴원 후 합성 내원 기록',
+        department: '혈액종양내과',
+        occurredAt: DateTime.utc(2026, 7, 18),
+        profile: const <String, Object?>{
+          'fixture_id': 'VISIT_AML_20260718',
+          'age_years': 54,
+          'latest_blood_test_date': '2026-07-18',
+          'anc': <String, Object?>{'value': 0.3, 'unit': '10^9/L'},
+        },
+      );
+      final localStore = FakeCareonLocalDataStore(
+        visitRecords: <SyntheticVisitRecord>[visit],
+        selectedVisitRecordId: visit.id,
+      );
+
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(api.createdProfiles.single['fixture_id'], 'VISIT_AML_20260718');
+      expect(localStore.conversations.single.title, '열이 39도예요');
+      expect(localStore.conversations.single.visitRecordId, visit.id);
+    },
+  );
+
+  testWidgets(
+    'seeds the default synthetic hospital visit record on first use',
+    (tester) async {
+      final api = FakeConversationApi();
+      final localStore = FakeCareonLocalDataStore();
+
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
+
+      expect(localStore.visitRecords, hasLength(1));
+      expect(localStore.visitRecords.single.id, 'PROFILE_MULTI_PGHD_001');
+      expect(localStore.selectedVisitRecordId, 'PROFILE_MULTI_PGHD_001');
+      expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(
+        api.createdProfiles.single['fixture_id'],
+        'PROFILE_MULTI_PGHD_001',
+      );
+    },
+  );
+
+  testWidgets(
+    'opens cached chat history and restores a selected conversation',
+    (tester) async {
+      final localStore = FakeCareonLocalDataStore(
+        conversations: <CachedConversationSummary>[
+          CachedConversationSummary(
+            sessionId: '00000000-0000-0000-0000-000000000001',
+            title: '지난 발열 상담',
+            createdAt: DateTime.utc(2026, 7, 20, 9),
+            updatedAt: DateTime.utc(2026, 7, 20, 9, 1),
+            visitRecordId: null,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        CareonApp(
+          demoApi: FakeConversationApi(),
+          recoveryApi: FakeRecoveryApi(),
+          localDataStore: localStore,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.pumpAndSettle();
+      expect(find.text('지난 발열 상담'), findsOneWidget);
+
+      await tester.tap(find.text('지난 발열 상담'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('의료진 전달용 요약'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      expect(find.text('열이 39도예요'), findsOneWidget);
+      expect(find.text('네'), findsOneWidget);
+    },
+  );
+
+  testWidgets('selects which cached visit record a new chat references', (
     tester,
   ) async {
-    final api = FakeConversationApi();
-    final visit = SyntheticVisitRecord(
-      id: 'VISIT_AML_20260718',
-      title: 'AML 퇴원 후 합성 내원 기록',
-      department: '혈액종양내과',
-      occurredAt: DateTime.utc(2026, 7, 18),
-      profile: const <String, Object?>{
-        'fixture_id': 'VISIT_AML_20260718',
-        'age_years': 54,
-        'latest_blood_test_date': '2026-07-18',
-        'anc': <String, Object?>{'value': 0.3, 'unit': '10^9/L'},
-      },
-    );
-    final localStore = FakeCareonLocalDataStore(
-      visitRecords: <SyntheticVisitRecord>[visit],
-      selectedVisitRecordId: visit.id,
-    );
+    await tester.binding.setSurfaceSize(const Size(1000, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    SyntheticVisitRecord record(String id, String title, int day) =>
+        SyntheticVisitRecord(
+          id: id,
+          title: title,
+          department: '혈액종양내과',
+          occurredAt: DateTime.utc(2026, 7, day),
+          profile: <String, Object?>{
+            'fixture_id': id,
+            'latest_blood_test_date':
+                '2026-07-${day.toString().padLeft(2, '0')}',
+          },
+        );
+
+    final first = record('VISIT_FIRST', '첫 번째 합성 내원 기록', 18);
+    final second = record('VISIT_SECOND', '두 번째 합성 내원 기록', 20);
+    final localStore = FakeCareonLocalDataStore(
+      visitRecords: <SyntheticVisitRecord>[first, second],
+      selectedVisitRecordId: first.id,
+    );
+    final api = FakeConversationApi();
     await tester.pumpWidget(
       CareonApp(demoApi: api, localDataStore: localStore),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
+    await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('두 번째 합성 내원 기록'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('이 기록을 새 채팅에서 참고'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('두 번째 합성 내원 기록 참고 중'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('message-input')),
       '열이 39도예요',
@@ -766,43 +902,8 @@ void main() {
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    expect(api.createdProfiles.single['fixture_id'], 'VISIT_AML_20260718');
-    expect(localStore.conversations.single.title, '열이 39도예요');
-    expect(localStore.conversations.single.visitRecordId, visit.id);
-  });
-
-  testWidgets('opens cached chat history and restores a selected conversation', (
-    tester,
-  ) async {
-    final localStore = FakeCareonLocalDataStore(
-      conversations: <CachedConversationSummary>[
-        CachedConversationSummary(
-          sessionId: '00000000-0000-0000-0000-000000000001',
-          title: '지난 발열 상담',
-          createdAt: DateTime.utc(2026, 7, 20, 9),
-          updatedAt: DateTime.utc(2026, 7, 20, 9, 1),
-          visitRecordId: null,
-        ),
-      ],
-    );
-    await tester.pumpWidget(
-      CareonApp(
-        demoApi: FakeConversationApi(),
-        recoveryApi: FakeRecoveryApi(),
-        localDataStore: localStore,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('채팅 및 내원 기록'));
-    await tester.pumpAndSettle();
-    expect(find.text('지난 발열 상담'), findsOneWidget);
-
-    await tester.tap(find.text('지난 발열 상담'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('열이 39도예요'), findsOneWidget);
-    expect(find.text('네'), findsOneWidget);
+    expect(api.createdProfiles.single['fixture_id'], 'VISIT_SECOND');
+    expect(localStore.selectedVisitRecordId, 'VISIT_SECOND');
   });
 
   testWidgets('keeps all technical evidence out of the user conversation', (

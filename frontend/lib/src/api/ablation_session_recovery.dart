@@ -65,14 +65,24 @@ class AblationStoredTurn {
 }
 
 class AblationSessionSnapshot {
-  const AblationSessionSnapshot({required this.sessionId, required this.turns});
+  const AblationSessionSnapshot({
+    required this.sessionId,
+    required this.profile,
+    required this.createdAt,
+    required this.turns,
+  });
 
   factory AblationSessionSnapshot.fromJson(Map<String, Object?> json) {
     if (json['synthetic'] != true) {
       throw const FormatException('Restored session must be synthetic');
     }
+    final profile = SyntheticPatientProfileView.fromJson(
+      _objectMap(json['profile'], 'profile'),
+    );
     return AblationSessionSnapshot(
       sessionId: _requiredString(json, 'session_id'),
+      profile: profile.values,
+      createdAt: DateTime.parse(_requiredString(json, 'created_at')),
       turns: _objectList(
         json['turns'],
         'turns',
@@ -81,6 +91,8 @@ class AblationSessionSnapshot {
   }
 
   final String sessionId;
+  final Map<String, Object?> profile;
+  final DateTime createdAt;
   final List<AblationStoredTurn> turns;
 }
 
