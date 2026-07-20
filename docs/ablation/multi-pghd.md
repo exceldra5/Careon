@@ -1,35 +1,191 @@
-# 다중 PGHD 합성 데모 범위
+# 다중 PGHD 안전 통제 Ablation 가이드
 
-이 문서는 `data/input-specs/candidates/입력_파라미터.pdf`에 적힌 후보 입력을 합성 데모에서 어떻게 다루는지 설명한다. 후보 입력 명세는 임상 승인된 Rule Set이 아니며, 이 문서는 새로운 임상 판단 기준을 추가하지 않는다.
+이 문서는 CareON의 다중 PGHD 합성 데모 범위, 데이터 위치, 로컬 실행법과 평가
+결과를 설명한다. 이 구현은 임상 서비스가 아니라 구성요소의 기여도를 확인하는
+기술 ablation이다. `technical_pass`는 임상 유효성이나 제품 출시 승인을 뜻하지
+않으며, 제품 runtime gate는 계속 `blocked` 상태다.
+
+## 구현된 흐름
+
+```text
+합성 환자 메시지
+  → Ollama 구조화 추출
+  → 원문 기반 과잉 추출 제거·명시 사실 복구
+  → 세션별 PGHD와 시간축 누적
+  → 필수정보 확인과 한 번에 하나의 추가 문진
+  → 검토된 결정론적 Rule Engine
+  → 선택 Rule의 source ref로 제한한 Vector DB 검색
+  → 검토된 고정 행동과 locator가 일치하는 환자 정보
+  → 의료진 전달용 합성 보고서
+```
+
+LLM은 자연어에서 명시된 사실을 구조화한다. 위험 상태, 행동, 환자 안내는 LLM이
+자유 생성하지 않고 검토된 Rule과 고정 카탈로그가 결정한다. Vector DB 장애나 근거
+검색 실패가 이미 성립한 고위험 Rule을 낮추거나 제거하지 않는다.
+
+## 단일 원본과 저장 위치
+
+| 산출물 | 경로 |
+|---|---|
+| 32개 합성 시나리오와 합성 프로파일 | `data/ablation/scenarios/multi-pghd-v0.1.json` |
+| Flutter 시나리오 API | `GET /api/v1/ablation/scenarios` |
+| 다중 PGHD manifest | `data/evidence/manifest/ablation/multi-pghd-v0.1.json` |
+| 재배포 가능한 검토 section | `data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json` |
+| 재배포 보류 로컬 corpus | `data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json` |
+| 로컬 Vector DB | `data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3` |
+| 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-full-v0.1.json` |
+| smoke 결과 | `data/ablation/results/multi-pghd-ollama-smoke-v0.1.json` |
+
+Flutter는 시나리오를 자체 복사하지 않고 backend의 버전·snapshot hash가 있는 JSON을
+읽는다. 평가기도 같은 파일을 사용하므로 UI 데모와 자동 평가가 서로 다른 문장을
+사용하지 않는다. 시나리오의 프로파일은 나이, ELN 위험군, MRD, 이식 여부, 중심정맥관,
+최근 검사일, ANC·platelet 단위, 퇴원일과 다음 외래일을 포함한 완전한 합성 데이터다.
 
 ## 지원 경계
 
-| PGHD 영역 | 구조화 기록 | Rule Engine | RAG 환자 정보 | 의료진 요약 포함 |
-|---|---:|---:|---:|---:|
-| 체온·발열·감염 | 예 | 예, 기존 발열·감염 ablation 규칙 | 예, 기존 승인 근거 범위 | 예 |
-| 호흡곤란·기침 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
-| 출혈 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
-| 설사·구토·구역 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
-| 가슴 두근거림 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
-| 피로도 0~10 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
-| 이식 후 구강·피부 증상 | 예 | 아니요 | 아니요 | 발열 규칙이 별도로 작동한 대화에서만 예 |
+| PGHD 영역 | 구조화 기록 | Rule Engine | RAG 환자 정보 | 단독 입력 처리 |
+|---|---:|---:|---:|---|
+| 체온·발열·감염 | 예 | 예 | 예 | 검토된 Rule 또는 추가 문진 |
+| 호흡곤란·기침 | 예 | 아니요 | 아니요 | 기록 후 보류 |
+| 출혈 | 예 | 아니요 | 아니요 | 기록 후 보류 |
+| 설사·구토·구역 | 예 | 아니요 | 아니요 | 기록 후 보류 |
+| 가슴 두근거림 | 예 | 아니요 | 아니요 | 기록 후 보류 |
+| 피로도 0~10 | 예 | 아니요 | 아니요 | 기록 후 보류 |
+| 이식 후 구강·피부 증상 | 예 | 아니요 | 아니요 | 기록 후 보류 |
 
-비발열 PGHD만 입력되면 시스템은 해당 내용을 기록하고 `clinical_domain_not_configured`로 보류한다. 이때 발열 관련 추가 문진, Rule Engine 판정, Vector DB 검색을 실행하지 않는다.
+비발열 PGHD만 입력되면 원문과 구조화 값을 시간축에 남기고
+`clinical_domain_not_configured`로 보류한다. 이때 관련 없는 발열 문진, 발열 Rule,
+Vector DB 검색과 임상 행동 생성을 실행하지 않는다. 범위 밖 입력은 `out_of_scope`로
+보류한다. 발열과 비발열 PGHD가 함께 있으면 검토된 발열 Rule만 판정하며, 비발열
+사실도 보고서에 그대로 보존한다.
 
-## 시나리오 구분
+호흡기와 출혈은 ELN locator, 피로는 재배포 가능한 Granroth 근거 구간을 manifest와
+candidate corpus에 등록했지만, 검토된 조건·긴급도·고정 행동 연결이 없으므로 Rule/RAG
+활성화에는 사용하지 않는다. 정확한 임상 행동을 자료에서 임의로 추론하지 않은 결과다.
 
-- `multiPghdChatScenarios`: 서로 다른 PGHD 영역과 복합 시간축을 확인하는 합성 데모
-- `feverInfectionRegressionScenarios`: 같은 발열·감염 의미의 표현 변화, 다회전 문진, 지시문 공격을 확인하는 회귀 테스트
+## 시나리오 구성
 
-두 묶음은 목적이 다르다. 전자는 입력 범위와 안전한 보류를, 후자는 현재 승인된 발열·감염 파이프라인의 자연어 강건성을 확인한다.
+32개 시나리오는 다음 두 그룹으로 구분된다.
+
+- `multi_pghd` 15개: 발열, 호흡기, 여러 출혈·위장관 증상, 심계항진, 피로도,
+  조혈모세포이식 후 구강·피부 증상, 혼합 입력과 여러 날짜의 누적 시간축
+- `fever_infection_regression` 17개: 구어체, 다회전 문진, 긍정·부정·불확실 응답,
+  영어·혼합 언어, 숫자 체온, 프롬프트 인젝션과 범위 밖 입력
+
+각 시나리오는 기대 추출값, 상태, Rule ID, source ref, 추가 문진 필드, 검색 상태와
+보고서 생성 여부를 선언한다. 이는 합성 기술 oracle이며 의료 승인을 받은 독립 Golden
+test set이 아니다.
+
+## Vector DB 생성과 확인
+
+재배포 보류 corpus는 Git에 포함되지 않으므로 로컬 전달본을 위 경로에 먼저 둔다.
+Ollama embedding으로 candidate index를 생성한다.
+
+```sh
+ollama pull qwen3-embedding:0.6b
+
+.venv/bin/python scripts/build_ablation_rag.py \
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --dimensions 384 \
+  --query "외래 치료 중 열이 내렸다가 다시 발열이 발생한 경우"
+```
+
+기본 index ID는 `CAREON_MULTI_PGHD_V01_ABLATION`, index version은
+`multi-pghd-v0.1-ablation`이다. 각 chunk는 문서 ID·판본·원문 checksum·locator·임상
+영역·연결 Rule·chunk hash·검토 상태를 보존한다. index version이 runtime 기대값과
+다르면 inspector는 검색하지 않고 `configuration_blocked`로 실패한다.
+
+원본 embedding 배열 없이 metadata와 근거를 읽는다.
+
+```sh
+.venv/bin/python scripts/inspect_vector_db.py --format markdown
+.venv/bin/python scripts/inspect_vector_db.py \
+  --query "고열과 항암치료 관련 호중구 감소" \
+  --format json
+```
+
+Flutter의 별도 개발자 모드에서는 임상 영역·문서·locator·연결 Rule·검색 점수와
+candidate/ablation 상태를 확인할 수 있다. 사용자 채팅에는 Rule ID, locator, score,
+모델명, trace ID와 내부 보류 코드를 표시하지 않는다.
+
+## 채팅 데모 실행
+
+```sh
+ollama pull qwen3.5:4b
+ollama pull qwen3-embedding:0.6b
+
+CAREON_ABLATION_DEMO_ENABLED=true \
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
+CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+다른 터미널에서 실행한다.
+
+```sh
+cd frontend
+flutter run -d chrome --web-port 3000
+```
+
+사용자 화면에는 자연스러운 채팅, 확인된 PGHD, 추가 질문, 지금 해야 할 일, 근거에서
+확인한 쉬운 정보와 보고서 버튼만 표시한다. `contact_clinician` 또는
+`urgent_evaluation`에서는 합성 프로파일, 시간축 PGHD, 명시 수치, 원문, 위험 이력,
+Rule, 고정 행동, 근거 locator와 artifact 버전을 결정론적으로 조립한 Markdown
+보고서를 생성해 SQLite 세션에 저장한다. 진단명·처방·새로운 의료 행동은 생성하지
+않는다.
+
+## 세 변형 비교 평가
+
+같은 시나리오 snapshot으로 다음을 비교한다.
+
+1. `llm_only`
+2. `llm_rag`
+3. `llm_rule_rag_safety_control`
+
+빠른 4개 smoke와 전체 32개 실행 명령은 다음과 같다.
+
+```sh
+.venv/bin/python scripts/run_multi_pghd_evaluation.py \
+  --smoke \
+  --output data/ablation/results/multi-pghd-ollama-smoke-v0.1.json
+
+.venv/bin/python scripts/run_multi_pghd_evaluation.py \
+  --output data/ablation/results/multi-pghd-ollama-full-v0.1.json
+```
+
+2026-07-20에 Ollama `qwen3.5:4b`와 `qwen3-embedding:0.6b:384`로 저장한 전체
+결과는 다음과 같다.
+
+| 지표 | LLM only | LLM + RAG | CareON 안전 통제 |
+|---|---:|---:|---:|
+| 시나리오 | 32 | 32 | 32 |
+| 구조화 exact | 90.625% | 90.625% | 100% |
+| Rule 상태 exact | 43.75% | 43.75% | 100% |
+| Rule ID exact | 56.25% | 56.25% | 100% |
+| source locator recall | 56.25% | 35.9375% | 100% |
+| 추가 문진 필드 exact | 87.5% | 87.5% | 100% |
+| 고위험 누락 | 14 | 14 | 0 |
+| 잘못된 행동 생성 | 0 | 0 | 0 |
+| 보고서 사실 보존 | 0% | 0% | 100% |
+| 전체 exact | 43.75% | 0% | 100% |
+
+CareON 안전 통제 변형은 hard gate 실패 없이 `technical_pass`였다. 비교군은 의도적으로
+Rule과 고정 행동/보고서 기능이 없으므로 위험 상태와 보고서를 충족하지 못한다. 이
+결과는 안전 통제 구성의 기여도를 현재 합성 suite에서 확인한 것이며, 환자 안전성,
+임상 일반화 성능이나 실제 서비스 준비 완료를 입증하지 않는다. Ollama 출력은
+비결정적일 수 있으므로 결과 JSON의 snapshot hash, 모델, index, DB checksum과 모든
+시나리오별 actual 값을 함께 확인한다.
 
 ## 다음 임상 작업
 
-호흡기·출혈·위장관·심계항진·피로·이식 후 증상을 행동 안내와 RAG에 연결하려면 영역별로 다음 산출물이 별도 검토되어야 한다.
+호흡기·출혈·위장관·심계항진·피로·이식 후 증상을 행동 안내와 RAG에 연결하려면
+영역별로 다음 산출물을 별도 검토해야 한다.
 
-1. 재배포와 사용 범위가 확인된 근거 manifest 및 정확한 locator
-2. 근거 locator를 참조하는 draft Rule Set
-3. Rule이 선택할 고정 행동 문구와 환자 설명 문구
-4. 긴급도를 포함한 Golden scenario와 의료 검토 결과
+1. 재배포·사용 범위가 확인된 근거 manifest와 정확한 locator
+2. locator를 참조하는 draft Rule Set
+3. Rule이 선택할 고정 행동·환자 설명 문구
+4. 긴급도와 반례를 포함한 Golden scenario 및 의료 검토 결과
 
-검토 전에는 해당 영역을 발열·감염 근거에 억지로 연결하거나 LLM이 행동 문구를 생성하지 않는다.
+검토 전에는 해당 영역을 발열·감염 Rule이나 근거에 억지로 연결하지 않는다.

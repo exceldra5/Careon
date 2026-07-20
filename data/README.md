@@ -18,7 +18,10 @@ data/
     chunks/            RAG 검색 단위와 원문 위치 정보
   vector-db/           승인 corpus로 생성한 검색 인덱스
   retrieval-preview/   의학 검토용 질문별 검색 결과
-  ablation/            synthetic 기술 case와 구성별 비교 결과
+  ablation/
+    scenarios/         Flutter와 평가기가 공유하는 versioned 합성 대화 원본
+    results/           모델·index·snapshot이 기록된 구성별 비교 결과
+    cases/             초기 Rule/RAG 단위 비교 case
 ```
 
 빈 디렉터리는 Git에 기록되지 않습니다. 자료를 처음 등록할 때 위 구조에 맞춰 폴더를 만듭니다.
@@ -74,7 +77,13 @@ Vector DB는 승인 근거 자체가 아니라 재생성 가능한 검색 산출
 
 `vector-db/local-ablation/`은 재배포가 허용되지 않은 로컬 section text를 포함할 수
 있으므로 Git에서 제외합니다. 이 경로의 index는 제품용 active index가 아니며,
-`docs/ablation/fever-infection.md`의 ablation 명령으로만 재생성합니다.
+`docs/ablation/multi-pghd.md`의 ablation 명령으로만 재생성합니다. 현재 기본 index는
+`CAREON_MULTI_PGHD_V01_ABLATION`, 버전은 `multi-pghd-v0.1-ablation`입니다.
+
+`ablation/scenarios/multi-pghd-v0.1.json`은 완전한 합성 프로파일과 32개 대화의 단일
+원본입니다. 실제 환자 사례를 변형해 추가하지 않습니다. `ablation/results/`에는
+시나리오별 expected/actual 값, 모델·Rule·manifest·index 버전과 checksum이 포함된
+기술 평가 결과만 저장하며 이를 임상 승인 자료로 해석하지 않습니다.
 
 ## 대용량 파일
 

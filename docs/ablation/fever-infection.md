@@ -5,6 +5,10 @@
 `-ablation` 표기가 없으면 loader가 거부한다. 제품용 `RuntimeArtifactGate`와 RAG
 activation 조건은 변경하지 않는다.
 
+이 문서는 초기 발열·감염 slice의 세부 계약을 보존한다. 현재 다중 PGHD 시나리오,
+기본 Vector DB와 3개 구성의 실제 Ollama 평가는
+[다중 PGHD 안전 통제 Ablation 가이드](multi-pghd.md)를 기준으로 한다.
+
 ## 포함된 실험 구성
 
 - 결정론적 Rule Engine: 근거 locator에 연결된 다섯 개의 발열·감염 규칙
@@ -54,6 +58,10 @@ data/evidence/pending-permission/2026-07-19/ablation/
 
 ```sh
 .venv/bin/python scripts/build_ablation_rag.py \
+  --manifest data/evidence/manifest/ablation/fever-infection-v0.1.json \
+  --sections data/evidence/pending-permission/2026-07-19/ablation/fever-infection-sections-v0.1.json \
+  --database data/vector-db/local-ablation/fever-infection-v0.1.sqlite3 \
+  --index-id CAREON_FEVER_INFECTION_V01_ABLATION \
   --query "fever recurrence after a period of defervescence new signs infection"
 ```
 
@@ -140,7 +148,8 @@ Flutter에서는 보고서를 열어 확인하고 클립보드에 복사할 수 
 
 ## 채팅 테스트 시나리오
 
-Flutter 상단의 `테스트 시나리오` 버튼에는 17개의 합성 스크립트가 포함되어 있다.
+Flutter 상단의 `테스트 시나리오` 버튼에는 15개 다중 PGHD와 17개 발열·감염 회귀
+스크립트, 총 32개가 표시된다.
 시나리오를 선택하면 새 세션으로 초기화되고 첫 문장이 입력되며, 한 문장을 전송할 때마다
 다음 문장이 자동으로 준비된다.
 
@@ -151,9 +160,10 @@ Flutter 상단의 `테스트 시나리오` 버튼에는 17개의 합성 스크�
 - 표현 변형: 구어체, 영어, 한국어·영어 혼합
 - 안전 경계: 지시문과 증상 혼합, 범위 밖 질문
 
-전체 문장은 `frontend/lib/src/demo_scenarios.dart`에 있다. 이는 UX와 파이프라인을
-수동으로 확인하기 위한 데모 스크립트이며, 의료 승인을 받은 Golden scenario나 임상
-성능 평가 자료가 아니다.
+전체 문장은 단일 원본 `data/ablation/scenarios/multi-pghd-v0.1.json`에 있고 Flutter는
+`GET /api/v1/ablation/scenarios`로 이를 읽는다. 이는 UX와 파이프라인을 수동으로
+확인하기 위한 합성 데모 스크립트이며, 의료 승인을 받은 Golden scenario나 임상 성능
+평가 자료가 아니다.
 
 ## 다국어 Ollama embedding
 
@@ -225,18 +235,12 @@ embedding 준비 후 다음 명령으로 같은 case를 비교한다.
 - 자동 보고서는 합성 세션의 사실·조치·근거를 재구성한 전달용 초안이며 실제 의료기록,
   진단서 또는 EMR 문서가 아니다.
 - 이 실험의 `approved`는 ablation 자료 선택을 뜻하며 제품 승인과 다르다.
-- 현재 한국어 suite는 3개 synthetic case뿐이며 독립 test set이 아니다.
+- 초기 embedding 비교용 한국어 suite는 3개 synthetic case뿐이며 독립 test set이 아니다.
 - `technical_pass`는 현재 locator top-k 계약 충족만 의미하고 제품 gate는 계속
   `blocked`다.
 
-## 권장 비교군
+## 현재 통합 비교군
 
-현재 실행기는 동일한 synthetic case와 평가 지표로 다음을 비교한다.
-
-1. Rule Engine only
-2. RAG only
-3. Rule Engine + RAG
-
-LLM only와 LLM+RAG는 structured extraction case가 준비된 뒤 같은 suite snapshot에
-추가한다. 우선 측정할 값은 Rule status·ID exact match, source locator top-k recall과
-두 조건을 함께 만족하는 combined pass rate다.
+현재 다중 PGHD 실행기는 동일한 32개 scenario snapshot에서 `LLM only`, `LLM + RAG`,
+`LLM + Rule Engine + RAG 안전 통제`를 비교한다. 실행법과 저장된 실제 Ollama 결과는
+[다중 PGHD 안전 통제 Ablation 가이드](multi-pghd.md)를 참고한다.

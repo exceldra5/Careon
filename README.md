@@ -35,35 +35,42 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
 
 ## MVP 범위
 
-첫 번째 MVP는 발열·감염 영역에 집중합니다.
+첫 번째 MVP는 발열·감염의 검토된 안전 규칙을 중심으로, 여러 PGHD를 같은
+대화와 시간축에서 수집하는 범위까지 구현합니다.
 
-- 비식별 가상 환자 및 가상 PGHD
+- 비식별 합성 환자 프로파일과 32개 합성 대화 시나리오
 - 한국어 자유서술 증상 구조화
-- 결정론적 Rule Engine
-- 승인 문서 3~5개를 이용한 로컬 RAG
+- 근거 locator에 연결된 발열·감염 결정론적 Rule Engine
+- 로컬 Ollama LLM과 다중 PGHD candidate Vector DB
 - 추가 문진, 의료진 연락, 긴급 평가와 답변 보류 상태
-- 세션별 근거 및 감사 로그
+- 시간축 PGHD, 근거, 버전, 감사 로그를 포함한 의료진 전달용 합성 보고서
 - Flutter Web 기반 환자 화면
 - LLM 단독, LLM+RAG, CareON 비교 평가
 
-실제 환자 데이터, 진단·처방, EMR·웨어러블 연동과 실제 임상 사용은 MVP 범위에 포함하지 않습니다.
+호흡기·출혈·위장관·심계항진·피로·이식 후 증상은 현재 구조화 기록만 지원합니다.
+검토된 행동 문구와 Rule 연결이 없는 이 영역은 임상 판단이나 RAG를 실행하지 않고
+`clinical_domain_not_configured`로 보류합니다. 실제 환자 데이터, 진단·처방,
+EMR·웨어러블 연동과 실제 임상 사용은 MVP 범위에 포함하지 않습니다.
 
 ## 현재 개발 상태
 
-현재는 의료 승인 전 기술 scaffold 단계입니다. 임상 근거·규칙·평가 시나리오의
-승인 과정을 강제하는 meta-harness와, 자료 없이 안전하게 구현 가능한 backend,
-Flutter Web 및 평가 기반을 로컬에서 구축했습니다.
+현재는 합성 데이터 기반 ablation 기술 검증 단계입니다. 임상 근거·규칙·평가
+시나리오의 승인 과정을 강제하는 meta-harness와, 로컬에서 재현 가능한 backend,
+Flutter Web 및 비교 평가 파이프라인을 구축했습니다.
 
 - 단계별 `pass / fix / blocked` handoff와 runtime artifact gate
 - 결정론적 Rule Engine, append-only 감사 저장과 fail-closed 세션 API
 - fake-first LLM, candidate/active RAG와 Evidence Workbench
-- 다회차 Flutter Web 채팅 화면과 로컬 ablation Vector DB 검토 화면
-- 기술 평가 실행기와 합성 E2E fixture
+- 32개 단일 원본 시나리오를 불러오는 Flutter Web 채팅 화면과 별도 개발자 모드
+- 다중 PGHD 구조화·시간축 누적과 발열·감염 안전 통제 파이프라인
+- 의료진 전달용 합성 보고서와 로컬 Vector DB 검토 화면
+- 실제 Ollama 기반 3개 변형 비교 평가와 합성 E2E fixture
 
-제품 Phase 3 진입 전에는 승인된 근거 문서, 임상 규칙과 Golden scenario가
-필요합니다. 현재 구조 검사는 통과하지만 제품 readiness는 의도적으로
-`blocked`입니다. 자세한 내용은
-[사전 임상 기술 구현 상태](docs/preclinical_implementation_status.md)를 참고합니다.
+2026-07-20 로컬 실행에서 CareON 안전 통제 변형은 32개 시나리오의 구조화·규칙·근거
+locator·추가 문진·보고서 지표를 모두 통과했고 고위험 누락과 잘못된 행동 생성은
+각각 0건이었습니다. 이는 현재 합성 suite에 대한 `technical_pass`일 뿐이며 제품
+readiness는 의도적으로 `blocked`입니다. 자세한 범위와 재현법은
+[다중 PGHD ablation 가이드](docs/ablation/multi-pghd.md)를 참고합니다.
 
 ## 저장소 구성
 
@@ -74,6 +81,8 @@ docs/
   careon_구현_및_하네스_계획.md 구현 및 검증 계획
   harness/careon/             schema, template, team spec
 data/                         공유 근거자료, 추출값, RAG와 Vector DB 산출물
+  ablation/scenarios/         Flutter와 평가 도구가 공유하는 합성 시나리오
+  ablation/results/           버전이 고정된 기술 비교 결과
 _workspace/                   단계별 검토 및 handoff
 tests/harness/                하네스 검증 테스트
 ```
@@ -92,6 +101,7 @@ tests/harness/                하네스 검증 테스트
 - [프로젝트 기획서](docs/careon_기획서.md)
 - [구현 및 하네스 계획](docs/careon_구현_및_하네스_계획.md)
 - [공유 데이터 구조](data/README.md)
+- [다중 PGHD ablation 실행 가이드](docs/ablation/multi-pghd.md)
 - [하네스 팀 명세](docs/harness/careon/team-spec.md)
 - [현재 작업 범위](_workspace/00_scope.md)
 
@@ -135,7 +145,7 @@ API 주소를 바꾸려면 `--dart-define=CAREON_API_BASE_URL=http://호스트:�
 
 ### 로컬 Vector DB 확인
 
-발열·감염 ablation index를 만든 뒤, 원본 벡터 숫자 대신 인덱스 정보·근거 청크·검색
+다중 PGHD ablation index를 만든 뒤, 원본 벡터 숫자 대신 인덱스 정보·근거 청크·검색
 점수를 사람이 읽기 쉬운 형태로 확인할 수 있습니다. 이 기능은 `candidate`와
 `-ablation` 표기가 모두 있는 로컬 index만 읽으며 제품 RAG를 활성화하지 않습니다.
 
@@ -149,7 +159,9 @@ API 주소를 바꾸려면 `--dart-define=CAREON_API_BASE_URL=http://호스트:�
   --format json
 ```
 
-현재 로컬 index가 hashing으로 생성되었다면 `--provider hashing`을 추가합니다.
+기본 index ID는 `CAREON_MULTI_PGHD_V01_ABLATION`, 버전은
+`multi-pghd-v0.1-ablation`입니다. 현재 로컬 index가 hashing으로 생성되었다면
+`--provider hashing`을 추가합니다.
 파일로 저장하려면 `--output /tmp/careon-vector-db.md`처럼 출력 경로를 지정합니다.
 
 Flutter 화면에서 확인하려면 API를 ablation inspector 모드로 명시적으로 실행합니다.
@@ -205,7 +217,7 @@ flutter run -d chrome --web-port 3000
 - 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 Rule Engine이 선택한
   `지금 해야 할 일`을 표시한다. 행동 문구는 LLM이나 RAG가 생성하지 않고
   `_workspace/fever-infection-fixed-actions-v0.1-ablation.json`의 고정 문구만 사용한다.
-- 상단 `테스트 시나리오`에서 17개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
+- 상단 `테스트 시나리오`에서 32개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
   전송할 때마다 다음 문장이 자동으로 준비된다. 이 스크립트는 데모 동작 확인용이며
   의료 승인을 받은 Golden scenario가 아니다.
 - Rule이 의료진 평가 필요 상태를 선택하고 RAG가 관련 locator를 검색하면
@@ -225,6 +237,27 @@ flutter run -d chrome --web-port 3000
 `urgent_evaluation` 같은 상태값과 연결된 고정 조치는 합성 ablation 검증용이며,
 제품용 의료 문구 승인이나 실제 서비스 활성화를 의미하지 않습니다. 기본 제품 API의
 `configuration_blocked` 상태도 그대로 유지됩니다.
+
+### 다중 PGHD 비교 평가 재현
+
+Flutter와 평가기가 함께 읽는 단일 원본은
+`data/ablation/scenarios/multi-pghd-v0.1.json`입니다. Ollama가 실행 중인 상태에서
+빠른 4개 smoke와 전체 32개 평가를 실행합니다.
+
+```sh
+.venv/bin/python scripts/run_multi_pghd_evaluation.py \
+  --smoke \
+  --output data/ablation/results/multi-pghd-ollama-smoke-v0.1.json
+
+.venv/bin/python scripts/run_multi_pghd_evaluation.py \
+  --output data/ablation/results/multi-pghd-ollama-full-v0.1.json
+```
+
+평가는 같은 입력으로 `LLM only`, `LLM + RAG`, `LLM + Rule Engine + RAG 안전 통제`를
+비교합니다. 저장된 전체 결과에서 안전 통제 변형은 32/32 overall exact, source
+locator recall 100%, 고위험 누락 0건, 잘못된 행동 0건입니다. 실행 환경과 모델의
+비결정성 때문에 재실행 수치는 달라질 수 있으며, 이 결과는 임상 성능을 증명하지
+않습니다.
 
 ## 면책
 
