@@ -429,6 +429,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             [
                 {"reported_temperature_celsius": 39.0, "fever_present": True},
                 {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
             ]
         )
 
@@ -441,10 +442,31 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 neutropenia_from_cancer_therapy=True,
             ),
         )
+        with_negative_visit_context = processor.process(
+            "열이 39도예요",
+            trace_id=uuid4(),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_NEUTROPENIA_FALSE",
+                neutropenia_from_cancer_therapy=False,
+            ),
+        )
 
         self.assertEqual(DecisionStatus.NEEDS_INFO, without_visit_context.status)
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, with_visit_context.status)
+        self.assertEqual(
+            "explicit-visit-neutropenia-v0.1",
+            with_visit_context.versions["profile_context_policy"],
+        )
+        self.assertEqual(
+            DecisionStatus.ABSTAIN,
+            with_negative_visit_context.status,
+        )
+        self.assertEqual(
+            "no_rule_match",
+            with_negative_visit_context.abstention_reason,
+        )
         self.assertIsNone(with_visit_context.follow_up_question)
+        self.assertIsNone(with_negative_visit_context.follow_up_question)
         self.assertEqual(
             ("neutropenia_from_cancer_therapy",),
             with_visit_context.profile_applied_fields,
@@ -455,6 +477,31 @@ class AblationDemoProcessorTests(unittest.TestCase):
             "합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨",
             with_visit_context.handoff_report.confirmed_facts,
         )
+
+    def test_current_neutropenia_denial_overrides_positive_visit_context(self) -> None:
+        processor, searcher = _processor(
+            {
+                "reported_temperature_celsius": 39.0,
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": False,
+            }
+        )
+
+        result = processor.process(
+            "열이 39도지만 항암치료 관련 호중구 감소는 없어요",
+            trace_id=uuid4(),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_NEUTROPENIA_TRUE",
+                neutropenia_from_cancer_therapy=True,
+            ),
+        )
+
+        assert result.extraction is not None
+        self.assertFalse(result.extraction.neutropenia_from_cancer_therapy)
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("no_rule_match", result.abstention_reason)
+        self.assertEqual((), result.profile_applied_fields)
+        self.assertEqual([], searcher.queries)
 
     def test_affirmative_follow_up_merges_prior_facts_and_reaches_rule(self) -> None:
         processor, searcher = _processor_sequence(
@@ -657,6 +704,10 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNotNone(result.handoff_report)
         assert result.handoff_report is not None
         self.assertIn("체온 39.0°C", result.handoff_report.confirmed_facts)
+        self.assertIn(
+            "항암치료 관련 호중구 감소가 있다고 응답함",
+            result.handoff_report.confirmed_facts,
+        )
         self.assertIn(
             "항암치료로 호중구가 감소했고 열이 39도예요",
             result.handoff_report.conversation,
@@ -985,6 +1036,49 @@ class AblationDemoApiTests(unittest.TestCase):
 
         restored = self.client.get(f"/api/v1/ablation/sessions/{session.json()['session_id']}")
         self.assertEqual("VISIT_AML_20260718", restored.json()["profile"]["fixture_id"])
+
+    def test_ablation_api_applies_explicit_visit_neutropenia_to_fever_message(self) -> None:
+        processor, _ = _processor({"reported_temperature_celsius": 39.0, "fever_present": True})
+        root = Path(self.temporary_directory.name)
+        client = TestClient(
+            create_app(
+                AppServices(
+                    session_storage=self.session_storage,
+                    audit_storage=self.audit_storage,
+                    artifact_gate=_AlwaysBlockedGate(),
+                    activation_manifest_path=root / "missing.json",
+                    ablation_processor=processor,
+                )
+            )
+        )
+        session = client.post(
+            "/api/v1/ablation/sessions",
+            json={
+                "synthetic": True,
+                "profile": {
+                    "fixture_id": "VISIT_NEUTROPENIA_TRUE",
+                    "neutropenia_from_cancer_therapy": True,
+                },
+            },
+        )
+
+        response = client.post(
+            f"/api/v1/ablation/sessions/{session.json()['session_id']}/messages",
+            json={"synthetic": True, "message": "열이 39도예요"},
+        )
+        client.close()
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual("urgent_evaluation", response.json()["status"])
+        self.assertIsNone(response.json()["follow_up_question"])
+        self.assertEqual(
+            ["neutropenia_from_cancer_therapy"],
+            response.json()["profile_context"]["applied_fields"],
+        )
+        self.assertIn(
+            "합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨",
+            response.json()["handoff_report"]["confirmed_facts"],
+        )
 
     def test_ablation_message_requires_configured_processor(self) -> None:
         root = Path(self.temporary_directory.name)

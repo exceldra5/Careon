@@ -118,18 +118,46 @@ class _CareonHomePageState extends State<CareonHomePage> {
     try {
       var visitRecords = await store.readVisitRecords();
       var selectedVisitRecordId = await store.readSelectedVisitRecordId();
-      if (visitRecords.isEmpty) {
+      final needsDefaultProfileMigration = visitRecords.any(
+        (record) =>
+            record.id == 'PROFILE_MULTI_PGHD_001' &&
+            !record.profile.containsKey('neutropenia_from_cancer_therapy'),
+      );
+      if (visitRecords.isEmpty || needsDefaultProfileMigration) {
         final suite = await widget.demoApi.listSyntheticScenarios();
         final seededRecord = SyntheticVisitRecord.fromProfile(
           suite.syntheticProfile,
         );
-        visitRecords = <SyntheticVisitRecord>[seededRecord];
-        selectedVisitRecordId = seededRecord.id;
-        await store.writeVisitRecords(visitRecords);
-        await store.writeSelectedVisitRecordId(seededRecord.id);
-      } else if (!visitRecords.any(
-        (item) => item.id == selectedVisitRecordId,
-      )) {
+        if (visitRecords.isEmpty) {
+          visitRecords = <SyntheticVisitRecord>[seededRecord];
+          selectedVisitRecordId = seededRecord.id;
+          await store.writeVisitRecords(visitRecords);
+          await store.writeSelectedVisitRecordId(seededRecord.id);
+        } else {
+          visitRecords = [
+            for (final record in visitRecords)
+              if (record.id == seededRecord.id &&
+                  !record.profile.containsKey(
+                    'neutropenia_from_cancer_therapy',
+                  ))
+                SyntheticVisitRecord(
+                  id: record.id,
+                  title: record.title,
+                  department: record.department,
+                  occurredAt: record.occurredAt,
+                  profile: Map<String, Object?>.unmodifiable({
+                    ...record.profile,
+                    'neutropenia_from_cancer_therapy':
+                        seededRecord.profile['neutropenia_from_cancer_therapy'],
+                  }),
+                )
+              else
+                record,
+          ];
+          await store.writeVisitRecords(visitRecords);
+        }
+      }
+      if (!visitRecords.any((item) => item.id == selectedVisitRecordId)) {
         selectedVisitRecordId = visitRecords.first.id;
         await store.writeSelectedVisitRecordId(selectedVisitRecordId);
       }
@@ -818,14 +846,20 @@ class _AssistantResponse extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (response.profileContext != null) ...[
-          const Row(
+        if (response.profileContext case final profileContext?) ...[
+          Row(
             children: [
-              Icon(Icons.folder_shared_outlined, size: 17),
-              SizedBox(width: 6),
-              Text(
-                '저장된 합성 내원 기록을 참고했어요.',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              const Icon(Icons.folder_shared_outlined, size: 17),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  profileContext.appliedFields.contains(
+                        'neutropenia_from_cancer_therapy',
+                      )
+                      ? '내원 기록의 호중구 감소 상태를 이번 판정에 적용했어요.'
+                      : '저장된 합성 내원 기록을 참고했어요.',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -873,7 +907,15 @@ class _UserResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final facts = response.extraction?.userReadableFacts().toList() ?? const [];
+    final facts =
+        response.extraction
+            ?.userReadableFacts(
+              profileAppliedFields:
+                  response.profileContext?.appliedFields.toSet() ??
+                  const <String>{},
+            )
+            .toList() ??
+        const [];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

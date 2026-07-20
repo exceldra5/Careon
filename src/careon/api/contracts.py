@@ -35,6 +35,7 @@ class SyntheticPatientProfile(StrictContract):
     mrd_status: Literal["positive", "negative"] | None = None
     stem_cell_transplant_received: bool | None = None
     central_venous_catheter_present: bool | None = None
+    neutropenia_from_cancer_therapy: bool | None = None
     latest_blood_test_date: date | None = None
     anc: QuantifiedLabValue | None = None
     platelet: QuantifiedLabValue | None = None

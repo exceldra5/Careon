@@ -260,7 +260,9 @@ class AblationExtraction {
     }
   }
 
-  Iterable<String> userReadableFacts() sync* {
+  Iterable<String> userReadableFacts({
+    Set<String> profileAppliedFields = const <String>{},
+  }) sync* {
     if (reportedTemperatureCelsius case final value?) {
       yield '체온 ${value.toStringAsFixed(1)}°C';
     }
@@ -268,8 +270,12 @@ class AblationExtraction {
       (feverPresent, '발열이 있다고 입력함', '발열이 없다고 응답함'),
       (
         neutropeniaFromCancerTherapy,
-        '항암치료 관련 호중구 감소가 있다고 응답함',
-        '항암치료 관련 호중구 감소가 없다고 응답함',
+        profileAppliedFields.contains('neutropenia_from_cancer_therapy')
+            ? '합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨'
+            : '항암치료 관련 호중구 감소가 있다고 응답함',
+        profileAppliedFields.contains('neutropenia_from_cancer_therapy')
+            ? '합성 내원 기록에서 항암치료 관련 호중구 감소 없음이 확인됨'
+            : '항암치료 관련 호중구 감소가 없다고 응답함',
       ),
       (
         outpatientFebrileNeutropeniaTreatment,
@@ -571,6 +577,7 @@ class SyntheticPatientProfileView {
       'mrd_status',
       'stem_cell_transplant_received',
       'central_venous_catheter_present',
+      'neutropenia_from_cancer_therapy',
       'latest_blood_test_date',
       'anc',
       'platelet',
@@ -599,8 +606,9 @@ class SyntheticPatientProfileView {
       'mrd_status': 'MRD 상태',
       'stem_cell_transplant_received': '조혈모세포이식 여부',
       'central_venous_catheter_present': '중심정맥관 유무',
+      'neutropenia_from_cancer_therapy': '항암치료 관련 호중구 감소 상태',
       'latest_blood_test_date': '최근 혈액검사일',
-      'anc': 'ANC',
+      'anc': '절대호중구수(ANC)',
       'platelet': 'Platelet',
       'discharge_date': '퇴원일',
       'next_outpatient_date': '다음 외래일',
@@ -800,6 +808,7 @@ class AblationProfileContext {
   const AblationProfileContext({
     required this.fixtureId,
     required this.referencedFields,
+    required this.appliedFields,
     required this.notice,
   });
 
@@ -807,6 +816,7 @@ class AblationProfileContext {
     _rejectUnexpected(json, const <String>{
       'fixture_id',
       'referenced_fields',
+      'applied_fields',
       'notice',
     });
     return AblationProfileContext(
@@ -815,12 +825,14 @@ class AblationProfileContext {
         json['referenced_fields'],
         'referenced_fields',
       ),
+      appliedFields: _stringList(json['applied_fields'], 'applied_fields'),
       notice: _requiredString(json, 'notice'),
     );
   }
 
   final String? fixtureId;
   final List<String> referencedFields;
+  final List<String> appliedFields;
   final String notice;
 }
 

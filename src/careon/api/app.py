@@ -114,6 +114,7 @@ def _blocked_response(trace_id: UUID, blockers: list[str]) -> MessageResponse:
 
 def _profile_context(
     profile: SyntheticPatientProfile,
+    applied_fields: tuple[str, ...] = (),
 ) -> AblationProfileContextContract | None:
     values = profile.model_dump(exclude_none=True, mode="json")
     if not values:
@@ -121,9 +122,14 @@ def _profile_context(
     return AblationProfileContextContract(
         fixture_id=profile.fixture_id,
         referenced_fields=sorted(key for key in values if key != "fixture_id"),
+        applied_fields=list(applied_fields),
         notice=(
-            "합성 병원 내원 기록을 대화 문맥으로 참고했습니다. "
-            "과거 기록은 현재 증상이나 임상 판정을 자동 확정하지 않습니다."
+            "합성 병원 내원 기록의 명시적 호중구 감소 상태를 이번 판정에 적용했습니다."
+            if applied_fields
+            else (
+                "합성 병원 내원 기록을 대화 문맥으로 참고했습니다. "
+                "수치 검사값은 현재 임상 상태로 자동 변환하지 않습니다."
+            )
         ),
     )
 
@@ -353,7 +359,10 @@ def create_app(services: AppServices) -> FastAPI:
                 if result.action is not None
                 else None
             ),
-            profile_context=_profile_context(stored_session.profile),
+            profile_context=_profile_context(
+                stored_session.profile,
+                result.profile_applied_fields,
+            ),
             patient_information=[
                 AblationPatientInformationContract(**asdict(item))
                 for item in result.patient_information

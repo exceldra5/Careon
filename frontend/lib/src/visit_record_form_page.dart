@@ -27,6 +27,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
   String? _mrdStatus;
   bool? _stemCellTransplantReceived;
   bool? _centralVenousCatheterPresent;
+  bool? _neutropeniaFromCancerTherapy;
 
   Map<String, Object?> get _initialProfile =>
       widget.initialRecord?.profile ?? const <String, Object?>{};
@@ -70,6 +71,8 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
         profile['stem_cell_transplant_received'] as bool?;
     _centralVenousCatheterPresent =
         profile['central_venous_catheter_present'] as bool?;
+    _neutropeniaFromCancerTherapy =
+        profile['neutropenia_from_cancer_therapy'] as bool?;
   }
 
   @override
@@ -110,6 +113,11 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
       profile,
       'central_venous_catheter_present',
       _centralVenousCatheterPresent,
+    );
+    _putBool(
+      profile,
+      'neutropenia_from_cancer_therapy',
+      _neutropeniaFromCancerTherapy,
     );
     _putText(
       profile,
@@ -270,6 +278,20 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
               setState(() => _centralVenousCatheterPresent = value);
             },
           ),
+          const SizedBox(height: 12),
+          _NullableBooleanField(
+            fieldKey: const ValueKey('visit-neutropenia-status-input'),
+            label: '항암치료 관련 호중구 감소 상태',
+            value: _neutropeniaFromCancerTherapy,
+            onChanged: (value) {
+              setState(() => _neutropeniaFromCancerTherapy = value);
+            },
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'ANC 수치에서 자동 계산하지 않습니다. 치료팀이 호중구 감소 상태라고 '
+            '명시적으로 안내한 경우에만 선택해 주세요.',
+          ),
           const SizedBox(height: 24),
           Text('검사 및 일정', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
@@ -279,7 +301,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
           ),
           const SizedBox(height: 12),
           _MeasurementFields(
-            label: 'ANC',
+            label: '절대호중구수(ANC)',
             valueKey: const ValueKey('visit-anc-value-input'),
             unitKey: const ValueKey('visit-anc-unit-input'),
             valueController: _ancValueController,
@@ -399,17 +421,20 @@ class _MeasurementFields extends StatelessWidget {
 
 class _NullableBooleanField extends StatelessWidget {
   const _NullableBooleanField({
+    this.fieldKey,
     required this.label,
     required this.value,
     required this.onChanged,
   });
 
+  final Key? fieldKey;
   final String label;
   final bool? value;
   final ValueChanged<bool?> onChanged;
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<bool?>(
+    key: fieldKey,
     initialValue: value,
     decoration: InputDecoration(
       labelText: label,

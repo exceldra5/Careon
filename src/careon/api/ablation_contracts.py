@@ -100,6 +100,7 @@ class AblationPatientInformationContract(StrictContract):
 class AblationProfileContextContract(StrictContract):
     fixture_id: str | None = Field(default=None, min_length=1, max_length=100)
     referenced_fields: list[str]
+    applied_fields: list[str] = Field(default_factory=list)
     notice: str = Field(min_length=1, max_length=500)
 
 

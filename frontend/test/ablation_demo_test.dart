@@ -9,9 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeConversationApi implements AblationDemoApi {
-  FakeConversationApi({this.fail = false});
+  FakeConversationApi({
+    this.fail = false,
+    this.respectVisitNeutropenia = false,
+  });
 
   final bool fail;
+  final bool respectVisitNeutropenia;
   final sentMessages = <String>[];
   final sessionIds = <String>[];
   final createdProfiles = <Map<String, Object?>>[];
@@ -39,6 +43,18 @@ class FakeConversationApi implements AblationDemoApi {
     if (fail) throw const AblationDemoApiException('network_unavailable');
     sentMessages.add(message);
     sessionIds.add(sessionId);
+    if (respectVisitNeutropenia &&
+        createdProfiles.last['neutropenia_from_cancer_therapy'] == true) {
+      return AblationDemoResponse.fromJson(<String, Object?>{
+        ..._ruleHitJson(),
+        'profile_context': <String, Object?>{
+          'fixture_id': createdProfiles.last['fixture_id'],
+          'referenced_fields': <Object?>['neutropenia_from_cancer_therapy'],
+          'applied_fields': <Object?>['neutropenia_from_cancer_therapy'],
+          'notice': '합성 병원 내원 기록의 명시적 호중구 감소 상태를 이번 판정에 적용했습니다.',
+        },
+      });
+    }
     return AblationDemoResponse.fromJson(
       sentMessages.length == 1 ? _needsInfoJson() : _ruleHitJson(),
     );
@@ -792,6 +808,43 @@ void main() {
   );
 
   testWidgets(
+    'shows when explicit visit neutropenia status changes the first chat result',
+    (tester) async {
+      final api = FakeConversationApi(respectVisitNeutropenia: true);
+      final visit = SyntheticVisitRecord(
+        id: 'VISIT_NEUTROPENIA_TRUE',
+        title: '호중구 감소 합성 내원 기록',
+        department: '혈액종양내과',
+        occurredAt: DateTime.utc(2026, 7, 21),
+        profile: const <String, Object?>{
+          'fixture_id': 'VISIT_NEUTROPENIA_TRUE',
+          'neutropenia_from_cancer_therapy': true,
+        },
+      );
+      final localStore = FakeCareonLocalDataStore(
+        visitRecords: <SyntheticVisitRecord>[visit],
+        selectedVisitRecordId: visit.id,
+      );
+
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('내원 기록의 호중구 감소 상태를 이번 판정에 적용했어요.'), findsOneWidget);
+      expect(find.text('합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨'), findsOneWidget);
+      expect(find.text('추가로 확인할 내용이 있어요.'), findsNothing);
+      expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'seeds the default synthetic hospital visit record on first use',
     (tester) async {
       final api = FakeConversationApi();
@@ -825,6 +878,41 @@ void main() {
         api.createdProfiles.single['fixture_id'],
         'PROFILE_MULTI_PGHD_001',
       );
+    },
+  );
+
+  testWidgets(
+    'backfills explicit neutropenia status into the cached default AML record',
+    (tester) async {
+      final cached = SyntheticVisitRecord(
+        id: 'PROFILE_MULTI_PGHD_001',
+        title: 'AML 퇴원 후 합성 내원 기록',
+        department: '혈액종양내과',
+        occurredAt: DateTime.utc(2026, 7, 18),
+        profile: const <String, Object?>{
+          'fixture_id': 'PROFILE_MULTI_PGHD_001',
+          'latest_blood_test_date': '2026-07-18',
+          'anc': <String, Object?>{'value': 0.3, 'unit': '10^9/L'},
+        },
+      );
+      final localStore = FakeCareonLocalDataStore(
+        visitRecords: <SyntheticVisitRecord>[cached],
+        selectedVisitRecordId: cached.id,
+      );
+
+      await tester.pumpWidget(
+        CareonApp(demoApi: FakeConversationApi(), localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        localStore
+            .visitRecords
+            .single
+            .profile['neutropenia_from_cancer_therapy'],
+        isTrue,
+      );
+      expect(localStore.visitRecords.single.profile['anc'], isNotNull);
     },
   );
 

@@ -7,6 +7,7 @@
     "mrd_status": "positive",
     "stem_cell_transplant_received": false,
     "central_venous_catheter_present": true,
+    "neutropenia_from_cancer_therapy": true,
     "latest_blood_test_date": "2026-07-18",
     "anc": {
       "value": 0.3,

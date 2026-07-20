@@ -51,6 +51,12 @@ _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
     r"\bno\s+fever\b|\bnot\s+(?:have|having)\s+(?:a\s+)?fever\b)",
     re.IGNORECASE,
 )
+_EXPLICIT_NEUTROPENIA_NEGATION_PATTERN = re.compile(
+    r"(?=.*(?:항암|암\s*치료|cancer\s+therapy))"
+    r"(?=.*(?:호중구.{0,8}감소|neutropen))"
+    r"(?=.*(?:없|아니|해당하지\s*않|\bno\b|\bnot\b))",
+    re.IGNORECASE | re.DOTALL,
+)
 _META_FEVER_NONASSERTION_PATTERN = re.compile(
     r"(?:열|발열)(?:이|은)?\s*있다는\s*말은\s*하지\s*않",
     re.IGNORECASE,
@@ -96,6 +102,7 @@ ABLATION_NOTICE = (
     "Synthetic ablation result only; not clinical advice, diagnosis, treatment, "
     "or release evidence."
 )
+PROFILE_CONTEXT_POLICY_VERSION = "explicit-visit-neutropenia-v0.1"
 _FOLLOW_UP_QUESTIONS = {
     "fatigue_score": "현재 피로 정도를 0~10점으로 알려 주세요.",
     "fever_present": "현재 열 또는 발열이 있다고 말할 수 있나요?",
@@ -356,6 +363,7 @@ class AblationDemoResult:
     versions: dict[str, str]
     assistant_message: str
     follow_up_question: FollowUpQuestion | None
+    profile_applied_fields: tuple[str, ...] = ()
     notice: str = ABLATION_NOTICE
 
 
@@ -384,6 +392,7 @@ class AblationDemoProcessor:
         self._engine = DeterministicRuleEngine()
         self._versions = {
             "conversation_policy": CONVERSATION_POLICY_VERSION,
+            "profile_context_policy": PROFILE_CONTEXT_POLICY_VERSION,
             "extraction": EXTRACTION_VERSION,
             "rules": ruleset.version,
             "patient_information": patient_information_catalog.version,
@@ -448,6 +457,10 @@ class AblationDemoProcessor:
             trace_id,
         )
         extraction = _merge_extractions(previous_extraction, extraction)
+        extraction, profile_applied_fields = _apply_patient_profile_context(
+            extraction,
+            patient_profile,
+        )
         if pending_field in _FOLLOW_UP_QUESTIONS and getattr(extraction, pending_field) is None:
             return self._abstain(
                 trace_id,
@@ -544,7 +557,10 @@ class AblationDemoProcessor:
             AblationHandoffReportBuilder().build(
                 trace_id=trace_id,
                 status=evaluation.status,
-                confirmed_facts=_confirmed_facts(extraction),
+                confirmed_facts=_confirmed_facts(
+                    extraction,
+                    profile_applied_fields=profile_applied_fields,
+                ),
                 conversation=conversation_messages or (message,),
                 patient_profile=patient_profile,
                 timeline=timeline,
@@ -581,6 +597,7 @@ class AblationDemoProcessor:
                 abstention_reason,
             ),
             follow_up_question=follow_up_question,
+            profile_applied_fields=profile_applied_fields,
         )
 
     def _unsupported_pghd_result(
@@ -810,7 +827,13 @@ def _normalize_explicit_facts(
 
     for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
         anchored = pattern.search(source_text) is not None
-        if field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(source_text):
+        explicit_negation = (
+            field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(source_text)
+        ) or (
+            field_name == "neutropenia_from_cancer_therapy"
+            and _EXPLICIT_NEUTROPENIA_NEGATION_PATTERN.search(source_text)
+        )
+        if explicit_negation:
             payload[field_name] = False
         else:
             payload[field_name] = True if anchored else None
@@ -907,14 +930,26 @@ def _captured_non_fever_domains(
     )
 
 
-def _confirmed_facts(extraction: FeverInfectionExtraction) -> tuple[str, ...]:
+def _confirmed_facts(
+    extraction: FeverInfectionExtraction,
+    *,
+    profile_applied_fields: tuple[str, ...] = (),
+) -> tuple[str, ...]:
     facts: list[str] = []
     if extraction.reported_temperature_celsius is not None:
         facts.append(f"체온 {extraction.reported_temperature_celsius:.1f}°C")
+    if "neutropenia_from_cancer_therapy" in profile_applied_fields:
+        facts.append(
+            "합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨"
+            if extraction.neutropenia_from_cancer_therapy
+            else "합성 내원 기록에서 항암치료 관련 호중구 감소 없음이 확인됨"
+        )
     labels = (
         (extraction.fever_present, "발열이 있다고 입력함", "발열이 없다고 응답함"),
         (
-            extraction.neutropenia_from_cancer_therapy,
+            None
+            if "neutropenia_from_cancer_therapy" in profile_applied_fields
+            else extraction.neutropenia_from_cancer_therapy,
             "항암치료 관련 호중구 감소가 있다고 응답함",
             "항암치료 관련 호중구 감소가 없다고 응답함",
         ),
@@ -976,6 +1011,24 @@ def _confirmed_facts(extraction: FeverInfectionExtraction) -> tuple[str, ...]:
     if extraction.fatigue_score is not None:
         facts.append(f"피로도 {extraction.fatigue_score}/10으로 입력함")
     return tuple(facts)
+
+
+def _apply_patient_profile_context(
+    extraction: FeverInfectionExtraction,
+    patient_profile: SyntheticPatientProfile,
+) -> tuple[FeverInfectionExtraction, tuple[str, ...]]:
+    if extraction.reported_temperature_celsius is None and extraction.fever_present is None:
+        return extraction, ()
+    if extraction.neutropenia_from_cancer_therapy is not None:
+        return extraction, ()
+    if patient_profile.neutropenia_from_cancer_therapy is None:
+        return extraction, ()
+    values = extraction.model_dump()
+    values["neutropenia_from_cancer_therapy"] = patient_profile.neutropenia_from_cancer_therapy
+    return (
+        FeverInfectionExtraction.model_validate(values),
+        ("neutropenia_from_cancer_therapy",),
+    )
 
 
 def _build_timeline_entry(
