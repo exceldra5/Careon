@@ -17,11 +17,10 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
   -> 자유서술 증상 구조화
   -> 필수정보 확인 및 추가 문진
   -> 승인된 Rule Engine으로 위험 단계 판정
-  -> 긴급 상황이면 고정 안전 안내
-  -> 비응급 상황이면 승인 문서 RAG
-  -> 근거가 충분하면 제한된 설명 생성
-  -> 정보 또는 근거가 부족하면 답변 보류
-  -> 판단 과정과 출처를 감사 로그에 기록
+  -> 선택된 Rule의 locator로 제한한 RAG
+  -> Rule이 선택한 고정 안전 안내
+  -> 승인된 경우에만 고정 환자 설명 표시
+  -> 의료진 전달용 보고서와 감사 로그 저장
 ```
 
 시스템은 다음 원칙을 따릅니다.
@@ -32,6 +31,7 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
 - 승인되지 않은 문서와 구버전 문서는 검색하지 않습니다.
 - 필수정보 또는 근거가 부족하면 추가 문진하거나 답변을 보류합니다.
 - 입력, 적용 규칙, 검색 근거와 최종 출력을 같은 trace ID로 추적합니다.
+- RAG 장애나 근거 없음이 고위험 Rule의 고정 행동을 낮추지 않습니다.
 
 ## MVP 범위
 
@@ -65,14 +65,19 @@ Flutter Web 및 비교 평가 파이프라인을 구축했습니다.
 - 다중 PGHD 구조화·시간축 누적과 발열·감염 안전 통제 파이프라인
 - 의료진 전달용 합성 보고서와 로컬 Vector DB 검토 화면
 - 실제 Ollama 기반 3개 변형 비교 평가와 합성 E2E fixture
+- SQLite 세션·보고서 재조회, Flutter 새로고침 복원, Markdown 저장과 브라우저 인쇄
 
-2026-07-20에 저장한 기존 32개 Ollama 스냅샷에서 CareON 안전 통제 변형은
-구조화·규칙·근거 locator·추가 문진·보고서 지표를 모두 통과했고 고위험 누락과
-잘못된 행동 생성은 각각 0건이었습니다. 현재 suite는 유한 종료 시나리오 2개를
-추가한 34개이며, 기존 결과와 구분합니다. 이 결과는 합성 suite에 대한
-`technical_pass`일 뿐이며 제품 readiness는 의도적으로 `blocked`입니다. 자세한
+2026-07-21에 `multi-pghd-v0.2-ablation` 34개 전체를 Ollama로 재평가했습니다.
+CareON 안전 통제 변형은 34/34 overall exact, source locator recall 100%, 보고서 사실
+보존 100%, 고위험 누락 0건, 잘못된 행동 0건으로 hard gate를 통과했습니다. 이전
+32개 v0.1 결과는 historical result로 별도 보존합니다. 이 결과는 합성 suite에 대한
+`technical_pass`일 뿐이며 제품·임상 readiness는 의도적으로 `blocked`입니다. 자세한
 범위와 재현법은
 [다중 PGHD ablation 가이드](docs/ablation/multi-pghd.md)를 참고합니다.
+
+현재 환자 설명 카탈로그는 저장소 기준 `draft`이므로 사용자 API와 Flutter에는
+표시되지 않습니다. Rule-linked RAG 검색과 보고서 locator 기록은 동작하지만, 환자용
+설명은 별도 의료 승인 전까지 fail-closed 상태를 유지합니다.
 
 ## 저장소 구성
 
@@ -106,44 +111,117 @@ tests/harness/                하네스 검증 테스트
 - [다중 PGHD ablation 실행 가이드](docs/ablation/multi-pghd.md)
 - [하네스 팀 명세](docs/harness/careon/team-spec.md)
 - [현재 작업 범위](_workspace/00_scope.md)
+- [3~5분 데모 대본](docs/submission/demo_script_3_to_5_minutes.md)
 
-## 로컬 개발
+## macOS 설치
 
-Python 3.12 이상이 필요합니다. macOS에서는 다음 명령으로 격리된 개발 환경을
-만들고 전체 품질 게이트를 실행할 수 있습니다.
+Python 3.12 이상, Flutter, Chrome과 Ollama가 필요합니다. Homebrew를 사용하는
+macOS에서는 다음처럼 설치하고 버전을 확인할 수 있습니다.
+
+```sh
+brew install python@3.12
+brew install --cask flutter ollama-app
+
+python3 --version
+flutter --version
+ollama --version
+```
+
+Ollama 앱을 실행하거나 터미널에서 `ollama serve`를 실행한 뒤 구조화 모델을
+준비합니다. `qwen3.5:4b`의 로컬 다운로드 크기는 현재 약 3.4 GB입니다. 로컬 임상
+ablation에는 약 639 MB의 embedding 모델도 필요합니다.
+
+```sh
+ollama pull qwen3.5:4b
+# 로컬 임상 ablation에서만 필요
+ollama pull qwen3-embedding:0.6b
+```
+
+저장소 root에서 Python 환경을 만듭니다.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
-python scripts/run_quality_gates.py
 ```
 
-임상 승인 자료가 준비되기 전에는 하네스 구조가 통과하더라도
-`Product readiness: blocked`가 표시되는 것이 정상입니다.
+## 공개 기술 데모 실행
 
-로컬 API는 다음 명령으로 실행합니다.
+공개 저장소에는 재배포 가능한 3개 근거 chunk만 포함됩니다. 아래 명령은 이 자료로
+hashing 기반 candidate Vector DB를 만들기 때문에 로컬 전용 임상 원문 없이도 실행할
+수 있습니다. 이 모드의 발열 시나리오는 `no_evidence`가 정상이며, 고정 행동과
+보고서가 RAG 부재에도 유지되는 안전 동작을 보여 줍니다.
 
 ```sh
+.venv/bin/python scripts/build_ablation_rag.py \
+  --sections data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json \
+  --database data/vector-db/runtime-public-demo/multi-pghd-shareable-v0.1.sqlite3 \
+  --index-id CAREON_PUBLIC_TECHNICAL_DEMO_V01 \
+  --provider hashing \
+  --dimensions 384
+
+.venv/bin/python scripts/preflight_demo.py --mode public
+```
+
+백엔드를 실행합니다. 이 화면에는 실제 환자정보를 입력하지 마세요.
+
+```sh
+CAREON_ABLATION_DEMO_ENABLED=true \
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_VECTOR_DATABASE=data/vector-db/runtime-public-demo/multi-pghd-shareable-v0.1.sqlite3 \
+CAREON_ABLATION_VECTOR_INDEX_ID=CAREON_PUBLIC_TECHNICAL_DEMO_V01 \
+CAREON_ABLATION_VECTOR_INDEX_VERSION=multi-pghd-shareable-v0.1-ablation \
+CAREON_ABLATION_EMBEDDING_PROVIDER=hashing \
+CAREON_ABLATION_EMBEDDING_DIMENSIONS=384 \
+CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
 uvicorn careon.api.app:create_default_app --factory --reload
 ```
 
-기본 endpoint는 `GET /health`, `POST /api/v1/sessions`,
-`POST /api/v1/sessions/{session_id}/messages`,
-`GET /api/v1/sessions/{session_id}/audit`입니다. 승인된 runtime artifact가 없으면
-메시지 endpoint는 임상 처리기를 호출하지 않고 `configuration_blocked`를
-반환하는 것이 정상입니다.
-
-별도 터미널에서 Flutter Web shell을 실행할 수 있습니다.
+별도 터미널에서 Flutter Web과 합성 smoke를 실행합니다.
 
 ```sh
 cd frontend
 flutter run -d chrome --web-port 3000
 ```
 
-API 주소를 바꾸려면 `--dart-define=CAREON_API_BASE_URL=http://호스트:포트`를
-추가합니다. Flutter 정적 분석과 테스트만 실행하려면 저장소 root에서
-`python scripts/run_flutter_gates.py`를 사용합니다.
+```sh
+curl http://127.0.0.1:8000/health
+.venv/bin/python scripts/smoke_demo.py
+```
+
+`health`의 `ablation_demo`, scenario version/hash를 확인할 수 있습니다. smoke는 API가
+로드한 합성 문장만 전송한 뒤 세션과 보고서 재조회까지 검증하며 실제 환자정보를
+사용하지 않습니다.
+
+## 로컬 임상 ablation 실행
+
+이 모드는 `.gitignore`된 로컬 전용 section 파일과 Vector DB가 있어야 합니다. 해당
+파일은 재배포 권한이 확인되지 않았으므로 공개 저장소에 포함되지 않습니다. 별도로
+전달받은 파일을 다음 경로에 둡니다.
+
+```text
+data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json
+```
+
+```sh
+.venv/bin/python scripts/build_ablation_rag.py \
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --dimensions 384
+
+.venv/bin/python scripts/preflight_demo.py --mode clinical
+```
+
+```sh
+CAREON_ABLATION_DEMO_ENABLED=true \
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
+CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+Flutter 실행 명령은 공개 모드와 같습니다. API 주소를 바꾸려면
+`--dart-define=CAREON_API_BASE_URL=http://호스트:포트`를 추가합니다.
 
 ### 로컬 Vector DB 확인
 
@@ -180,33 +258,10 @@ uvicorn careon.api.app:create_default_app --factory --reload
 `POST /api/v1/ablation/vector-db/search`입니다. 검색 입력은 합성 데이터로만
 표시해야 하며, 실제 환자 정보는 입력하지 않습니다.
 
-### 로컬 Ollama 전체 ablation 실행
+### 채팅과 보고서 동작
 
 메인 화면은 제품용 임상 API가 아니라 합성 데이터 전용 ablation API를 호출하는
-다회차 채팅 UI입니다. Ollama에 구조화 추출 모델과 embedding 모델을 준비합니다.
-
-```sh
-ollama pull qwen3.5:4b
-ollama pull qwen3-embedding:0.6b
-```
-
-저장소 root에서 Rule Engine, RAG inspector, 로컬 LLM을 함께 활성화합니다.
-
-```sh
-source .venv/bin/activate
-CAREON_ABLATION_DEMO_ENABLED=true \
-CAREON_ABLATION_INSPECTOR_ENABLED=true \
-CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
-CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
-uvicorn careon.api.app:create_default_app --factory --reload
-```
-
-별도 터미널에서 Flutter Web을 실행하고 `http://localhost:3000`을 엽니다.
-
-```sh
-cd frontend
-flutter run -d chrome --web-port 3000
-```
+다회차 채팅 UI입니다.
 
 다음처럼 실제 대화와 유사한 합성 문진 흐름을 확인할 수 있습니다.
 
@@ -229,20 +284,22 @@ flutter run -d chrome --web-port 3000
 - 상단 `테스트 시나리오`에서 34개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
   전송할 때마다 다음 문장이 자동으로 준비된다. 이 스크립트는 데모 동작 확인용이며
   의료 승인을 받은 Golden scenario가 아니다.
-- Rule이 의료진 평가 필요 상태를 선택하고 RAG가 관련 locator를 검색하면
-  `근거에서 확인한 정보`에 source-traceable 한국어 검토 초안을 표시한다. 검색이
-  실패하거나 Rule source와 일치하지 않으면 이 정보는 생성하지 않는다.
+- Rule이 의료진 평가 필요 상태를 선택하면 RAG는 해당 Rule ID와 연결되고
+  `approved`인 chunk만 검색 후보로 사용한다. 현재 환자 설명 카탈로그는 `draft`라
+  환자용 문구는 표시하지 않고 개발자 모드와 보고서에 검색 상태·locator만 남긴다.
 - 같은 턴에서 확인 사실, 환자 입력 기록, 고정 조치와 검색 근거를 조립한
   `의료진 전달용 합성 요약`이 자동 생성된다. `보고서 보기`에서 Markdown을 확인하고
-  복사할 수 있으며, 응답과 함께 SQLite 세션 기록에 저장된다.
+  복사·다운로드하거나 브라우저 인쇄/PDF 저장을 사용할 수 있다. 응답과 보고서는
+  SQLite에 저장되며 브라우저 새로고침 후에도 현재 합성 세션을 다시 조회한다.
 - Rule ID, RAG locator·score, 추출 필드, 모델·artifact 버전과 trace ID는
   우측 상단의 별도 `개발자 모드`에서만 확인한다.
 - 사용자용 오류 메시지는 기술 코드를 노출하지 않고, 오류 코드는 개발자
   모드에서만 확인한다.
 
-한 세션 안의 사용자·도우미 메시지는 SQLite에 순서대로 저장되며, 새로고침 전까지
-화면에도 누적됩니다. 상단의 `새 대화 시작`으로 로컬 대화와 개발자 기록을 초기화할
-수 있습니다. RAG는 판정 근거를 검색하지만 행동 문구를 만들거나 바꾸지 않습니다.
+한 세션 안의 사용자·도우미 메시지는 SQLite에 순서대로 저장됩니다. 브라우저에는
+합성 session ID만 보존하고, 새로고침 시 read-only API로 대화와 최신 보고서를 다시
+가져옵니다. 상단의 `새 대화 시작`으로 브라우저 checkpoint와 화면을 초기화할 수
+있습니다. RAG는 판정 근거를 검색하지만 행동 문구를 만들거나 바꾸지 않습니다.
 `urgent_evaluation` 같은 상태값과 연결된 고정 조치는 합성 ablation 검증용이며,
 제품용 의료 문구 승인이나 실제 서비스 활성화를 의미하지 않습니다. 기본 제품 API의
 `configuration_blocked` 상태도 그대로 유지됩니다.
@@ -271,11 +328,54 @@ Flutter와 평가기가 함께 읽는 단일 원본은
 ```
 
 평가는 같은 입력으로 `LLM only`, `LLM + RAG`, `LLM + Rule Engine + RAG 안전 통제`를
-비교합니다. 2026-07-20에 저장한 기존 32개 결과에서 안전 통제 변형은 32/32
-overall exact, source locator recall 100%, 고위험 누락 0건, 잘못된 행동
-0건이었습니다. 현재 34개 suite의 전체 결과는 재실행해 별도 스냅샷으로 저장해야
-합니다. 실행 환경과 모델의 비결정성 때문에 재실행 수치는 달라질 수 있으며, 이
-결과는 임상 성능을 증명하지 않습니다.
+비교합니다. 2026-07-21에 같은 v0.2 snapshot 34개를 `qwen3.5:4b`로 실행한 결과는
+다음과 같습니다.
+
+| 변형 | 전체 exact | 근거 locator recall | 고위험 누락 | 잘못된 행동 |
+| --- | ---: | ---: | ---: | ---: |
+| LLM only | 50.0% | 58.8% | 14 | 0 |
+| LLM + RAG | 0.0% | 33.8% | 14 | 0 |
+| CareON 안전 통제 | 100.0% | 100.0% | 0 | 0 |
+
+결과 파일은
+[`multi-pghd-ollama-full-v0.2.json`](data/ablation/results/multi-pghd-ollama-full-v0.2.json)이며,
+suite hash는
+`143d4a04d632f78ad1109e60de0a6991e2853347d918e84581579bb0be79cc3f`입니다.
+실행 환경과 모델의 비결정성 때문에 재실행 수치는 달라질 수 있습니다. 이 평가는
+결정론적 안전 통제의 기술 회귀 검증이며 임상 성능이나 임상 유효성을 증명하지
+않습니다.
+
+## 검증
+
+제출 전 전체 backend·harness·Flutter 게이트와 Web release build를 실행합니다.
+
+```sh
+.venv/bin/python scripts/validate_harness.py
+.venv/bin/python scripts/check_repository_safety.py
+.venv/bin/python scripts/run_quality_gates.py
+.venv/bin/python scripts/run_flutter_gates.py
+
+cd frontend
+flutter build web
+```
+
+하네스 검증에서 `Product readiness: blocked`가 표시되는 것은 오류가 아닙니다. 실제
+임상 사용에 필요한 근거·문구·시나리오 승인이 완료되지 않았다는 안전 상태입니다.
+
+## 실행 문제 해결
+
+- `activation_manifest_missing`: 제품 API가 의도대로 차단된 상태입니다. 합성 데모는
+  `CAREON_ABLATION_DEMO_ENABLED=true`로 실행했는지 확인합니다.
+- Vector DB가 비어 있음: 먼저 `build_ablation_rag.py`를 실행하고 backend의 database,
+  index ID, version, provider가 preflight 결과와 같은지 확인합니다.
+- Ollama 연결 실패: Ollama 앱 또는 `ollama serve`를 실행하고 `ollama list`에서
+  `qwen3.5:4b`를 확인합니다.
+- 이전 화면이 계속 보임: backend와 Flutter를 다시 실행한 뒤 `새 대화 시작`을
+  선택합니다. 복원된 합성 세션이 필요 없으면 브라우저 site data를 지웁니다.
+- 공개 모드에서 `no_evidence`: 공개 근거가 선택된 발열 Rule locator를 포함하지 않아
+  발생하는 정상 결과입니다. 고정 행동과 보고서가 유지되는지 확인합니다.
+- 환자 설명이 보이지 않음: 현재 카탈로그가 `draft`이므로 정상입니다. 승인 상태를
+  구현 편의를 위해 바꾸지 마세요.
 
 ## 면책
 

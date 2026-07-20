@@ -84,6 +84,30 @@ def run_smoke(
         response.get("action"), dict
     ):
         raise RuntimeError("clinician-contact scenario did not return a fixed action")
+
+    restored_session = _json(client.get(f"/api/v1/ablation/sessions/{session_id}"))
+    turns = restored_session.get("turns")
+    if (
+        restored_session.get("session_id") != session_id
+        or not isinstance(turns, list)
+        or not turns
+        or not isinstance(turns[-1], dict)
+        or not isinstance(turns[-1].get("response"), dict)
+        or turns[-1]["response"].get("status") != response.get("status")
+    ):
+        raise RuntimeError("session recovery API did not restore the final response")
+
+    report_recovery = "not_applicable"
+    if isinstance(report, dict):
+        restored_report = _json(client.get(f"/api/v1/ablation/sessions/{session_id}/report"))
+        if (
+            restored_report.get("report_id") != report.get("report_id")
+            or not isinstance(restored_report.get("markdown"), str)
+            or not restored_report["markdown"]
+        ):
+            raise RuntimeError("report recovery API did not restore the generated report")
+        report_recovery = "restored"
+
     return {
         "status": "technical_pass",
         "scenario_id": scenario_id,
@@ -92,6 +116,8 @@ def run_smoke(
         "final_status": str(response.get("status")),
         "retrieval_status": str(response.get("retrieval_status")),
         "report_id": str(report.get("report_id")) if isinstance(report, dict) else "none",
+        "session_recovery": "restored",
+        "report_recovery": report_recovery,
     }
 
 

@@ -93,6 +93,19 @@ class DemoOperationsTests(unittest.TestCase):
                         "handoff_report": {"report_id": "REPORT_FIXTURE"},
                     },
                 )
+            if request.url.path == "/api/v1/ablation/sessions/session-fixture":
+                return httpx.Response(
+                    200,
+                    json={
+                        "session_id": "session-fixture",
+                        "turns": [{"response": {"status": "urgent_evaluation"}}],
+                    },
+                )
+            if request.url.path == "/api/v1/ablation/sessions/session-fixture/report":
+                return httpx.Response(
+                    200,
+                    json={"report_id": "REPORT_FIXTURE", "markdown": "# 합성 보고서"},
+                )
             raise AssertionError(request.url.path)
 
         with httpx.Client(
@@ -104,6 +117,8 @@ class DemoOperationsTests(unittest.TestCase):
         self.assertEqual("technical_pass", result["status"])
         self.assertEqual("fixture-hash", result["snapshot_hash"])
         self.assertEqual("REPORT_FIXTURE", result["report_id"])
+        self.assertEqual("restored", result["session_recovery"])
+        self.assertEqual("restored", result["report_recovery"])
 
 
 if __name__ == "__main__":
