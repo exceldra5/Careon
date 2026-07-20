@@ -49,8 +49,9 @@ class _RecordingSearcher:
         *,
         top_k: int = 3,
         min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView:
-        del top_k, min_score
+        del top_k, min_score, applicable_rule_ids
         self.queries.append(query)
         return VectorSearchView(
             execution_mode="ablation",
@@ -81,8 +82,9 @@ class _UnavailableSearcher:
         *,
         top_k: int = 3,
         min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView:
-        del query, top_k, min_score
+        del query, top_k, min_score, applicable_rule_ids
         raise OSError("fixture retrieval unavailable")
 
 

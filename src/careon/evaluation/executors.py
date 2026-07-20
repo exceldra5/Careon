@@ -94,6 +94,7 @@ class _AblationSearcher:
         *,
         top_k: int = 3,
         min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView: ...
 
 
@@ -121,6 +122,7 @@ class LlmRagScenarioExecutor:
                 "\n".join(scenario.messages),
                 top_k=self._top_k,
                 min_score=self._min_score,
+                applicable_rule_ids=(),
             )
             status = retrieval.status
             source_refs = tuple(

@@ -91,6 +91,56 @@ _NON_FEVER_DOMAIN_FIELDS = {
     "이식 후 구강": ("oral_pain_present", "oral_ulcer_present", "dry_mouth_present"),
     "이식 후 피부": ("rash_present", "pruritus_present"),
 }
+_EXPLICIT_NON_FEVER_PATTERNS = {
+    "dyspnea_present": re.compile(
+        r"(?:숨이?\s*차|숨차|호흡곤란|shortness\s+of\s+breath|dyspnea)",
+        re.IGNORECASE,
+    ),
+    "cough_present": re.compile(r"(?:기침|cough)", re.IGNORECASE),
+    "epistaxis_present": re.compile(r"(?:코피|nosebleed|epistaxis)", re.IGNORECASE),
+    "gingival_bleeding_present": re.compile(
+        r"(?:잇몸.{0,8}(?:피|출혈)|gingival\s+bleeding)",
+        re.IGNORECASE,
+    ),
+    "increased_bruising_present": re.compile(r"(?:멍|bruis)", re.IGNORECASE),
+    "hematuria_present": re.compile(
+        r"(?:혈뇨|소변.{0,8}피|blood\s+in\s+(?:the\s+)?urine|hematuria)",
+        re.IGNORECASE,
+    ),
+    "hematochezia_present": re.compile(
+        r"(?:혈변|대변.{0,8}피|blood\s+in\s+(?:the\s+)?stool|hematochezia)",
+        re.IGNORECASE,
+    ),
+    "petechiae_present": re.compile(r"(?:점상출혈|petechi)", re.IGNORECASE),
+    "diarrhea_present": re.compile(r"(?:설사|diarrhea)", re.IGNORECASE),
+    "vomiting_present": re.compile(r"(?:구토|토했|토해|vomit)", re.IGNORECASE),
+    "nausea_present": re.compile(r"(?:구역|메스꺼|nausea)", re.IGNORECASE),
+    "palpitations_present": re.compile(
+        r"(?:두근거|심계항진|palpitation)", re.IGNORECASE
+    ),
+    "stem_cell_transplant_recipient": re.compile(
+        r"(?:조혈모세포이식|stem[ -]?cell\s+transplant|\bHSCT\b)",
+        re.IGNORECASE,
+    ),
+    "oral_pain_present": re.compile(
+        r"(?:(?:입안|구강).{0,8}(?:아프|통증)|oral\s+pain)",
+        re.IGNORECASE,
+    ),
+    "oral_ulcer_present": re.compile(
+        r"(?:(?:입안|구강).{0,8}궤양|구강궤양|oral\s+ulcer)",
+        re.IGNORECASE,
+    ),
+    "dry_mouth_present": re.compile(
+        r"(?:입마름|(?:입안|구강).{0,8}(?:마르|말라|건조)|dry\s+mouth)",
+        re.IGNORECASE,
+    ),
+    "rash_present": re.compile(r"(?:발진|rash)", re.IGNORECASE),
+    "pruritus_present": re.compile(r"(?:가려|pruritus|itch)", re.IGNORECASE),
+}
+_FATIGUE_SCORE_PATTERN = re.compile(
+    r"(?:피로도|fatigue).{0,30}(?:10|[0-9])\s*(?:점|/\s*10)",
+    re.IGNORECASE,
+)
 EXTRACTION_SYSTEM_PROMPT = """You copy explicit PGHD facts from synthetic Korean or English
 AML follow-up text. Return exactly one JSON object with exactly these keys and no aliases:
 {
@@ -207,6 +257,7 @@ class AblationSearcher(Protocol):
         *,
         top_k: int = 3,
         min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView: ...
 
 
@@ -343,6 +394,7 @@ class AblationDemoProcessor:
                     retrieval_query or message,
                     top_k=5,
                     min_score=0.1,
+                    applicable_rule_ids=tuple(hit.rule_id for hit in evaluation.hits),
                 )
                 retrieval_status = retrieval.status
                 matches = retrieval.matches
@@ -555,12 +607,23 @@ def _normalize_explicit_facts(
         if isinstance(value, bool) and not value:
             payload[field_name] = None
 
-    if payload["reported_temperature_celsius"] is None:
-        match = _REPORTED_CELSIUS_PATTERN.search(source_text)
-        if match is not None:
-            reported_temperature = float(match.group(1))
-            if -20 <= reported_temperature <= 60:
-                payload["reported_temperature_celsius"] = reported_temperature
+    for field_name, pattern in _EXPLICIT_NON_FEVER_PATTERNS.items():
+        if payload[field_name] is True and pattern.search(source_text) is None:
+            payload[field_name] = None
+
+    if (
+        payload["fatigue_score"] is not None
+        and _FATIGUE_SCORE_PATTERN.search(source_text) is None
+    ):
+        payload["fatigue_score"] = None
+
+    match = _REPORTED_CELSIUS_PATTERN.search(source_text)
+    if match is None:
+        payload["reported_temperature_celsius"] = None
+    else:
+        reported_temperature = float(match.group(1))
+        if -20 <= reported_temperature <= 60:
+            payload["reported_temperature_celsius"] = reported_temperature
 
     return FeverInfectionExtraction.model_validate(payload)
 

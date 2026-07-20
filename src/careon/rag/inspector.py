@@ -170,6 +170,7 @@ class AblationVectorInspector:
         *,
         top_k: int = 3,
         min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView:
         normalized_query = query.strip()
         if not normalized_query:
@@ -177,15 +178,27 @@ class AblationVectorInspector:
         store = self._open_store()
         try:
             self._validated_index(store)
+            candidate_top_k = (
+                max(top_k, len(store.chunks(self._index_id)))
+                if applicable_rule_ids
+                else top_k
+            )
             result = AblationRagPipeline(store, self._embedding).retrieve_candidate(
                 self._index_id,
                 normalized_query,
-                top_k=top_k,
+                top_k=candidate_top_k,
                 min_score=min_score,
             )
+            required_rules = set(applicable_rule_ids)
+            matches = tuple(
+                match
+                for match in result.matches
+                if not required_rules
+                or required_rules.intersection(match.chunk.applicable_rule_ids)
+            )[:top_k]
             return VectorSearchView(
                 execution_mode=result.execution_mode.value,
-                status=result.status.value,
+                status=("grounded" if matches else "no_evidence"),
                 query=normalized_query,
                 matches=tuple(
                     VectorSearchMatchView(
@@ -200,9 +213,13 @@ class AblationVectorInspector:
                         text_preview=self._preview(match.chunk.text),
                         score=match.score,
                     )
-                    for match in result.matches
+                    for match in matches
                 ),
-                blockers=result.blockers,
+                blockers=(
+                    result.blockers
+                    if matches or not required_rules
+                    else (*result.blockers, "no_rule_linked_evidence")
+                ),
             )
         except sqlite3.Error as error:
             raise VectorInspectorUnavailable("vector database could not be read") from error

@@ -29,8 +29,15 @@ class _RecordingSearcher:
     def __init__(self) -> None:
         self.queries: list[str] = []
 
-    def search(self, query: str, *, top_k: int, min_score: float) -> VectorSearchView:
-        del top_k, min_score
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int,
+        min_score: float,
+        applicable_rule_ids: tuple[str, ...] = (),
+    ) -> VectorSearchView:
+        del top_k, min_score, applicable_rule_ids
         self.queries.append(query)
         return VectorSearchView(
             execution_mode="ablation",

@@ -140,13 +140,13 @@ class VectorInspectorTests(unittest.TestCase):
         matching = self.inspector.search(
             "query alpha",
             top_k=1,
-            min_score=-1.0,
+            min_score=0.0,
             applicable_rule_ids=("FIXTURE_RULE_001",),
         )
         missing = self.inspector.search(
             "query alpha",
             top_k=1,
-            min_score=-1.0,
+            min_score=0.0,
             applicable_rule_ids=("FIXTURE_RULE_MISSING",),
         )
 
