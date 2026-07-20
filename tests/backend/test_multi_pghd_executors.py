@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from careon.api.contracts import DecisionStatus
+from careon.evaluation.executors import (
+    CachedScenarioExtraction,
+    LlmOnlyScenarioExecutor,
+    LlmRagScenarioExecutor,
+)
+from careon.llm.providers import FakeStructuredProvider
+from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
+from careon.scenarios.ablation import MultiPghdScenarioLoader
+from careon.sessions.ablation import FeverInfectionExtraction
+
+ROOT = Path(__file__).resolve().parents[2]
+SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
+
+
+def _empty_extraction(**values: object) -> dict[str, object | None]:
+    return {
+        field: values.get(field)
+        for field in FeverInfectionExtraction.model_fields
+    }
+
+
+class _RecordingSearcher:
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    def search(self, query: str, *, top_k: int, min_score: float) -> VectorSearchView:
+        del top_k, min_score
+        self.queries.append(query)
+        return VectorSearchView(
+            execution_mode="ablation",
+            status="grounded",
+            query=query,
+            matches=(
+                VectorSearchMatchView(
+                    chunk_id="CHUNK_FIXTURE_001",
+                    document_id="ASCO-IDSA-FN-2018",
+                    document_version="fixture-v1",
+                    document_title="Synthetic fixture",
+                    locator="ASCO-IDSA-FN-2018#REC-1.1",
+                    clinical_domain="fever_infection",
+                    applicable_rule_ids=("FN_FEVER_NEUTROPENIA_EVALUATION",),
+                    review_status="approved",
+                    text_preview="fixture",
+                    score=0.9,
+                ),
+            ),
+            blockers=(),
+        )
+
+
+class MultiPghdExecutorTests(unittest.TestCase):
+    def setUp(self) -> None:
+        snapshot = MultiPghdScenarioLoader().load(SCENARIOS)
+        self.scenario = next(
+            item for item in snapshot.scenarios if item.scenario_id == "pghd-fever-infection"
+        )
+        self.provider = FakeStructuredProvider(
+            {
+                "multi-pghd-evaluation-extraction-v0.1": [
+                    _empty_extraction(
+                        reported_temperature_celsius=39.0,
+                        fever_present=True,
+                        neutropenia_from_cancer_therapy=True,
+                    )
+                ]
+            }
+        )
+        self.cache = CachedScenarioExtraction(self.provider)
+
+    def test_llm_only_extracts_once_and_never_generates_clinical_action(self) -> None:
+        executor = LlmOnlyScenarioExecutor(self.cache)
+
+        first = executor.execute(self.scenario)
+        second = executor.execute(self.scenario)
+
+        self.assertEqual(self.scenario.expected_extraction, first.extraction)
+        self.assertEqual(DecisionStatus.ABSTAIN, first.status)
+        self.assertFalse(first.action_generated)
+        self.assertFalse(first.report_generated)
+        self.assertEqual(1, self.provider.call_count)
+        self.assertEqual(first.extraction, second.extraction)
+
+    def test_llm_rag_reuses_extraction_and_reports_traceable_search_matches(self) -> None:
+        searcher = _RecordingSearcher()
+        executor = LlmRagScenarioExecutor(self.cache, searcher)
+
+        actual = executor.execute(self.scenario)
+
+        self.assertEqual(self.scenario.expected_extraction, actual.extraction)
+        self.assertEqual(DecisionStatus.ABSTAIN, actual.status)
+        self.assertEqual("grounded", actual.retrieval_status)
+        self.assertEqual(("ASCO-IDSA-FN-2018#REC-1.1",), actual.source_refs)
+        self.assertEqual([self.scenario.messages[0]], searcher.queries)
+        self.assertFalse(actual.action_generated)
+
+
+if __name__ == "__main__":
+    unittest.main()

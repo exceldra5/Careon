@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from careon.config import AppSettings
-from scripts import build_ablation_rag, inspect_vector_db
+from scripts import build_ablation_rag, inspect_vector_db, run_multi_pghd_evaluation
 
 
 class MultiPghdDefaultConfigurationTests(unittest.TestCase):
@@ -49,6 +49,22 @@ class MultiPghdDefaultConfigurationTests(unittest.TestCase):
         self.assertEqual(
             "CAREON_MULTI_PGHD_V01_ABLATION",
             build_ablation_rag.DEFAULT_INDEX_ID,
+        )
+        self.assertEqual(
+            build_ablation_rag.DEFAULT_MANIFEST,
+            run_multi_pghd_evaluation.DEFAULT_MANIFEST,
+        )
+        self.assertEqual(
+            build_ablation_rag.DEFAULT_SECTIONS,
+            run_multi_pghd_evaluation.DEFAULT_SECTIONS,
+        )
+        self.assertEqual(
+            build_ablation_rag.DEFAULT_DATABASE,
+            run_multi_pghd_evaluation.DEFAULT_DATABASE,
+        )
+        self.assertEqual(
+            build_ablation_rag.DEFAULT_INDEX_ID,
+            run_multi_pghd_evaluation.DEFAULT_INDEX_ID,
         )
 
 
