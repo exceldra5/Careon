@@ -135,7 +135,26 @@ class _CareonHomePageState extends State<CareonHomePage> {
     });
   }
 
-  void _openScenarioPicker() {
+  Future<void> _openScenarioPicker() async {
+    late final DemoScenarioSuite suite;
+    try {
+      suite = await widget.demoApi.listSyntheticScenarios();
+    } on AblationDemoApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _developerEvents.add(error.code));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('테스트 시나리오를 불러오지 못했습니다.')));
+      return;
+    } on FormatException {
+      if (!mounted) return;
+      setState(() => _developerEvents.add('scenario_contract_error'));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('테스트 시나리오 형식을 확인하지 못했습니다.')));
+      return;
+    }
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -165,13 +184,13 @@ class _CareonHomePageState extends State<CareonHomePage> {
             Expanded(
               child: ListView.builder(
                 controller: controller,
-                itemCount: demoChatScenarios.length,
+                itemCount: suite.scenarios.length,
                 itemBuilder: (_, index) {
-                  final scenario = demoChatScenarios[index];
+                  final scenario = suite.scenarios[index];
                   return ListTile(
                     title: Text(scenario.title),
                     subtitle: Text(
-                      '${scenario.pghdDomain} · ${scenario.supportLevel}\n'
+                      '${scenario.pghdDomain} · ${scenario.supportLabel}\n'
                       '${scenario.description}\n기술 기대: ${scenario.expectedFlow}',
                     ),
                     isThreeLine: true,

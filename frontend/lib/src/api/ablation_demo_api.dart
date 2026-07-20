@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:http/http.dart' as http;
 
 abstract interface class AblationDemoApi {
+  Future<DemoScenarioSuite> listSyntheticScenarios();
+
   Future<String> createSyntheticSession();
 
   Future<AblationDemoResponse> sendSyntheticMessage({
@@ -27,6 +30,10 @@ class HttpAblationDemoApi implements AblationDemoApi {
 
   final Uri baseUri;
   final http.Client _client;
+
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async =>
+      DemoScenarioSuite.fromJson(await _get('/api/v1/ablation/scenarios'));
 
   @override
   Future<String> createSyntheticSession() async {
@@ -62,6 +69,22 @@ class HttpAblationDemoApi implements AblationDemoApi {
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw AblationDemoApiException('http_${response.statusCode}');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, Object?>) {
+        throw const AblationDemoApiException('invalid_json_response');
+      }
+      return decoded;
+    } on http.ClientException {
+      throw const AblationDemoApiException('network_unavailable');
+    }
+  }
+
+  Future<Map<String, Object?>> _get(String path) async {
+    try {
+      final response = await _client.get(baseUri.resolve(path));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AblationDemoApiException('http_${response.statusCode}');
       }

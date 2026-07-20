@@ -78,6 +78,14 @@ class MultiPghdScenarioSnapshot:
         }
 
 
+class MultiPghdScenarioSuiteResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    suite_version: str = Field(min_length=1)
+    snapshot_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scenarios: list[MultiPghdScenario] = Field(min_length=1)
+
+
 class MultiPghdScenarioLoader:
     def load(self, path: Path) -> MultiPghdScenarioSnapshot:
         try:
@@ -121,4 +129,5 @@ __all__ = [
     "MultiPghdScenarioError",
     "MultiPghdScenarioLoader",
     "MultiPghdScenarioSnapshot",
+    "MultiPghdScenarioSuiteResponse",
 ]

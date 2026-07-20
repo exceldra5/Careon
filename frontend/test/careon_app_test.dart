@@ -1,11 +1,16 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/app.dart';
+import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeCareonApi implements AblationDemoApi {
   int sendCount = 0;
+
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async =>
+      throw const AblationDemoApiException('not_used');
 
   @override
   Future<String> createSyntheticSession() async =>

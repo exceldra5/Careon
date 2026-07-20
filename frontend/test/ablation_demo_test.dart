@@ -2,6 +2,7 @@ import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/app.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
+import 'package:careon_web/src/models/message_response.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,9 +14,10 @@ class FakeConversationApi implements AblationDemoApi {
   final sessionIds = <String>[];
   var scenarioRequests = 0;
 
-  Future<List<DemoChatScenario>> listSyntheticScenarios() async {
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async {
     scenarioRequests += 1;
-    return demoChatScenarios;
+    return _scenarioSuite();
   }
 
   @override
@@ -37,6 +39,9 @@ class FakeConversationApi implements AblationDemoApi {
 }
 
 class CaptureOnlyConversationApi implements AblationDemoApi {
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
+
   @override
   Future<String> createSyntheticSession() async =>
       '00000000-0000-0000-0000-000000000011';
@@ -93,6 +98,34 @@ Map<String, Object?> _emptyExtractionJson() => <String, Object?>{
   'rash_present': null,
   'pruritus_present': null,
 };
+
+DemoScenarioSuite _scenarioSuite() =>
+    DemoScenarioSuite.fromJson(<String, Object?>{
+      'suite_version': 'multi-pghd-v0.1-ablation',
+      'snapshot_hash':
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'scenarios': <Object?>[
+        <String, Object?>{
+          'scenario_id': 'fever-neutropenia-two-turn',
+          'scenario_group': 'fever_infection_regression',
+          'title': '발열과 호중구 감소 · 2턴',
+          'category': '추가 문진',
+          'description': '발열 입력 뒤 호중구 감소 여부를 답하는 기본 대화입니다.',
+          'pghd_domains': <Object?>['fever_infection'],
+          'support_level': 'rule_rag',
+          'synthetic': true,
+          'messages': <Object?>['열이 39도예요', '네'],
+          'expected_status': 'urgent_evaluation',
+          'expected_rule_ids': <Object?>['FN_FEVER_NEUTROPENIA_EVALUATION'],
+          'expected_source_refs': <Object?>['ASCO-IDSA-FN-2018#REC-1.1'],
+          'expected_missing_fields': <Object?>[],
+          'expected_retrieval_status': 'grounded',
+          'expected_report': true,
+          'expected_flow': '추가 문진 → 즉시 평가 고정 안내',
+          'clinical_review_status': 'technical_only',
+        },
+      ],
+    });
 
 Map<String, Object?> _baseJson({
   required String traceId,
@@ -224,30 +257,17 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
-  test(
-    'provides distinct input-spec PGHD domains, not only fever paraphrases',
-    () {
-      expect(demoChatScenarios.length, greaterThanOrEqualTo(15));
-      expect(multiPghdChatScenarios.length, greaterThanOrEqualTo(10));
-      expect(
-        multiPghdChatScenarios.map((scenario) => scenario.pghdDomain).toSet(),
-        containsAll(<String>{
-          '발열·감염',
-          '호흡기',
-          '출혈',
-          '위장관',
-          '심계항진',
-          '피로도',
-          '이식 후 구강',
-          '이식 후 피부',
-        }),
-      );
-      expect(
-        demoChatScenarios.expand((scenario) => scenario.messages),
-        everyElement(isNotEmpty),
-      );
-    },
-  );
+  test('parses the versioned shared scenario API contract', () {
+    final suite = _scenarioSuite();
+
+    expect(suite.suiteVersion, 'multi-pghd-v0.1-ablation');
+    expect(suite.scenarios.single.pghdDomains, <String>['fever_infection']);
+    expect(
+      suite.scenarios.single.expectedStatus,
+      DecisionStatus.urgentEvaluation,
+    );
+    expect(suite.scenarios.single.expectedReport, isTrue);
+  });
 
   testWidgets(
     'shows captured non-fever PGHD as record-only without fever advice',

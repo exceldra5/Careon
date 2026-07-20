@@ -53,6 +53,11 @@ from careon.rag.inspector import (
 )
 from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
 from careon.rules.ablation import AblationRuleSetLoader
+from careon.scenarios.ablation import (
+    MultiPghdScenarioLoader,
+    MultiPghdScenarioSnapshot,
+    MultiPghdScenarioSuiteResponse,
+)
 from careon.sessions.ablation import AblationDemoProcessor, FeverInfectionExtraction
 from careon.sessions.storage import SessionStorage
 
@@ -79,6 +84,7 @@ class AppServices:
     processor: DecisionProcessor | None = None
     vector_inspector: AblationVectorInspector | None = None
     ablation_processor: AblationDemoProcessor | None = None
+    scenario_snapshot: MultiPghdScenarioSnapshot | None = None
 
 
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
@@ -112,6 +118,20 @@ def create_app(services: AppServices) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, str]:
         return asdict(build_health_status(__version__))
+
+    @app.get(
+        "/api/v1/ablation/scenarios",
+        response_model=MultiPghdScenarioSuiteResponse,
+        responses={503: {"model": ApiErrorContract}},
+    )
+    def list_ablation_scenarios() -> MultiPghdScenarioSuiteResponse | JSONResponse:
+        if services.scenario_snapshot is None:
+            return _error(
+                503,
+                "ablation_scenarios_unavailable",
+                "Synthetic ablation scenarios are unavailable",
+            )
+        return MultiPghdScenarioSuiteResponse(**services.scenario_snapshot.to_dict())
 
     @app.post(
         "/api/v1/ablation/sessions",
@@ -417,6 +437,9 @@ def create_default_app() -> FastAPI:
     artifact_root = Path("data/runtime")
     vector_inspector = None
     ablation_processor = None
+    scenario_snapshot = MultiPghdScenarioLoader().load(
+        Path("data/ablation/scenarios/multi-pghd-v0.1.json")
+    )
     if settings.ablation_inspector_enabled or settings.ablation_demo_enabled:
         embedding = create_embedding_provider(
             settings.ablation_embedding_provider,
@@ -472,5 +495,6 @@ def create_default_app() -> FastAPI:
         activation_manifest_path=artifact_root / "activation.json",
         vector_inspector=vector_inspector,
         ablation_processor=ablation_processor,
+        scenario_snapshot=scenario_snapshot,
     )
     return create_app(services)
