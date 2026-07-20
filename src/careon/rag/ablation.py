@@ -53,6 +53,19 @@ class AblationCorpusLoader:
             document_id = required_string(raw_section, "document_id")
             location_id = required_string(raw_section, "location_id")
             text = required_string(raw_section, "text")
+            clinical_domain = raw_section.get("clinical_domain", "unclassified")
+            review_status = raw_section.get("review_status", "approved")
+            raw_rule_ids = raw_section.get("applicable_rule_ids", [])
+            if not isinstance(clinical_domain, str) or not clinical_domain.strip():
+                raise AblationArtifactError("corpus clinical domain must be a string")
+            if review_status not in {"approved", "evidence_only"}:
+                raise AblationArtifactError("corpus review status is invalid")
+            if (
+                not isinstance(raw_rule_ids, list)
+                or not all(isinstance(item, str) and item.strip() for item in raw_rule_ids)
+                or len(set(raw_rule_ids)) != len(raw_rule_ids)
+            ):
+                raise AblationArtifactError("corpus applicable rule IDs are invalid")
             document = documents.get(document_id)
             if document is None:
                 raise AblationArtifactError(f"corpus document is not in manifest: {document_id}")
@@ -60,7 +73,13 @@ class AblationCorpusLoader:
             if location_id not in document.location_ids:
                 raise AblationArtifactError(f"unknown source location: {location_id}")
             sections_by_document.setdefault(document_id, []).append(
-                SourceSection(locator=location_id, text=text)
+                SourceSection(
+                    locator=location_id,
+                    text=text,
+                    clinical_domain=clinical_domain.strip(),
+                    applicable_rule_ids=tuple(raw_rule_ids),
+                    review_status=review_status,
+                )
             )
 
         chunks: list[EvidenceChunk] = []

@@ -28,6 +28,9 @@ class VectorChunkContract(StrictContract):
     document_title: str
     locator: str
     source_status: str
+    clinical_domain: str
+    applicable_rule_ids: list[str]
+    review_status: str
     text_preview: str
     character_count: int = Field(ge=0)
     dimensions: int = Field(gt=0)
@@ -58,6 +61,9 @@ class VectorSearchMatchContract(StrictContract):
     document_version: str
     document_title: str
     locator: str
+    clinical_domain: str
+    applicable_rule_ids: list[str]
+    review_status: str
     text_preview: str
     score: float = Field(ge=-1.0, le=1.0)
 

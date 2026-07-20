@@ -349,7 +349,7 @@ def create_app(services: AppServices) -> FastAPI:
                     else None
                 ),
                 "retrieval_status": result.retrieval_status,
-                "matches": [asdict(match) for match in result.matches],
+                "matches": [match.model_dump(mode="json") for match in response.matches],
                 "abstention_reason": result.abstention_reason,
                 "follow_up_field": (
                     result.follow_up_question.field
@@ -389,9 +389,19 @@ def create_app(services: AppServices) -> FastAPI:
         response_model=VectorChunkListContract,
         responses={503: {"model": ApiErrorContract}},
     )
-    def inspect_vector_chunks() -> VectorChunkListContract | JSONResponse:
+    def inspect_vector_chunks(
+        clinical_domain: str | None = None,
+        document_id: str | None = None,
+        locator: str | None = None,
+        rule_id: str | None = None,
+    ) -> VectorChunkListContract | JSONResponse:
         try:
-            chunks = inspector_or_error().list_chunks()
+            chunks = inspector_or_error().list_chunks(
+                clinical_domain=clinical_domain,
+                document_id=document_id,
+                locator=locator,
+                rule_id=rule_id,
+            )
         except VectorInspectorUnavailable:
             return _error(
                 503,

@@ -67,6 +67,9 @@ class AblationMatchContract(StrictContract):
     document_version: str
     document_title: str
     locator: str
+    clinical_domain: str
+    applicable_rule_ids: list[str]
+    review_status: str
     text_preview: str
     score: float = Field(ge=-1.0, le=1.0)
 

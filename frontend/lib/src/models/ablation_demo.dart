@@ -693,6 +693,9 @@ class AblationMatch {
     required this.documentVersion,
     required this.documentTitle,
     required this.locator,
+    required this.clinicalDomain,
+    required this.applicableRuleIds,
+    required this.reviewStatus,
     required this.textPreview,
     required this.score,
   });
@@ -704,6 +707,9 @@ class AblationMatch {
       'document_version',
       'document_title',
       'locator',
+      'clinical_domain',
+      'applicable_rule_ids',
+      'review_status',
       'text_preview',
       'score',
     });
@@ -713,6 +719,12 @@ class AblationMatch {
       documentVersion: _requiredString(json, 'document_version'),
       documentTitle: _requiredString(json, 'document_title'),
       locator: _requiredString(json, 'locator'),
+      clinicalDomain: _requiredString(json, 'clinical_domain'),
+      applicableRuleIds: _stringList(
+        json['applicable_rule_ids'],
+        'applicable_rule_ids',
+      ),
+      reviewStatus: _requiredString(json, 'review_status'),
       textPreview: _requiredString(json, 'text_preview'),
       score: _requiredDouble(json, 'score'),
     );
@@ -723,6 +735,9 @@ class AblationMatch {
   final String documentVersion;
   final String documentTitle;
   final String locator;
+  final String clinicalDomain;
+  final List<String> applicableRuleIds;
+  final String reviewStatus;
   final String textPreview;
   final double score;
 }

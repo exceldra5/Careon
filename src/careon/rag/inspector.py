@@ -40,6 +40,9 @@ class VectorChunkView:
     document_title: str
     locator: str
     source_status: str
+    clinical_domain: str
+    applicable_rule_ids: tuple[str, ...]
+    review_status: str
     text_preview: str
     character_count: int
     dimensions: int
@@ -52,6 +55,9 @@ class VectorSearchMatchView:
     document_version: str
     document_title: str
     locator: str
+    clinical_domain: str
+    applicable_rule_ids: tuple[str, ...]
+    review_status: str
     text_preview: str
     score: float
 
@@ -107,7 +113,14 @@ class AblationVectorInspector:
         finally:
             store.close()
 
-    def list_chunks(self) -> tuple[VectorChunkView, ...]:
+    def list_chunks(
+        self,
+        *,
+        clinical_domain: str | None = None,
+        document_id: str | None = None,
+        locator: str | None = None,
+        rule_id: str | None = None,
+    ) -> tuple[VectorChunkView, ...]:
         store = self._open_store()
         try:
             self._validated_index(store)
@@ -119,7 +132,7 @@ class AblationVectorInspector:
                     item.chunk.chunk_id,
                 ),
             )
-            return tuple(
+            views = tuple(
                 VectorChunkView(
                     chunk_id=item.chunk.chunk_id,
                     document_id=item.chunk.document_id,
@@ -127,11 +140,22 @@ class AblationVectorInspector:
                     document_title=item.chunk.document_title,
                     locator=item.chunk.locator,
                     source_status=item.chunk.source_status.value,
+                    clinical_domain=item.chunk.clinical_domain,
+                    applicable_rule_ids=item.chunk.applicable_rule_ids,
+                    review_status=item.chunk.review_status,
                     text_preview=self._preview(item.chunk.text),
                     character_count=len(item.chunk.text),
                     dimensions=len(item.vector),
                 )
                 for item in chunks
+            )
+            return tuple(
+                item
+                for item in views
+                if (clinical_domain is None or item.clinical_domain == clinical_domain)
+                and (document_id is None or item.document_id == document_id)
+                and (locator is None or item.locator == locator)
+                and (rule_id is None or rule_id in item.applicable_rule_ids)
             )
         except sqlite3.Error as error:
             raise VectorInspectorUnavailable("vector database could not be read") from error
@@ -168,6 +192,9 @@ class AblationVectorInspector:
                         document_version=match.chunk.document_version,
                         document_title=match.chunk.document_title,
                         locator=match.chunk.locator,
+                        clinical_domain=match.chunk.clinical_domain,
+                        applicable_rule_ids=match.chunk.applicable_rule_ids,
+                        review_status=match.chunk.review_status,
                         text_preview=self._preview(match.chunk.text),
                         score=match.score,
                     )

@@ -26,7 +26,9 @@ class VectorIndexSummary {
     final executionMode = _requiredString(json, 'execution_mode');
     final status = _requiredString(json, 'status');
     if (executionMode != 'ablation' || status != 'candidate') {
-      throw const FormatException('Only candidate ablation indexes are supported');
+      throw const FormatException(
+        'Only candidate ablation indexes are supported',
+      );
     }
     return VectorIndexSummary(
       executionMode: executionMode,
@@ -60,6 +62,9 @@ class VectorChunk {
     required this.documentTitle,
     required this.locator,
     required this.sourceStatus,
+    required this.clinicalDomain,
+    required this.applicableRuleIds,
+    required this.reviewStatus,
     required this.textPreview,
     required this.characterCount,
     required this.dimensions,
@@ -73,6 +78,9 @@ class VectorChunk {
       'document_title',
       'locator',
       'source_status',
+      'clinical_domain',
+      'applicable_rule_ids',
+      'review_status',
       'text_preview',
       'character_count',
       'dimensions',
@@ -84,6 +92,9 @@ class VectorChunk {
       documentTitle: _requiredString(json, 'document_title'),
       locator: _requiredString(json, 'locator'),
       sourceStatus: _requiredString(json, 'source_status'),
+      clinicalDomain: _requiredString(json, 'clinical_domain'),
+      applicableRuleIds: _stringList(json, 'applicable_rule_ids'),
+      reviewStatus: _requiredString(json, 'review_status'),
       textPreview: _requiredString(json, 'text_preview'),
       characterCount: _requiredInt(json, 'character_count', minimum: 0),
       dimensions: _requiredInt(json, 'dimensions', minimum: 1),
@@ -96,6 +107,9 @@ class VectorChunk {
   final String documentTitle;
   final String locator;
   final String sourceStatus;
+  final String clinicalDomain;
+  final List<String> applicableRuleIds;
+  final String reviewStatus;
   final String textPreview;
   final int characterCount;
   final int dimensions;
@@ -108,6 +122,9 @@ class VectorSearchMatch {
     required this.documentVersion,
     required this.documentTitle,
     required this.locator,
+    required this.clinicalDomain,
+    required this.applicableRuleIds,
+    required this.reviewStatus,
     required this.textPreview,
     required this.score,
   });
@@ -119,6 +136,9 @@ class VectorSearchMatch {
       'document_version',
       'document_title',
       'locator',
+      'clinical_domain',
+      'applicable_rule_ids',
+      'review_status',
       'text_preview',
       'score',
     });
@@ -128,6 +148,9 @@ class VectorSearchMatch {
       documentVersion: _requiredString(json, 'document_version'),
       documentTitle: _requiredString(json, 'document_title'),
       locator: _requiredString(json, 'locator'),
+      clinicalDomain: _requiredString(json, 'clinical_domain'),
+      applicableRuleIds: _stringList(json, 'applicable_rule_ids'),
+      reviewStatus: _requiredString(json, 'review_status'),
       textPreview: _requiredString(json, 'text_preview'),
       score: _requiredDouble(json, 'score'),
     );
@@ -138,6 +161,9 @@ class VectorSearchMatch {
   final String documentVersion;
   final String documentTitle;
   final String locator;
+  final String clinicalDomain;
+  final List<String> applicableRuleIds;
+  final String reviewStatus;
   final String textPreview;
   final double score;
 }
@@ -211,6 +237,14 @@ double _requiredDouble(Map<String, Object?> json, String key) {
     throw FormatException('$key must be a finite number');
   }
   return value.toDouble();
+}
+
+List<String> _stringList(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value is! List<Object?> || value.any((item) => item is! String)) {
+    throw FormatException('$key must be a string list');
+  }
+  return value.cast<String>().toList(growable: false);
 }
 
 Map<String, Object?> _objectMap(Object? value) {

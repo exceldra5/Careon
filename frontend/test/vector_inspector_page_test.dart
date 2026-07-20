@@ -27,6 +27,9 @@ class FakeVectorInspectorApi implements VectorInspectorApi {
       documentTitle: 'Fixture document',
       locator: 'section-1',
       sourceStatus: 'approved',
+      clinicalDomain: 'fever_infection',
+      applicableRuleIds: <String>['FIXTURE_RULE_001'],
+      reviewStatus: 'approved',
       textPreview: 'fixture evidence preview',
       characterCount: 24,
       dimensions: 384,
@@ -34,7 +37,10 @@ class FakeVectorInspectorApi implements VectorInspectorApi {
   ];
 
   @override
-  Future<VectorSearchResult> search(String query) async => VectorSearchResult(
+  Future<VectorSearchResult> search(
+    String query, {
+    double minScore = 0.1,
+  }) async => VectorSearchResult(
     executionMode: 'ablation',
     status: 'grounded',
     query: query,
@@ -46,6 +52,9 @@ class FakeVectorInspectorApi implements VectorInspectorApi {
         documentVersion: 'fixture-v1',
         documentTitle: 'Fixture document',
         locator: 'section-1',
+        clinicalDomain: 'fever_infection',
+        applicableRuleIds: <String>['FIXTURE_RULE_001'],
+        reviewStatus: 'approved',
         textPreview: 'fixture evidence preview',
         score: 0.932,
       ),
@@ -54,7 +63,9 @@ class FakeVectorInspectorApi implements VectorInspectorApi {
 }
 
 void main() {
-  testWidgets('renders index and chunk metadata without raw vectors', (tester) async {
+  testWidgets('renders index and chunk metadata without raw vectors', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(home: VectorInspectorPage(api: FakeVectorInspectorApi())),
     );
@@ -64,7 +75,7 @@ void main() {
     expect(find.textContaining('fixture-embedding-v1'), findsOneWidget);
     expect(find.textContaining('청크 1개'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('section-1').first,
+      find.text('section-1'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
@@ -73,7 +84,9 @@ void main() {
     expect(find.textContaining('[0.1'), findsNothing);
   });
 
-  testWidgets('searches synthetic query and renders score and source', (tester) async {
+  testWidgets('searches synthetic query and renders score and source', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(home: VectorInspectorPage(api: FakeVectorInspectorApi())),
     );
@@ -84,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.textContaining('0.932').first,
+      find.textContaining('0.932'),
       300,
       scrollable: find.byType(Scrollable).first,
     );

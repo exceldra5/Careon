@@ -50,6 +50,9 @@ class EvidenceDocument:
 class SourceSection:
     locator: str
     text: str
+    clinical_domain: str = "unclassified"
+    applicable_rule_ids: tuple[str, ...] = ()
+    review_status: str = "approved"
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,9 @@ class EvidenceChunk:
     locator: str
     text: str
     content_hash: str
+    clinical_domain: str = "unclassified"
+    applicable_rule_ids: tuple[str, ...] = ()
+    review_status: str = "approved"
 
 
 @dataclass(frozen=True)
@@ -133,6 +139,9 @@ class ChunkBuilder:
                     locator=locator,
                     text=content,
                     content_hash=content_hash,
+                    clinical_domain=section.clinical_domain,
+                    applicable_rule_ids=section.applicable_rule_ids,
+                    review_status=section.review_status,
                 )
             )
         return tuple(chunks)
@@ -233,6 +242,9 @@ class SqliteVectorStore:
                 locator TEXT NOT NULL,
                 text TEXT NOT NULL,
                 content_hash TEXT NOT NULL,
+                clinical_domain TEXT NOT NULL DEFAULT 'unclassified',
+                applicable_rule_ids_json TEXT NOT NULL DEFAULT '[]',
+                review_status TEXT NOT NULL DEFAULT 'approved',
                 vector_json TEXT NOT NULL,
                 PRIMARY KEY (index_id, chunk_id),
                 FOREIGN KEY (index_id) REFERENCES rag_indexes(index_id) ON DELETE CASCADE
@@ -275,7 +287,8 @@ class SqliteVectorStore:
                 INSERT INTO rag_chunks (
                     index_id, chunk_id, document_id, document_version, document_title,
                     document_hash, source_status, locator, text, content_hash, vector_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    , clinical_domain, applicable_rule_ids_json, review_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -290,6 +303,9 @@ class SqliteVectorStore:
                         embedded.chunk.text,
                         embedded.chunk.content_hash,
                         json.dumps(embedded.vector),
+                        embedded.chunk.clinical_domain,
+                        json.dumps(embedded.chunk.applicable_rule_ids),
+                        embedded.chunk.review_status,
                     )
                     for embedded in embedded_chunks
                 ],
@@ -337,23 +353,39 @@ class SqliteVectorStore:
             "SELECT * FROM rag_chunks WHERE index_id = ? ORDER BY chunk_id",
             (index_id,),
         ).fetchall()
-        return tuple(
-            EmbeddedChunk(
-                chunk=EvidenceChunk(
-                    chunk_id=row["chunk_id"],
-                    document_id=row["document_id"],
-                    document_version=row["document_version"],
-                    document_title=row["document_title"],
-                    document_hash=row["document_hash"],
-                    source_status=EvidenceStatus(row["source_status"]),
-                    locator=row["locator"],
-                    text=row["text"],
-                    content_hash=row["content_hash"],
-                ),
-                vector=tuple(json.loads(row["vector_json"])),
+        embedded_chunks: list[EmbeddedChunk] = []
+        for row in rows:
+            columns = frozenset(row.keys())
+            embedded_chunks.append(
+                EmbeddedChunk(
+                    chunk=EvidenceChunk(
+                        chunk_id=row["chunk_id"],
+                        document_id=row["document_id"],
+                        document_version=row["document_version"],
+                        document_title=row["document_title"],
+                        document_hash=row["document_hash"],
+                        source_status=EvidenceStatus(row["source_status"]),
+                        locator=row["locator"],
+                        text=row["text"],
+                        content_hash=row["content_hash"],
+                        clinical_domain=(
+                            row["clinical_domain"]
+                            if "clinical_domain" in columns
+                            else "unclassified"
+                        ),
+                        applicable_rule_ids=tuple(
+                            json.loads(row["applicable_rule_ids_json"])
+                            if "applicable_rule_ids_json" in columns
+                            else ()
+                        ),
+                        review_status=(
+                            row["review_status"] if "review_status" in columns else "approved"
+                        ),
+                    ),
+                    vector=tuple(json.loads(row["vector_json"])),
+                )
             )
-            for row in rows
-        )
+        return tuple(embedded_chunks)
 
     def close(self) -> None:
         self._connection.close()
