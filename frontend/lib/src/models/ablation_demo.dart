@@ -11,6 +11,25 @@ class AblationExtraction {
     required this.newInfectionSignsPresent,
     required this.inductionTherapyForAcuteLeukemia,
     required this.outpatientManagementPlanned,
+    required this.dyspneaPresent,
+    required this.coughPresent,
+    required this.epistaxisPresent,
+    required this.gingivalBleedingPresent,
+    required this.increasedBruisingPresent,
+    required this.hematuriaPresent,
+    required this.hematocheziaPresent,
+    required this.petechiaePresent,
+    required this.diarrheaPresent,
+    required this.vomitingPresent,
+    required this.nauseaPresent,
+    required this.palpitationsPresent,
+    required this.fatigueScore,
+    required this.stemCellTransplantRecipient,
+    required this.oralPainPresent,
+    required this.oralUlcerPresent,
+    required this.dryMouthPresent,
+    required this.rashPresent,
+    required this.pruritusPresent,
   });
 
   factory AblationExtraction.fromJson(Map<String, Object?> json) {
@@ -24,6 +43,25 @@ class AblationExtraction {
       'new_infection_signs_present',
       'induction_therapy_for_acute_leukemia',
       'outpatient_management_planned',
+      'dyspnea_present',
+      'cough_present',
+      'epistaxis_present',
+      'gingival_bleeding_present',
+      'increased_bruising_present',
+      'hematuria_present',
+      'hematochezia_present',
+      'petechiae_present',
+      'diarrhea_present',
+      'vomiting_present',
+      'nausea_present',
+      'palpitations_present',
+      'fatigue_score',
+      'stem_cell_transplant_recipient',
+      'oral_pain_present',
+      'oral_ulcer_present',
+      'dry_mouth_present',
+      'rash_present',
+      'pruritus_present',
     });
     return AblationExtraction(
       reportedTemperatureCelsius: _nullableDouble(
@@ -59,6 +97,67 @@ class AblationExtraction {
         json['outpatient_management_planned'],
         'outpatient_management_planned',
       ),
+      dyspneaPresent: _nullableBool(json['dyspnea_present'], 'dyspnea_present'),
+      coughPresent: _nullableBool(json['cough_present'], 'cough_present'),
+      epistaxisPresent: _nullableBool(
+        json['epistaxis_present'],
+        'epistaxis_present',
+      ),
+      gingivalBleedingPresent: _nullableBool(
+        json['gingival_bleeding_present'],
+        'gingival_bleeding_present',
+      ),
+      increasedBruisingPresent: _nullableBool(
+        json['increased_bruising_present'],
+        'increased_bruising_present',
+      ),
+      hematuriaPresent: _nullableBool(
+        json['hematuria_present'],
+        'hematuria_present',
+      ),
+      hematocheziaPresent: _nullableBool(
+        json['hematochezia_present'],
+        'hematochezia_present',
+      ),
+      petechiaePresent: _nullableBool(
+        json['petechiae_present'],
+        'petechiae_present',
+      ),
+      diarrheaPresent: _nullableBool(
+        json['diarrhea_present'],
+        'diarrhea_present',
+      ),
+      vomitingPresent: _nullableBool(
+        json['vomiting_present'],
+        'vomiting_present',
+      ),
+      nauseaPresent: _nullableBool(json['nausea_present'], 'nausea_present'),
+      palpitationsPresent: _nullableBool(
+        json['palpitations_present'],
+        'palpitations_present',
+      ),
+      fatigueScore: _nullableInt(json['fatigue_score'], 'fatigue_score'),
+      stemCellTransplantRecipient: _nullableBool(
+        json['stem_cell_transplant_recipient'],
+        'stem_cell_transplant_recipient',
+      ),
+      oralPainPresent: _nullableBool(
+        json['oral_pain_present'],
+        'oral_pain_present',
+      ),
+      oralUlcerPresent: _nullableBool(
+        json['oral_ulcer_present'],
+        'oral_ulcer_present',
+      ),
+      dryMouthPresent: _nullableBool(
+        json['dry_mouth_present'],
+        'dry_mouth_present',
+      ),
+      rashPresent: _nullableBool(json['rash_present'], 'rash_present'),
+      pruritusPresent: _nullableBool(
+        json['pruritus_present'],
+        'pruritus_present',
+      ),
     );
   }
 
@@ -71,6 +170,25 @@ class AblationExtraction {
   final bool? newInfectionSignsPresent;
   final bool? inductionTherapyForAcuteLeukemia;
   final bool? outpatientManagementPlanned;
+  final bool? dyspneaPresent;
+  final bool? coughPresent;
+  final bool? epistaxisPresent;
+  final bool? gingivalBleedingPresent;
+  final bool? increasedBruisingPresent;
+  final bool? hematuriaPresent;
+  final bool? hematocheziaPresent;
+  final bool? petechiaePresent;
+  final bool? diarrheaPresent;
+  final bool? vomitingPresent;
+  final bool? nauseaPresent;
+  final bool? palpitationsPresent;
+  final int? fatigueScore;
+  final bool? stemCellTransplantRecipient;
+  final bool? oralPainPresent;
+  final bool? oralUlcerPresent;
+  final bool? dryMouthPresent;
+  final bool? rashPresent;
+  final bool? pruritusPresent;
 
   Iterable<MapEntry<String, String>> readableFacts() sync* {
     if (reportedTemperatureCelsius case final value?) {
@@ -89,6 +207,35 @@ class AblationExtraction {
     for (final entry in facts.entries) {
       if (entry.value case final value?) {
         yield MapEntry(entry.key, value ? 'true' : 'false');
+      }
+    }
+    final pghdFacts = <String, Object?>{
+      '호흡곤란 명시': dyspneaPresent,
+      '기침 명시': coughPresent,
+      '코피 명시': epistaxisPresent,
+      '잇몸 출혈 명시': gingivalBleedingPresent,
+      '멍 증가 명시': increasedBruisingPresent,
+      '혈뇨 명시': hematuriaPresent,
+      '혈변 명시': hematocheziaPresent,
+      '점상출혈 명시': petechiaePresent,
+      '설사 명시': diarrheaPresent,
+      '구토 명시': vomitingPresent,
+      '구역감 명시': nauseaPresent,
+      '가슴 두근거림 명시': palpitationsPresent,
+      '피로도': fatigueScore,
+      '조혈모세포이식 이력 명시': stemCellTransplantRecipient,
+      '입안 통증 명시': oralPainPresent,
+      '구강궤양 명시': oralUlcerPresent,
+      '입마름 명시': dryMouthPresent,
+      '발진 명시': rashPresent,
+      '가려움 명시': pruritusPresent,
+    };
+    for (final entry in pghdFacts.entries) {
+      if (entry.value case final value?) {
+        yield MapEntry(
+          entry.key,
+          value is bool ? value.toString() : '$value/10',
+        );
       }
     }
   }
@@ -131,6 +278,32 @@ class AblationExtraction {
       if (value case final answer?) {
         yield answer ? positive : negative;
       }
+    }
+    final symptoms = <(bool?, String)>[
+      (dyspneaPresent, '호흡곤란이 있다고 입력함'),
+      (coughPresent, '기침이 있다고 입력함'),
+      (epistaxisPresent, '코피가 있다고 입력함'),
+      (gingivalBleedingPresent, '잇몸 출혈이 있다고 입력함'),
+      (increasedBruisingPresent, '멍이 증가했다고 입력함'),
+      (hematuriaPresent, '혈뇨가 있다고 입력함'),
+      (hematocheziaPresent, '혈변이 있다고 입력함'),
+      (petechiaePresent, '점상출혈이 있다고 입력함'),
+      (diarrheaPresent, '설사가 있다고 입력함'),
+      (vomitingPresent, '구토가 있다고 입력함'),
+      (nauseaPresent, '구역감이 있다고 입력함'),
+      (palpitationsPresent, '가슴 두근거림이 있다고 입력함'),
+      (stemCellTransplantRecipient, '조혈모세포이식 이력이 있다고 입력함'),
+      (oralPainPresent, '입안 통증이 있다고 입력함'),
+      (oralUlcerPresent, '구강궤양이 있다고 입력함'),
+      (dryMouthPresent, '입마름이 있다고 입력함'),
+      (rashPresent, '발진이 있다고 입력함'),
+      (pruritusPresent, '가려움이 있다고 입력함'),
+    ];
+    for (final (value, label) in symptoms) {
+      if (value == true) yield label;
+    }
+    if (fatigueScore case final score?) {
+      yield '피로도 $score/10으로 입력함';
     }
   }
 }
@@ -544,6 +717,12 @@ double? _nullableDouble(Object? value, String key) {
     throw FormatException('$key is invalid');
   }
   return value.toDouble();
+}
+
+int? _nullableInt(Object? value, String key) {
+  if (value == null) return null;
+  if (value is! int) throw FormatException('$key is invalid');
+  return value;
 }
 
 double _requiredDouble(Map<String, Object?> json, String key) {

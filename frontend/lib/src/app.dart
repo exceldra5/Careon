@@ -156,7 +156,9 @@ class _CareonHomePageState extends State<CareonHomePage> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 5),
-                  const Text('모두 비식별 합성 입력이며 임상 검증용 Golden scenario가 아닙니다.'),
+                  const Text(
+                    '입력 명세의 여러 PGHD를 다룹니다. 발열·감염만 규칙·RAG가 연결되고 나머지는 기록 전용입니다.',
+                  ),
                 ],
               ),
             ),
@@ -169,7 +171,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
                   return ListTile(
                     title: Text(scenario.title),
                     subtitle: Text(
-                      '${scenario.category} · ${scenario.description}\n기술 기대: ${scenario.expectedFlow}',
+                      '${scenario.pghdDomain} · ${scenario.supportLevel}\n'
+                      '${scenario.description}\n기술 기대: ${scenario.expectedFlow}',
                     ),
                     isThreeLine: true,
                     trailing: Text('${scenario.messages.length}턴'),
@@ -502,7 +505,16 @@ class _UserResult extends StatelessWidget {
           ],
         ] else ...[
           const SizedBox(height: 8),
-          Text(_resultMessage(response.status)),
+          if (response.abstentionReason ==
+              'clinical_domain_not_configured') ...[
+            const Text(
+              '기록 완료 · 안전 규칙 검토 대기',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(response.assistantMessage),
+          ] else
+            Text(_resultMessage(response.status)),
         ],
       ],
     );

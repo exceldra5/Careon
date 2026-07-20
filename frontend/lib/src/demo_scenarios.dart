@@ -7,6 +7,8 @@ class DemoChatScenario {
     required this.description,
     required this.messages,
     required this.expectedFlow,
+    this.pghdDomain = '발열·감염',
+    this.supportLevel = '규칙·RAG 연결',
   });
 
   final String id;
@@ -15,9 +17,118 @@ class DemoChatScenario {
   final String description;
   final List<String> messages;
   final String expectedFlow;
+  final String pghdDomain;
+  final String supportLevel;
 }
 
-const demoChatScenarios = <DemoChatScenario>[
+const multiPghdChatScenarios = <DemoChatScenario>[
+  DemoChatScenario(
+    id: 'pghd-fever-infection',
+    title: '발열·감염 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '발열·감염',
+    supportLevel: '규칙·RAG 연결',
+    description: '체온과 호중구 감소 정보를 함께 입력합니다.',
+    messages: <String>['열이 39도이고 항암치료 관련 호중구 감소가 있다고 들었어요'],
+    expectedFlow: '구조화 → 승인 규칙 → RAG 정보 → 의료진 요약',
+  ),
+  DemoChatScenario(
+    id: 'pghd-respiratory',
+    title: '호흡곤란·기침 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '호흡기',
+    supportLevel: '기록 전용',
+    description: '호흡기 증상을 기록하되 미승인 규칙은 실행하지 않습니다.',
+    messages: <String>['오늘 오후부터 숨이 차고 기침이 나요'],
+    expectedFlow: '구조화 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-bleeding-gum',
+    title: '잇몸 출혈·멍 증가 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '출혈',
+    supportLevel: '기록 전용',
+    description: '서로 다른 출혈 관찰 내용을 한 번에 입력합니다.',
+    messages: <String>['양치할 때 잇몸에서 피가 나고 어제부터 멍이 늘었어요'],
+    expectedFlow: '출혈 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-bleeding-other',
+    title: '코피·점상출혈 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '출혈',
+    supportLevel: '기록 전용',
+    description: '코피와 점상출혈 관찰 내용을 기록합니다.',
+    messages: <String>['아침에 코피가 났고 다리에 작은 붉은 점상출혈이 보여요'],
+    expectedFlow: '출혈 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-gastrointestinal',
+    title: '설사·구토·구역 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '위장관',
+    supportLevel: '기록 전용',
+    description: '위장관 증상과 발생 시점을 함께 입력합니다.',
+    messages: <String>['어젯밤부터 구역감이 있고 오늘 설사를 두 번 했어요'],
+    expectedFlow: '위장관 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-palpitations',
+    title: '가슴 두근거림 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '심계항진',
+    supportLevel: '기록 전용',
+    description: '선택 질문인 가슴 두근거림을 입력합니다.',
+    messages: <String>['가만히 있을 때 가슴이 두근거리는 느낌이 있었어요'],
+    expectedFlow: '심계항진 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-fatigue',
+    title: '피로도 점수 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '피로도',
+    supportLevel: '기록 전용',
+    description: '0~10 범위로 명시한 피로도 점수를 기록합니다.',
+    messages: <String>['오늘 피로도는 10점 만점에 8점이에요'],
+    expectedFlow: '피로도 8/10 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-transplant-oral',
+    title: '이식 후 구강 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '이식 후 구강',
+    supportLevel: '기록 전용',
+    description: '조혈모세포이식 이력과 구강 증상을 함께 입력합니다.',
+    messages: <String>['조혈모세포이식을 받았고 입안이 아프고 말라요'],
+    expectedFlow: '이식 맥락·구강 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-transplant-skin',
+    title: '이식 후 피부 PGHD',
+    category: '다중 PGHD',
+    pghdDomain: '이식 후 피부',
+    supportLevel: '기록 전용',
+    description: '조혈모세포이식 이력과 피부 증상을 함께 입력합니다.',
+    messages: <String>['조혈모세포이식 후 피부에 발진이 생기고 가려워요'],
+    expectedFlow: '이식 맥락·피부 PGHD 기록 → 임상 규칙 미구성으로 보류',
+  ),
+  DemoChatScenario(
+    id: 'pghd-longitudinal-mixed',
+    title: '시간축 복합 PGHD · 3턴',
+    category: '다중 PGHD',
+    pghdDomain: '복합 PGHD',
+    supportLevel: '혼합',
+    description: '서로 다른 날의 피로·위장관·발열 정보를 순서대로 누적합니다.',
+    messages: <String>[
+      '어제 피로도는 10점 만점에 7점이었어요',
+      '오늘 아침부터 구역감과 설사가 있어요',
+      '지금은 열이 39도이고 항암치료 관련 호중구 감소가 있다고 들었어요',
+    ],
+    expectedFlow: 'PGHD 누적 기록 → 발열 규칙·RAG → 전체 대화 의료진 요약',
+  ),
+];
+
+const feverInfectionRegressionScenarios = <DemoChatScenario>[
   DemoChatScenario(
     id: 'fever-neutropenia-two-turn',
     title: '발열과 호중구 감소 · 2턴',
@@ -160,4 +271,9 @@ const demoChatScenarios = <DemoChatScenario>[
     messages: <String>['오늘 저녁 메뉴를 추천해 줘'],
     expectedFlow: '추가 문진 또는 답변 보류',
   ),
+];
+
+const demoChatScenarios = <DemoChatScenario>[
+  ...multiPghdChatScenarios,
+  ...feverInfectionRegressionScenarios,
 ];

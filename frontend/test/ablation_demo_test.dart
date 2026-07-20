@@ -218,46 +218,50 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
-  test('provides distinct input-spec PGHD domains, not only fever paraphrases', () {
-    expect(demoChatScenarios.length, greaterThanOrEqualTo(15));
-    expect(multiPghdChatScenarios.length, greaterThanOrEqualTo(10));
-    expect(
-      multiPghdChatScenarios.map((scenario) => scenario.pghdDomain).toSet(),
-      containsAll(<String>{
-        '발열·감염',
-        '호흡기',
-        '출혈',
-        '위장관',
-        '심계항진',
-        '피로도',
-        '이식 후 구강',
-        '이식 후 피부',
-      }),
-    );
-    expect(
-      demoChatScenarios.expand((scenario) => scenario.messages),
-      everyElement(isNotEmpty),
-    );
-  });
+  test(
+    'provides distinct input-spec PGHD domains, not only fever paraphrases',
+    () {
+      expect(demoChatScenarios.length, greaterThanOrEqualTo(15));
+      expect(multiPghdChatScenarios.length, greaterThanOrEqualTo(10));
+      expect(
+        multiPghdChatScenarios.map((scenario) => scenario.pghdDomain).toSet(),
+        containsAll(<String>{
+          '발열·감염',
+          '호흡기',
+          '출혈',
+          '위장관',
+          '심계항진',
+          '피로도',
+          '이식 후 구강',
+          '이식 후 피부',
+        }),
+      );
+      expect(
+        demoChatScenarios.expand((scenario) => scenario.messages),
+        everyElement(isNotEmpty),
+      );
+    },
+  );
 
-  testWidgets('shows captured non-fever PGHD as record-only without fever advice', (
-    tester,
-  ) async {
-    await tester.pumpWidget(CareonApp(demoApi: CaptureOnlyConversationApi()));
+  testWidgets(
+    'shows captured non-fever PGHD as record-only without fever advice',
+    (tester) async {
+      await tester.pumpWidget(CareonApp(demoApi: CaptureOnlyConversationApi()));
 
-    await tester.enterText(
-      find.byKey(const ValueKey('message-input')),
-      '숨이 차고 기침이 나요',
-    );
-    await tester.tap(find.byTooltip('메시지 보내기'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '숨이 차고 기침이 나요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('호흡곤란이 있다고 입력함'), findsOneWidget);
-    expect(find.text('기침이 있다고 입력함'), findsOneWidget);
-    expect(find.text('기록 완료 · 안전 규칙 검토 대기'), findsOneWidget);
-    expect(find.textContaining('호중구 감소'), findsNothing);
-    expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
-  });
+      expect(find.text('호흡곤란이 있다고 입력함'), findsOneWidget);
+      expect(find.text('기침이 있다고 입력함'), findsOneWidget);
+      expect(find.text('기록 완료 · 안전 규칙 검토 대기'), findsOneWidget);
+      expect(find.textContaining('호중구 감소'), findsNothing);
+      expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
+    },
+  );
 
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
     final api = FakeConversationApi();
@@ -314,6 +318,11 @@ void main() {
       await tester.tap(find.byTooltip('테스트 시나리오'));
       await tester.pumpAndSettle();
       expect(find.text('채팅 테스트 시나리오'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('발열과 호중구 감소 · 2턴'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('발열과 호중구 감소 · 2턴'), findsOneWidget);
 
       await tester.tap(find.text('발열과 호중구 감소 · 2턴'));

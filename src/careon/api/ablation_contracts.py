@@ -32,6 +32,25 @@ class FeverInfectionExtractionContract(StrictContract):
     new_infection_signs_present: bool | None
     induction_therapy_for_acute_leukemia: bool | None
     outpatient_management_planned: bool | None
+    dyspnea_present: bool | None
+    cough_present: bool | None
+    epistaxis_present: bool | None
+    gingival_bleeding_present: bool | None
+    increased_bruising_present: bool | None
+    hematuria_present: bool | None
+    hematochezia_present: bool | None
+    petechiae_present: bool | None
+    diarrhea_present: bool | None
+    vomiting_present: bool | None
+    nausea_present: bool | None
+    palpitations_present: bool | None
+    fatigue_score: int | None = Field(default=None, ge=0, le=10)
+    stem_cell_transplant_recipient: bool | None
+    oral_pain_present: bool | None
+    oral_ulcer_present: bool | None
+    dry_mouth_present: bool | None
+    rash_present: bool | None
+    pruritus_present: bool | None
 
 
 class AblationMatchContract(StrictContract):
