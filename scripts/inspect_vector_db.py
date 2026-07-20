@@ -16,8 +16,8 @@ from careon.rag.inspector import AblationVectorInspector
 from careon.testing.ablation import create_embedding_provider
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/fever-infection-v0.1.sqlite3"
-DEFAULT_INDEX_ID = "CAREON_FEVER_INFECTION_V01_ABLATION"
+DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3"
+DEFAULT_INDEX_ID = "CAREON_MULTI_PGHD_V01_ABLATION"
 
 
 def build_parser() -> argparse.ArgumentParser:

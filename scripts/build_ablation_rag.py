@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and optionally query the local-only fever/infection ablation index."""
+"""Build and optionally query the local-only multi-PGHD ablation index."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ from pathlib import Path
 from careon.testing.ablation import build_ablation_index, create_embedding_provider
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "data/evidence/manifest/ablation/fever-infection-v0.1.json"
+DEFAULT_MANIFEST = ROOT / "data/evidence/manifest/ablation/multi-pghd-v0.1.json"
 DEFAULT_SECTIONS = (
-    ROOT / "data/evidence/pending-permission/2026-07-19/ablation/fever-infection-sections-v0.1.json"
+    ROOT / "data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json"
 )
-DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/fever-infection-v0.1.sqlite3"
-DEFAULT_INDEX_ID = "CAREON_FEVER_INFECTION_V01_ABLATION"
+DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3"
+DEFAULT_INDEX_ID = "CAREON_MULTI_PGHD_V01_ABLATION"
 
 
 def main() -> int:

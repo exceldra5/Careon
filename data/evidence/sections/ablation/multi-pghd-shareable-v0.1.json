@@ -1,0 +1,30 @@
+{
+  "corpus_version": "multi-pghd-shareable-v0.1-ablation",
+  "manifest_version": "multi-pghd-v0.1-ablation",
+  "sections": [
+    {
+      "document_id": "GRANROTH-AML-SURVIVORSHIP-2022",
+      "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+      "clinical_domain": "fatigue",
+      "applicable_rule_ids": [],
+      "review_status": "evidence_only",
+      "text": "Fatigue is a common symptom in AML survivors and is associated with worse physical and emotional functioning."
+    },
+    {
+      "document_id": "GRANROTH-AML-SURVIVORSHIP-2022",
+      "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+      "clinical_domain": "fatigue",
+      "applicable_rule_ids": [],
+      "review_status": "evidence_only",
+      "text": "Fatigue is among the common symptoms in AML survivors, while further evidence about assessment and interventions is needed."
+    },
+    {
+      "document_id": "GRANROTH-AML-SURVIVORSHIP-2022",
+      "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#SURVIVORSHIP-CARE-PLAN",
+      "clinical_domain": "fatigue",
+      "applicable_rule_ids": [],
+      "review_status": "evidence_only",
+      "text": "An individualized survivorship care plan should preserve treatment history, follow-up plans, surveillance goals, schedules, and health priorities for communication among clinicians."
+    }
+  ]
+}

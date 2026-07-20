@@ -1,0 +1,180 @@
+{
+  "manifest_version": "multi-pghd-v0.1-ablation",
+  "review": {
+    "status": "approved",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "documents": [
+    {
+      "document_id": "ASCO-IDSA-FN-2018",
+      "title": "Outpatient Management of Fever and Neutropenia in Adults Treated for Malignancy: American Society of Clinical Oncology and Infectious Diseases Society of America Clinical Practice Guideline Update Summary",
+      "publisher": "American Society of Clinical Oncology and Infectious Diseases Society of America",
+      "version": "JOP-14-4-2018",
+      "published_at": "2018-03-08",
+      "source_url": "https://ascopubs.org/doi/10.1200/JOP.18.00016",
+      "original_filename": "04_체온(발열_감염)_2018.pdf",
+      "sha256": "80fedc769d9d1658b3912b1f88590de767469ef10a1f5a5434ec6f9461957d57",
+      "status": "approved",
+      "storage_permission": "local_only",
+      "redistribution_permission": "not_confirmed",
+      "registered_by": "ablation-workflow",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-1.1",
+          "locator": "PDF page 2; printed page 251; Recommendation 1.1",
+          "clinical_scope": "암 치료 관련 호중구감소 환자의 발열을 감염으로 간주하고 진단 평가하는 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-2.1",
+          "locator": "PDF page 4; printed page 253; Recommendation 2.1 and qualifying statements",
+          "clinical_scope": "외래 관리 후보 선정과 급성백혈병 관해유도치료·조혈모세포이식 환자의 외래 치료 적합성 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-4.1",
+          "locator": "PDF page 5; printed page 254; Recommendation 4.1",
+          "clinical_scope": "외래 관리 후보인 발열성 호중구감소 환자의 초기 경험적 치료 장소 범위"
+        },
+        {
+          "location_id": "ASCO-IDSA-FN-2018#REC-6.1",
+          "locator": "PDF page 5; printed page 254; Recommendation 6.1",
+          "clinical_scope": "외래 치료 중 지속·재발 발열 또는 새로운 감염 징후가 있을 때 재평가와 입원 검토 범위"
+        }
+      ]
+    },
+    {
+      "document_id": "ELN-AML-2022",
+      "title": "Diagnosis and management of AML in adults: 2022 recommendations from an international expert panel on behalf of the ELN",
+      "publisher": "European LeukemiaNet",
+      "version": "Blood-140-12-2022",
+      "published_at": "2022-09-22",
+      "source_url": "https://ashpublications.org/blood/article/140/12/1345/485817/Diagnosis-and-management-of-AML-in-adults-2022",
+      "original_filename": "05_위험군분류_MRD_혈액수치_호흡_출혈_부정맥_ELN2022.pdf",
+      "sha256": "2e627889e0dd89b009ce0fb3b853b957cf24fe2a225abb0cf985a27fe2fb5f99",
+      "status": "approved",
+      "storage_permission": "local_only",
+      "redistribution_permission": "not_confirmed",
+      "registered_by": "ablation-workflow",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+          "locator": "PDF page 12; printed page 1356; Table 4, footnote c",
+          "clinical_scope": "AML 진단 시 신체검사에서 확인하는 감염 징후와 피부 출혈 관찰 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+          "locator": "PDF pages 12-13; printed pages 1356-1357; Table 4 and footnote h",
+          "clinical_scope": "폐 감염이 의심될 때 흉부 영상검사를 고려하는 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+          "locator": "PDF page 26; printed page 1370; Management of special situations and supportive care; differentiation syndrome paragraph",
+          "clinical_scope": "IDH 억제제 치료 중 분화증후군 징후로서 호흡곤란을 면밀히 관찰하는 제한된 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION",
+          "locator": "PDF page 26; printed page 1370; Supportive care; Anti-infectious prophylaxis",
+          "clinical_scope": "AML 감염 예방·치료에서 기관별 감염원과 약제내성 양상을 우선 고려하는 범위"
+        },
+        {
+          "location_id": "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+          "locator": "PDF page 26; printed page 1370; Supportive care; Transfusions paragraph",
+          "clinical_scope": "혈소판 수치와 함께 점막 출혈·감염·중증 점막염·발열을 출혈 위험 평가에서 고려하는 범위"
+        }
+      ]
+    },
+    {
+      "document_id": "GRANROTH-AML-SURVIVORSHIP-2022",
+      "title": "Progress and Challenges in Survivorship After Acute Myeloid Leukemia in Adults",
+      "publisher": "Springer Nature",
+      "version": "Curr-Hematol-Malig-Rep-17-2022",
+      "published_at": "2022-09-19",
+      "source_url": "https://doi.org/10.1007/s11899-022-00680-6",
+      "original_filename": "14_조혈모세포이식_피로도_2022.pdf",
+      "sha256": "9cf6cbb768ff0f5e2ad261070eb2052dbfb904e030b395cce037e2f25dc72e59",
+      "status": "approved",
+      "storage_permission": "repository_allowed",
+      "redistribution_permission": "CC-BY-4.0",
+      "registered_by": "ablation-workflow",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+          "locator": "PDF page 1; printed page 243; Late Effects; Fatigue paragraph",
+          "clinical_scope": "AML 생존자에서 피로가 흔한 증상이며 기능과 삶의 질에 관련되는 범위"
+        },
+        {
+          "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+          "locator": "PDF page 7; printed page 249; Challenges and Future Directions; first paragraph",
+          "clinical_scope": "AML 생존자 피로의 평가와 중재 근거가 추가로 필요한 범위"
+        },
+        {
+          "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#SURVIVORSHIP-CARE-PLAN",
+          "locator": "PDF pages 6-7; printed pages 248-249; Survivorship Care Delivery and Challenges and Future Directions",
+          "clinical_scope": "개별화 생존자 관리 계획과 의료진 간 추적관리 정보 공유 범위"
+        },
+        {
+          "location_id": "GRANROTH-AML-SURVIVORSHIP-2022#LICENSE-CC-BY-4.0",
+          "locator": "PDF page 8; printed page 250; Open Access license paragraph",
+          "clinical_scope": "Creative Commons Attribution 4.0 재사용 조건 확인"
+        }
+      ]
+    },
+    {
+      "document_id": "WALTER-AML-OUTPATIENT-2013",
+      "title": "Outpatient Management Following Intensive Induction or Salvage Chemotherapy for Acute Myeloid Leukemia",
+      "publisher": "Clinical Advances in Hematology & Oncology",
+      "version": "Clin-Adv-Hematol-Oncol-11-9-2013",
+      "published_at": "2013-09-01",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4212516/",
+      "original_filename": "08_CVC_출혈_위장관_2013.pdf",
+      "sha256": "68e1e83f94e2d12d1e44314320ccd3d74c06c2b74498a6ec45c03f9cdc1e8c1f",
+      "status": "approved",
+      "storage_permission": "metadata_only",
+      "redistribution_permission": "not_confirmed_author_manuscript",
+      "registered_by": "ablation-workflow",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "WALTER-AML-OUTPATIENT-2013#READMISSION-CAUSES",
+          "locator": "PDF page 7; author manuscript page 7; first paragraph",
+          "clinical_scope": "조기 퇴원 환자의 재입원 원인으로 발열·출혈·구역 및 구토를 관찰한 연구 범위"
+        },
+        {
+          "location_id": "WALTER-AML-OUTPATIENT-2013#NURSING-IMPLICATIONS",
+          "locator": "PDF page 7; author manuscript page 7; Nursing Implications of Outpatient Management Following Intensive AML Chemotherapy; first two paragraphs",
+          "clinical_scope": "감염·출혈·치료 부작용 모니터링과 응급 평가 교육 필요성에 관한 연구·간호 논의 범위"
+        }
+      ]
+    },
+    {
+      "document_id": "BRYANT-ACUTE-LEUKEMIA-ED-2015",
+      "title": "Use of ED and Hospital Services for Patients with Acute Leukemia after Induction Therapy: One year Follow-Up",
+      "publisher": "Leukemia Research",
+      "version": "Leuk-Res-39-4-2015",
+      "published_at": "2015-04-01",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4879586/",
+      "original_filename": "09_체온(발열_감염)_호흡_출혈_위장관_2015.pdf",
+      "sha256": "8a989873530a9053a452fbebbb598f4f6c6b8c7bc3db7cc3af7d681f0980f363",
+      "status": "approved",
+      "storage_permission": "metadata_only",
+      "redistribution_permission": "not_confirmed_author_manuscript",
+      "registered_by": "ablation-workflow",
+      "registered_at": "2026-07-20",
+      "source_locations": [
+        {
+          "location_id": "BRYANT-ACUTE-LEUKEMIA-ED-2015#ED-REASONS",
+          "locator": "PDF page 2; author manuscript page 2; Abstract results paragraph",
+          "clinical_scope": "급성백혈병 관해유도치료 후 ED·입원 이용 원인으로 감염·출혈·위장관 문제를 관찰한 연구 범위"
+        },
+        {
+          "location_id": "BRYANT-ACUTE-LEUKEMIA-ED-2015#ED-RESPIRATORY-DISTRESS",
+          "locator": "PDF page 2; author manuscript page 2; Introduction; first paragraph",
+          "clinical_scope": "암 환자의 급성 호흡곤란에서 ED 평가가 적절할 수 있음을 논의한 연구 배경 범위"
+        }
+      ]
+    }
+  ]
+}
