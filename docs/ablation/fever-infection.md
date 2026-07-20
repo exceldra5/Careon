@@ -97,6 +97,29 @@ uvicorn careon.api.app:create_default_app --factory --reload
 화면과 API는 `candidate` 및 `-ablation` 표시를 검사하며 제품 index activation과
 제품 message 경로의 clinical readiness에는 영향을 주지 않는다.
 
+## Ollama LLM -> Rule -> RAG 로컬 실행
+
+메인 Flutter 입력 화면에서 전체 ablation 파이프라인을 확인하려면 다음 모델을 먼저
+준비한다.
+
+```sh
+ollama pull qwen3.5:4b
+ollama pull qwen3-embedding:0.6b
+```
+
+```sh
+CAREON_ABLATION_DEMO_ENABLED=true \
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
+CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+ablation message API는 합성 입력만 허용한다. `qwen3.5:4b`는 명시된 사실을 strict
+JSON으로 추출하고, 명시되지 않은 불리언은 `null`로 보수적으로 유지한다. Rule
+Engine은 해당 구조화 값만 평가하며 RAG 검색 결과는 근거 locator 및 score와 함께
+반환한다. 이 경로는 제품 임상 처리기를 활성화하지 않는다.
+
 ## 다국어 Ollama embedding
 
 Ollama와 모델이 로컬에 준비된 경우 한국어 질문과 영문 근거를 같은 embedding

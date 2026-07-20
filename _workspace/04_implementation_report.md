@@ -37,6 +37,10 @@
 - remote endpoint 차단과 provider 장애 시 무자동 fallback 정책
 - 영문·한국어 synthetic suite를 동일 snapshot으로 실행하는 ablation evaluator
 - `Rule only`, `RAG only`, `Rule+RAG`별 pass rate와 case trace JSON report
+- 합성 입력 전용 `POST /api/v1/ablation/sessions/.../messages` 실행 경로
+- 로컬 `qwen3.5:4b` strict JSON 사실 추출과 `think: false` 실행 제한
+- LLM이 추측한 `false`를 unknown으로 되돌리는 보수적 정규화
+- Flutter 메인 화면의 Ollama 추출 → Rule hit → RAG locator 기술 trace
 
 ## Not Implemented or Activated
 
@@ -78,9 +82,8 @@ The expected harness result is structural `pass` plus product readiness `blocked
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `115 passed`
-- Backend branch coverage: `88.42%`
-- `unittest discover -s tests`: `115 passed`
+- Backend, harness, script, and E2E tests: `136 passed`
+- Backend branch coverage: `87.99%`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
@@ -92,4 +95,9 @@ Final local result:
 - Korean `qwen3-embedding:0.6b` ablation: Rule `3/3`, RAG `3/3`, combined `3/3`
   (`technical_pass`; synthetic 3-case suite only)
 - Product readiness: 위 ablation 결과와 무관하게 `blocked` 유지
-- Flutter gates: 현재 shell에서 `flutter` 실행 파일을 찾지 못해 `not run`
+- Flutter gates: static analysis `pass`, widget/model tests `11 passed`
+- Flutter Web release build: `pass`
+- Local `qwen3.5:4b` full-pipeline smoke test:
+  - `열이 39도예요` → `needs_info`, Rule hit 없음, RAG `grounded`
+  - `항암치료로 호중구가 감소했고 열이 39도예요` →
+    `FN_FEVER_NEUTROPENIA_EVALUATION`, RAG `grounded`

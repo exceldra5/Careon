@@ -165,6 +165,44 @@ uvicorn careon.api.app:create_default_app --factory --reload
 `POST /api/v1/ablation/vector-db/search`입니다. 검색 입력은 합성 데이터로만
 표시해야 하며, 실제 환자 정보는 입력하지 않습니다.
 
+### 로컬 Ollama 전체 ablation 실행
+
+메인 입력 화면은 제품용 임상 API가 아니라 합성 데이터 전용 ablation API를 호출합니다.
+Ollama에 구조화 추출 모델과 embedding 모델을 준비합니다.
+
+```sh
+ollama pull qwen3.5:4b
+ollama pull qwen3-embedding:0.6b
+```
+
+저장소 root에서 Rule Engine, RAG inspector, 로컬 LLM을 함께 활성화합니다.
+
+```sh
+source .venv/bin/activate
+CAREON_ABLATION_DEMO_ENABLED=true \
+CAREON_ABLATION_INSPECTOR_ENABLED=true \
+CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
+CAREON_ABLATION_LLM_MODEL=qwen3.5:4b \
+uvicorn careon.api.app:create_default_app --factory --reload
+```
+
+별도 터미널에서 Flutter Web을 실행하고 `http://localhost:3000`을 엽니다.
+
+```sh
+cd frontend
+flutter run -d chrome --web-port 3000
+```
+
+다음 합성 문장으로 실행 경로를 확인할 수 있습니다.
+
+- `열이 39도예요`: 명시 사실 추출 후 Rule의 추가 필드가 없어 `needs_info`
+- `항암치료로 호중구가 감소했고 열이 39도예요`: 현재 ablation Rule Set의
+  `FN_FEVER_NEUTROPENIA_EVALUATION` 적중
+
+결과 카드에는 Ollama 구조화 추출값, Rule ID, RAG 근거 locator와 실행 모델 버전만
+표시합니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제 환자 행동
+안내가 아닙니다. 기본 제품 API의 `configuration_blocked` 상태는 그대로 유지됩니다.
+
 ## 면책
 
 이 저장소의 결과물은 연구·교육·공모전용 프로토타입입니다. 실제 의료적 판단, 진단, 치료 또는 응급상황 대응을 대신하지 않습니다.

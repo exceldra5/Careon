@@ -17,6 +17,10 @@
 - audit rows reject update/delete and preserve a verifiable trace hash chain
 - Flutter parses backend status values one-to-one and suppresses blocked clinical output
 - an expected urgent scenario downgrade is a non-offsettable evaluation hard failure
+- ablation message routes require `synthetic=true` and remain separate from the product route
+- local qwen extraction accepts explicit positive facts or unknown values, not guessed negatives
+- local LLM failure or invalid structured output abstains before Rule or RAG execution
+- Flutter renders technical trace metadata without an action or fixed clinical message
 
 ## Remaining Blockers
 
@@ -30,7 +34,7 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 
 ## Local Test Snapshot
 
-- Test date: `2026-07-19`
-- Backend/E2E: `92 passed`, branch coverage `91.32%`
-- Flutter: `5 passed`, static analysis and release Web build `pass`
+- Test date: `2026-07-20`
+- Backend/E2E: `136 passed`, branch coverage `87.99%`
+- Flutter: `11 passed`, static analysis and release Web build `pass`
 - Harness: structure `pass`, product readiness `blocked`
