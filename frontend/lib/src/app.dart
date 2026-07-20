@@ -541,7 +541,11 @@ class _UserResult extends StatelessWidget {
           const Divider(height: 28),
         ],
         Text(
-          response.status == DecisionStatus.abstain ? '문진 종료' : '테스트 결과',
+          response.abstentionReason == 'out_of_scope'
+              ? '추가 증상 확인'
+              : response.status == DecisionStatus.abstain
+              ? '문진 종료'
+              : '테스트 결과',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         if (response.action case final action?) ...[
@@ -557,7 +561,9 @@ class _UserResult extends StatelessWidget {
           ],
         ] else ...[
           const SizedBox(height: 8),
-          if (response.abstentionReason ==
+          if (response.abstentionReason == 'out_of_scope') ...[
+            Text(response.assistantMessage),
+          ] else if (response.abstentionReason ==
               'clinical_domain_not_configured') ...[
             const Text(
               '기록 완료 · 안전 규칙 검토 대기',

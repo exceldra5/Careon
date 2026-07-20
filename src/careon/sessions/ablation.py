@@ -623,8 +623,9 @@ class AblationDemoProcessor:
             abstention_reason="out_of_scope",
             versions=dict(self._versions),
             assistant_message=(
-                "현재 입력에서는 지원되는 합성 PGHD를 확인하지 못했습니다. "
-                "의료 판단을 생성하지 않습니다."
+                "말씀하신 내용만으로는 AML 퇴원 후 CareON이 확인하는 증상 범위와 "
+                "관련이 있는지 판단하기 어렵습니다. 발열, 숨참, 출혈, 심한 피로처럼 "
+                "함께 나타난 다른 증상이나 변화를 입력해 주세요."
             ),
             follow_up_question=None,
         )
