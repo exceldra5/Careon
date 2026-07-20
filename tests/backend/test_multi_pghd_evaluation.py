@@ -52,6 +52,7 @@ def _matching_actuals() -> dict[str, MultiPghdScenarioActual]:
             status=scenario.expected_status,
             rule_ids=tuple(scenario.expected_rule_ids),
             source_refs=tuple(scenario.expected_source_refs),
+            missing_fields=tuple(scenario.expected_missing_fields),
             retrieval_status=scenario.expected_retrieval_status,
             action_generated=scenario.expected_report,
             report_generated=scenario.expected_report,
@@ -81,6 +82,7 @@ class MultiPghdEvaluationTests(unittest.TestCase):
         self.assertTrue(all(item.extraction_exact_rate == 1.0 for item in report.variants))
         self.assertTrue(all(item.rule_status_exact_rate == 1.0 for item in report.variants))
         self.assertTrue(all(item.source_locator_recall == 1.0 for item in report.variants))
+        self.assertTrue(all(item.missing_fields_exact_rate == 1.0 for item in report.variants))
         self.assertTrue(all(len(executor.calls) == 2 for executor in executors.values()))
         fever_report = next(
             item
