@@ -60,9 +60,15 @@ It is reproducibility evidence for the prototype only, not clinical validation.
 The 2026-07-21 finite-conversation check restarted the backend with reload enabled and
 verified `conversation_policy=finite-rule-pruning-v0.1` plus a new `process_started_at`
 value through `/health`. Live HTTP requests terminated unsupported headache, explicit fever
-negation, and negative neutropenia without RAG or a repeated follow-up. A focused six-case
+negation, and negative neutropenia without RAG or a repeated Rule follow-up. A focused six-case
 Ollama comparison produced `6/6 overall exact`, zero high-risk misses, and zero invalid
-actions for the CareON safety-control variant. Flutter browser verification showed the
-unsupported-headache result as `문진 종료` with a `새 증상 입력` action; technical Rule
-diagnostics remain available only in developer mode. This focused check does not replace a
-full 34-case evaluation snapshot.
+actions for the CareON safety-control variant. The later Flutter UX revision preserves the
+`out_of_scope` safety status but shows `추가 증상 확인`, asks for another observation, and
+keeps the same session instead of presenting `문진 종료`. Technical Rule diagnostics remain
+available only in developer mode. This focused check does not replace a full 34-case
+evaluation snapshot.
+
+The same Chrome session was verified with `두통이 있어` followed by `열이 39도예요`.
+The first turn displayed the scoped redirection without Rule or RAG output, and the second
+turn retained the conversation then requested the reviewed neutropenia field. No console
+errors were observed.
