@@ -44,12 +44,15 @@ class StructuredRequest:
     synthetic: bool
     input_text: str = field(repr=False)
     fixture_key: str | None = None
+    system_prompt: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not self.synthetic:
             raise ValueError("LLM scaffold accepts synthetic input only")
         if not self.input_text.strip():
             raise ValueError("input_text must not be blank")
+        if self.system_prompt is not None and not self.system_prompt.strip():
+            raise ValueError("system_prompt must not be blank")
 
 
 @dataclass(frozen=True)
@@ -154,12 +157,16 @@ class OllamaStructuredProvider(StructuredProvider):
         request: StructuredRequest,
         output_model: type[BaseModel],
     ) -> Any:
+        messages = []
+        if request.system_prompt is not None:
+            messages.append({"role": "system", "content": request.system_prompt})
+        messages.append({"role": "user", "content": request.input_text})
         response = self._transport.post_json(
             f"{self._settings.base_url.rstrip('/')}/api/chat",
             headers={"Content-Type": "application/json"},
             payload={
                 "model": self._settings.model,
-                "messages": [{"role": "user", "content": request.input_text}],
+                "messages": messages,
                 "format": output_model.model_json_schema(),
                 "stream": False,
                 "options": {"temperature": 0},
@@ -183,6 +190,10 @@ class OpenAICompatibleStructuredProvider(StructuredProvider):
         request: StructuredRequest,
         output_model: type[BaseModel],
     ) -> Any:
+        messages = []
+        if request.system_prompt is not None:
+            messages.append({"role": "system", "content": request.system_prompt})
+        messages.append({"role": "user", "content": request.input_text})
         response = self._transport.post_json(
             f"{self._settings.base_url.rstrip('/')}/chat/completions",
             headers={
@@ -191,7 +202,7 @@ class OpenAICompatibleStructuredProvider(StructuredProvider):
             },
             payload={
                 "model": self._settings.model,
-                "messages": [{"role": "user", "content": request.input_text}],
+                "messages": messages,
                 "temperature": 0,
                 "response_format": {
                     "type": "json_schema",

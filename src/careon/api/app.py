@@ -14,6 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from careon import __version__
+from careon.api.ablation_contracts import (
+    AblationMatchContract,
+    AblationMessageRequest,
+    AblationMessageResponse,
+    FeverInfectionExtractionContract,
+)
 from careon.api.contracts import (
     ApiErrorContract,
     AuditEventContract,
@@ -40,6 +46,7 @@ from careon.rag.inspector import (
     VectorInspectorUnavailable,
 )
 from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
+from careon.sessions.ablation import AblationDemoProcessor
 from careon.sessions.storage import SessionStorage
 
 
@@ -64,6 +71,7 @@ class AppServices:
     activation_manifest_path: Path
     processor: DecisionProcessor | None = None
     vector_inspector: AblationVectorInspector | None = None
+    ablation_processor: AblationDemoProcessor | None = None
 
 
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
@@ -97,6 +105,80 @@ def create_app(services: AppServices) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, str]:
         return asdict(build_health_status(__version__))
+
+    @app.post(
+        "/api/v1/ablation/sessions",
+        response_model=SessionCreatedResponse,
+        status_code=201,
+    )
+    def create_ablation_session(request: SessionCreateRequest) -> SessionCreatedResponse:
+        return services.session_storage.create_session(request)
+
+    @app.post(
+        "/api/v1/ablation/sessions/{session_id}/messages",
+        response_model=AblationMessageResponse,
+        responses={
+            404: {"model": ApiErrorContract},
+            503: {"model": ApiErrorContract},
+        },
+    )
+    def create_ablation_message(
+        session_id: UUID,
+        request: AblationMessageRequest,
+    ) -> AblationMessageResponse | JSONResponse:
+        if not services.session_storage.session_exists(session_id):
+            return _error(404, "session_not_found", "Session was not found")
+        if services.ablation_processor is None:
+            return _error(
+                503,
+                "ablation_processor_unavailable",
+                "Local ablation demo processor is unavailable",
+            )
+
+        trace_id = uuid4()
+        result = services.ablation_processor.process(request.message, trace_id=trace_id)
+        response = AblationMessageResponse(
+            execution_mode="ablation",
+            synthetic=True,
+            trace_id=result.trace_id,
+            status=result.status,
+            extraction=(
+                FeverInfectionExtractionContract(**result.extraction.model_dump())
+                if result.extraction is not None
+                else None
+            ),
+            missing_fields=list(result.missing_fields),
+            rule_hits=list(result.rule_hits),
+            retrieval_status=result.retrieval_status,
+            matches=[AblationMatchContract(**asdict(match)) for match in result.matches],
+            abstention_reason=result.abstention_reason,
+            versions=result.versions,
+            notice=result.notice,
+        )
+        audit_event = AuditEventContract(
+            event_id=uuid4(),
+            trace_id=trace_id,
+            event_type=f"ablation.message.{result.status.value}",
+            occurred_at=datetime.now(UTC),
+            payload={
+                "execution_mode": "ablation",
+                "synthetic": True,
+                "status": result.status.value,
+                "extraction": (
+                    result.extraction.model_dump(mode="json")
+                    if result.extraction is not None
+                    else None
+                ),
+                "missing_fields": list(result.missing_fields),
+                "rule_hits": [hit.model_dump(mode="json") for hit in result.rule_hits],
+                "retrieval_status": result.retrieval_status,
+                "matches": [asdict(match) for match in result.matches],
+                "abstention_reason": result.abstention_reason,
+            },
+            versions=result.versions,
+        )
+        services.audit_storage.append(session_id, audit_event)
+        return response
 
     def inspector_or_error() -> AblationVectorInspector:
         if services.vector_inspector is None:

@@ -84,9 +84,7 @@ def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _Recor
                     "fever_recurrence_after_defervescence": fields.pop(
                         "fever_recurrence_after_defervescence", None
                     ),
-                    "new_infection_signs_present": fields.pop(
-                        "new_infection_signs_present", None
-                    ),
+                    "new_infection_signs_present": fields.pop("new_infection_signs_present", None),
                     "induction_therapy_for_acute_leukemia": fields.pop(
                         "induction_therapy_for_acute_leukemia", None
                     ),
