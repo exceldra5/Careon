@@ -29,6 +29,8 @@ class FakeCareonApi implements AblationDemoApi {
       'matches': <Object?>[],
       'abstention_reason': 'model_unavailable',
       'versions': <String, Object?>{'llm': 'qwen3.5:4b'},
+      'assistant_message': '현재 입력을 안전하게 처리하지 못했습니다.',
+      'follow_up_question': null,
       'notice': 'Synthetic ablation result only',
     });
   }
@@ -44,12 +46,15 @@ void main() {
     expect(find.text('CareON'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'fixture-only input');
-    await tester.tap(find.text('보내기'));
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      'fixture-only input',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
     expect(api.sendCount, 1);
-    expect(find.textContaining('Ablation 기술 판정 · abstain'), findsOneWidget);
+    expect(find.textContaining('현재 입력을 안전하게 처리하지 못했습니다'), findsOneWidget);
     expect(find.textContaining('model_unavailable'), findsOneWidget);
     expect(find.textContaining('자가관리'), findsNothing);
     expect(find.textContaining('행동 지침'), findsNothing);

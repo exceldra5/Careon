@@ -4,10 +4,12 @@ import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeAblationDemoApi implements AblationDemoApi {
-  FakeAblationDemoApi({this.fail = false});
+class FakeConversationApi implements AblationDemoApi {
+  FakeConversationApi({this.fail = false});
 
   final bool fail;
+  final sentMessages = <String>[];
+  final sessionIds = <String>[];
 
   @override
   Future<String> createSyntheticSession() async =>
@@ -19,95 +21,171 @@ class FakeAblationDemoApi implements AblationDemoApi {
     required String message,
   }) async {
     if (fail) throw const AblationDemoApiException('network_unavailable');
-    return AblationDemoResponse.fromJson(<String, Object?>{
-      'execution_mode': 'ablation',
-      'synthetic': true,
-      'trace_id': '00000000-0000-0000-0000-000000000002',
-      'status': 'urgent_evaluation',
-      'extraction': <String, Object?>{
-        'reported_temperature_celsius': 39.0,
-        'fever_present': true,
-        'neutropenia_from_cancer_therapy': true,
-        'outpatient_febrile_neutropenia_treatment': null,
-        'no_defervescence_after_2_to_3_days': null,
-        'fever_recurrence_after_defervescence': null,
-        'new_infection_signs_present': null,
-        'induction_therapy_for_acute_leukemia': null,
-        'outpatient_management_planned': null,
-      },
-      'missing_fields': <Object?>[],
-      'rule_hits': <Object?>[
-        <String, Object?>{
-          'rule_id': 'FN_FEVER_NEUTROPENIA_EVALUATION',
-          'rule_version': '0.1-ablation',
-        },
-      ],
-      'retrieval_status': 'grounded',
-      'matches': <Object?>[
-        <String, Object?>{
-          'chunk_id': 'CHUNK_FIXTURE_001',
-          'document_id': 'ASCO-IDSA-FN-2018',
-          'document_version': 'JOP-14-4-2018',
-          'document_title': 'Fixture evidence',
-          'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
-          'text_preview': 'fixture evidence preview',
-          'score': 0.91,
-        },
-      ],
-      'abstention_reason': null,
-      'versions': <String, Object?>{
-        'extraction': 'fever-infection-extraction-v0.1-ablation',
-        'rules': 'fever-infection-v0.1-ablation',
-        'llm': 'qwen3.5:4b',
-        'embedding': 'ollama/qwen3-embedding:0.6b:384',
-      },
-      'notice': 'Synthetic ablation result only',
-    });
+    sentMessages.add(message);
+    sessionIds.add(sessionId);
+    return AblationDemoResponse.fromJson(
+      sentMessages.length == 1 ? _needsInfoJson() : _ruleHitJson(),
+    );
   }
 }
 
+Map<String, Object?> _baseJson({
+  required String traceId,
+  required String status,
+  required String assistantMessage,
+  required Object? followUpQuestion,
+  required List<Object?> ruleHits,
+}) => <String, Object?>{
+  'execution_mode': 'ablation',
+  'synthetic': true,
+  'trace_id': traceId,
+  'status': status,
+  'extraction': <String, Object?>{
+    'reported_temperature_celsius': 39.0,
+    'fever_present': true,
+    'neutropenia_from_cancer_therapy': status == 'urgent_evaluation'
+        ? true
+        : null,
+    'outpatient_febrile_neutropenia_treatment': null,
+    'no_defervescence_after_2_to_3_days': null,
+    'fever_recurrence_after_defervescence': null,
+    'new_infection_signs_present': null,
+    'induction_therapy_for_acute_leukemia': null,
+    'outpatient_management_planned': null,
+  },
+  'missing_fields': status == 'needs_info'
+      ? <Object?>['neutropenia_from_cancer_therapy']
+      : <Object?>[],
+  'rule_hits': ruleHits,
+  'retrieval_status': 'grounded',
+  'matches': <Object?>[
+    <String, Object?>{
+      'chunk_id': 'CHUNK_FIXTURE_001',
+      'document_id': 'ASCO-IDSA-FN-2018',
+      'document_version': 'JOP-14-4-2018',
+      'document_title': 'Fixture evidence',
+      'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
+      'text_preview': 'fixture evidence preview',
+      'score': 0.91,
+    },
+  ],
+  'abstention_reason': null,
+  'versions': <String, Object?>{
+    'extraction': 'fever-infection-extraction-v0.1-ablation',
+    'rules': 'fever-infection-v0.1-ablation',
+    'llm': 'qwen3.5:4b',
+    'embedding': 'ollama/qwen3-embedding:0.6b:384',
+  },
+  'assistant_message': assistantMessage,
+  'follow_up_question': followUpQuestion,
+  'notice': 'Synthetic ablation result only',
+};
+
+Map<String, Object?> _needsInfoJson() => _baseJson(
+  traceId: '00000000-0000-0000-0000-000000000002',
+  status: 'needs_info',
+  assistantMessage: '입력 내용을 확인했습니다. 아래 질문에 답해 주세요.',
+  followUpQuestion: <String, Object?>{
+    'field': 'neutropenia_from_cancer_therapy',
+    'text': '항암치료와 관련된 호중구 감소가 있다고 들으셨나요?',
+    'answer_type': 'yes_no',
+  },
+  ruleHits: <Object?>[],
+);
+
+Map<String, Object?> _ruleHitJson() => _baseJson(
+  traceId: '00000000-0000-0000-0000-000000000003',
+  status: 'urgent_evaluation',
+  assistantMessage: '입력된 합성 정보가 사전에 정의된 안전 규칙과 일치했습니다.',
+  followUpQuestion: null,
+  ruleHits: <Object?>[
+    <String, Object?>{
+      'rule_id': 'FN_FEVER_NEUTROPENIA_EVALUATION',
+      'rule_version': '0.1-ablation',
+    },
+  ],
+);
+
 void main() {
-  testWidgets('renders structured Ollama, rule, and RAG ablation trace', (
-    tester,
-  ) async {
-    await tester.pumpWidget(CareonApp(demoApi: FakeAblationDemoApi()));
+  testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
+    final api = FakeConversationApi();
+    await tester.pumpWidget(CareonApp(demoApi: api));
 
-    await tester.enterText(find.byType(TextField), '항암치료 중이고 열이 39도예요');
-    await tester.tap(find.text('보내기'));
+    expect(find.textContaining('어떤 증상이나 변화가 있었는지'), findsOneWidget);
+    expect(find.text('합성 테스트 모드'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '열이 39도예요',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Ablation 기술 판정'), findsOneWidget);
-    expect(find.textContaining('urgent_evaluation'), findsOneWidget);
-    expect(find.textContaining('39.0°C'), findsOneWidget);
-
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pumpAndSettle();
+    expect(find.text('열이 39도예요'), findsOneWidget);
+    expect(find.text('입력 내용을 확인했습니다. 아래 질문에 답해 주세요.'), findsOneWidget);
+    expect(find.text('항암치료와 관련된 호중구 감소가 있다고 들으셨나요?'), findsOneWidget);
+    expect(find.text('neutropenia_from_cancer_therapy'), findsNothing);
+    expect(find.textContaining('qwen3.5:4b'), findsNothing);
     expect(
-      find.textContaining('FN_FEVER_NEUTROPENIA_EVALUATION'),
-      findsOneWidget,
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('message-input')))
+          .controller
+          ?.text,
+      isEmpty,
     );
 
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.enterText(find.byKey(const ValueKey('message-input')), '네');
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(api.sentMessages, <String>['열이 39도예요', '네']);
+    expect(api.sessionIds.toSet(), hasLength(1));
+    expect(find.text('열이 39도예요'), findsOneWidget);
+    expect(find.text('네'), findsOneWidget);
+    expect(find.textContaining('사전에 정의된 안전 규칙과 일치했습니다'), findsOneWidget);
+  });
+
+  testWidgets('keeps evidence and technical trace collapsed by default', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '열이 39도예요',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('판단 근거 1건'), findsOneWidget);
+    expect(find.text('개발자 상세'), findsOneWidget);
+    expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsNothing);
+    expect(find.textContaining('qwen3.5:4b'), findsNothing);
+
+    await tester.tap(find.text('판단 근거 1건'));
     await tester.pumpAndSettle();
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.tap(find.text('개발자 상세'));
     await tester.pumpAndSettle();
     expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
-    expect(find.textContaining('행동 지침'), findsNothing);
   });
 
-  testWidgets('network failure is visible instead of leaving an empty result', (
+  testWidgets('network failure appears as an assistant message', (
     tester,
   ) async {
     await tester.pumpWidget(
-      CareonApp(demoApi: FakeAblationDemoApi(fail: true)),
+      CareonApp(demoApi: FakeConversationApi(fail: true)),
     );
 
-    await tester.enterText(find.byType(TextField), '합성 입력');
-    await tester.tap(find.text('보내기'));
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '합성 입력',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
+    expect(find.text('합성 입력'), findsOneWidget);
     expect(find.textContaining('network_unavailable'), findsOneWidget);
   });
 }
