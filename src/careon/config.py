@@ -39,6 +39,7 @@ class AppSettings:
     external_llm_enabled: bool
     external_llm_api_key: str | None = field(default=None, repr=False)
     ablation_inspector_enabled: bool = False
+    ablation_demo_enabled: bool = False
     ablation_vector_database: Path = Path(
         "data/vector-db/local-ablation/fever-infection-v0.1.sqlite3"
     )
@@ -47,6 +48,8 @@ class AppSettings:
     ablation_embedding_dimensions: int = 384
     ablation_embedding_model: str = "qwen3-embedding:0.6b"
     ablation_embedding_base_url: str = "http://127.0.0.1:11434"
+    ablation_llm_model: str = "qwen3.5:4b"
+    ablation_llm_base_url: str = "http://127.0.0.1:11434"
     clinical_readiness: str = field(default="configuration_blocked", init=False)
 
     @classmethod
@@ -67,6 +70,10 @@ class AppSettings:
             "CAREON_ABLATION_INSPECTOR_ENABLED",
             os.getenv("CAREON_ABLATION_INSPECTOR_ENABLED", "false"),
         )
+        demo_enabled = _parse_boolean(
+            "CAREON_ABLATION_DEMO_ENABLED",
+            os.getenv("CAREON_ABLATION_DEMO_ENABLED", "false"),
+        )
         embedding_provider = os.getenv("CAREON_ABLATION_EMBEDDING_PROVIDER", "ollama")
         if embedding_provider not in {"hashing", "ollama"}:
             raise ValueError("CAREON_ABLATION_EMBEDDING_PROVIDER must be hashing or ollama")
@@ -81,6 +88,7 @@ class AppSettings:
             external_llm_enabled=enabled,
             external_llm_api_key=api_key,
             ablation_inspector_enabled=inspector_enabled,
+            ablation_demo_enabled=demo_enabled,
             ablation_vector_database=Path(
                 os.getenv(
                     "CAREON_ABLATION_VECTOR_DATABASE",
@@ -99,6 +107,14 @@ class AppSettings:
             ),
             ablation_embedding_base_url=os.getenv(
                 "CAREON_ABLATION_EMBEDDING_BASE_URL",
+                "http://127.0.0.1:11434",
+            ),
+            ablation_llm_model=os.getenv(
+                "CAREON_ABLATION_LLM_MODEL",
+                "qwen3.5:4b",
+            ),
+            ablation_llm_base_url=os.getenv(
+                "CAREON_ABLATION_LLM_BASE_URL",
                 "http://127.0.0.1:11434",
             ),
         )

@@ -41,11 +41,13 @@ from careon.artifacts.gate import ArtifactGateResult, GateStatus, RuntimeArtifac
 from careon.audit.storage import AuditStorage
 from careon.config import AppSettings
 from careon.health import build_health_status
+from careon.llm.providers import ProviderFactory, ProviderMode, ProviderSettings
 from careon.rag.inspector import (
     AblationVectorInspector,
     VectorInspectorUnavailable,
 )
 from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
+from careon.rules.ablation import AblationRuleSetLoader
 from careon.sessions.ablation import AblationDemoProcessor
 from careon.sessions.storage import SessionStorage
 
@@ -330,7 +332,8 @@ def create_default_app() -> FastAPI:
     audit_storage.initialize()
     artifact_root = Path("data/runtime")
     vector_inspector = None
-    if settings.ablation_inspector_enabled:
+    ablation_processor = None
+    if settings.ablation_inspector_enabled or settings.ablation_demo_enabled:
         embedding = create_embedding_provider(
             settings.ablation_embedding_provider,
             dimensions=settings.ablation_embedding_dimensions,
@@ -342,11 +345,31 @@ def create_default_app() -> FastAPI:
             index_id=settings.ablation_vector_index_id,
             embedding=embedding,
         )
+        if settings.ablation_demo_enabled:
+            ruleset = AblationRuleSetLoader().load(
+                Path("_workspace/fever-infection-clinical-rules-v0.1-ablation.json"),
+                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+            )
+            provider = ProviderFactory.create(
+                ProviderSettings(
+                    mode=ProviderMode.OLLAMA,
+                    model=settings.ablation_llm_model,
+                    base_url=settings.ablation_llm_base_url,
+                )
+            )
+            ablation_processor = AblationDemoProcessor(
+                provider=provider,
+                ruleset=ruleset,
+                searcher=vector_inspector,
+                llm_model=settings.ablation_llm_model,
+                embedding_model=embedding.model,
+            )
     services = AppServices(
         session_storage=session_storage,
         audit_storage=audit_storage,
         artifact_gate=RuntimeArtifactGate(artifact_root),
         activation_manifest_path=artifact_root / "activation.json",
         vector_inspector=vector_inspector,
+        ablation_processor=ablation_processor,
     )
     return create_app(services)
