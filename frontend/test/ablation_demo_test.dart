@@ -150,7 +150,7 @@ void main() {
     expect(find.text('열이 39도예요'), findsOneWidget);
   });
 
-  testWidgets('keeps evidence and technical trace collapsed by default', (
+  testWidgets('keeps all technical evidence out of the user conversation', (
     tester,
   ) async {
     await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
@@ -166,21 +166,51 @@ void main() {
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('판단 근거 1건'), findsOneWidget);
-    expect(find.text('개발자 상세'), findsNWidgets(2));
+    expect(find.text('확인된 내용'), findsOneWidget);
+    expect(find.text('체온 39.0°C'), findsOneWidget);
+    expect(find.text('발열이 있다고 입력함'), findsOneWidget);
+    expect(find.text('항암치료 관련 호중구 감소가 있다고 응답함'), findsOneWidget);
+    expect(find.text('테스트 결과'), findsOneWidget);
+    expect(find.text('입력한 합성 정보에서 안전 규칙이 작동했습니다.'), findsOneWidget);
+    expect(find.text('판단 근거 1건'), findsNothing);
+    expect(find.text('개발자 상세'), findsNothing);
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsNothing);
     expect(find.textContaining('qwen3.5:4b'), findsNothing);
+    expect(find.textContaining('urgent_evaluation'), findsNothing);
 
-    await tester.tap(find.text('판단 근거 1건'));
+    await tester.tap(find.byTooltip('개발자 모드'));
     await tester.pumpAndSettle();
+
+    expect(find.text('개발자 모드'), findsOneWidget);
+    expect(find.text('응답 2'), findsOneWidget);
+    expect(find.text('status: urgent_evaluation'), findsOneWidget);
+    expect(find.text('retrieval: grounded'), findsOneWidget);
+    expect(
+      find.text('rule: FN_FEVER_NEUTROPENIA_EVALUATION · 0.1-ablation'),
+      findsOneWidget,
+    );
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
-
-    final developerDetails = find.text('개발자 상세');
-    await tester.ensureVisible(developerDetails.last);
-    await tester.pumpAndSettle();
-    await tester.tap(developerDetails.last);
-    await tester.pumpAndSettle();
     expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
+    expect(find.text('score: 0.910'), findsOneWidget);
+  });
+
+  testWidgets('starts a new user conversation without retaining prior messages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '열이 39도예요',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('새 대화 시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('열이 39도예요'), findsNothing);
+    expect(find.textContaining('어떤 증상이나 변화가 있었는지'), findsOneWidget);
   });
 
   testWidgets('network failure appears as an assistant message', (
@@ -198,6 +228,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('합성 입력'), findsOneWidget);
-    expect(find.textContaining('network_unavailable'), findsOneWidget);
+    expect(find.text('메시지를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.textContaining('network_unavailable'), findsNothing);
+
+    await tester.tap(find.byTooltip('개발자 모드'));
+    await tester.pumpAndSettle();
+    expect(find.text('network_unavailable'), findsOneWidget);
   });
 }
