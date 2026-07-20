@@ -317,6 +317,9 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual((), result.candidate_rule_ids)
         self.assertEqual((), result.excluded_rule_ids)
         self.assertEqual([], searcher.queries)
+        self.assertIn("AML 퇴원 후", result.assistant_message)
+        self.assertIn("판단하기 어렵습니다", result.assistant_message)
+        self.assertIn("다른 증상이나 변화", result.assistant_message)
 
     def test_explicit_fever_absence_closes_the_fever_branch(self) -> None:
         processor, searcher = _processor({})

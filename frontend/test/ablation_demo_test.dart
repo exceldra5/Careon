@@ -74,9 +74,10 @@ class CaptureOnlyConversationApi implements AblationDemoApi {
   });
 }
 
-class TerminalConversationApi implements AblationDemoApi {
+class OutOfScopeConversationApi implements AblationDemoApi {
   var sessionCounter = 0;
   final sessionIds = <String>[];
+  final sentMessages = <String>[];
 
   @override
   Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
@@ -95,11 +96,16 @@ class TerminalConversationApi implements AblationDemoApi {
     required String message,
   }) async {
     sessionIds.add(sessionId);
+    sentMessages.add(message);
+    if (sentMessages.length > 1) {
+      return AblationDemoResponse.fromJson(_needsInfoJson());
+    }
     return AblationDemoResponse.fromJson(<String, Object?>{
       ..._baseJson(
         traceId: '00000000-0000-0000-0000-000000000099',
         status: 'abstain',
-        assistantMessage: '현재 지원 범위에서 확인할 수 없어 추가 문진을 종료합니다.',
+        assistantMessage:
+            '말씀하신 내용만으로는 AML 퇴원 후 CareON이 확인하는 증상 범위와 관련이 있는지 판단하기 어렵습니다. 다른 증상이나 변화를 입력해 주세요.',
         followUpQuestion: null,
         ruleHits: <Object?>[],
         action: null,
@@ -442,10 +448,10 @@ void main() {
     },
   );
 
-  testWidgets('shows a clear terminal result and starts a fresh session', (
+  testWidgets('out-of-scope input invites another symptom in the same session', (
     tester,
   ) async {
-    final api = TerminalConversationApi();
+    final api = OutOfScopeConversationApi();
     await tester.pumpWidget(CareonApp(demoApi: api));
 
     await tester.enterText(
@@ -455,23 +461,22 @@ void main() {
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('문진 종료'), findsOneWidget);
-    expect(find.text('현재 지원 범위에서 확인할 수 없어 추가 문진을 종료합니다.'), findsOneWidget);
-    expect(find.text('새 증상 입력'), findsOneWidget);
-
-    await tester.tap(find.text('새 증상 입력'));
-    await tester.pumpAndSettle();
-    expect(find.text('두통이 있어'), findsNothing);
+    expect(find.text('추가 증상 확인'), findsOneWidget);
+    expect(find.textContaining('판단하기 어렵습니다'), findsOneWidget);
+    expect(find.textContaining('다른 증상이나 변화'), findsOneWidget);
+    expect(find.text('문진 종료'), findsNothing);
+    expect(find.text('새 증상 입력'), findsNothing);
 
     await tester.enterText(
       find.byKey(const ValueKey('message-input')),
-      '새로운 합성 입력',
+      '열이 39도예요',
     );
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
+    expect(find.text('항암치료와 관련된 호중구 감소가 있다고 들으셨나요?'), findsOneWidget);
     expect(api.sessionIds, hasLength(2));
-    expect(api.sessionIds.toSet(), hasLength(2));
+    expect(api.sessionIds.toSet(), hasLength(1));
   });
 
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
