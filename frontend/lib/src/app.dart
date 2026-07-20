@@ -1,8 +1,8 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
+import 'package:careon_web/src/developer_mode_page.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
-import 'package:careon_web/src/vector_inspector_page.dart';
 import 'package:flutter/material.dart';
 
 class CareonApp extends StatelessWidget {
@@ -49,6 +49,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
   final _messages = <_ChatMessage>[
     const _ChatMessage.assistant(text: _welcomeMessage),
   ];
+  final _responses = <AblationDemoResponse>[];
+  final _developerEvents = <String>[];
   String? _sessionId;
   bool _loading = false;
 
@@ -79,24 +81,23 @@ class _CareonHomePageState extends State<CareonHomePage> {
       if (!mounted) return;
       setState(() {
         _sessionId = sessionId;
+        _responses.add(response);
         _messages.add(_ChatMessage.assistant(response: response));
       });
     } on AblationDemoApiException catch (error) {
       if (!mounted) return;
       setState(() {
+        _developerEvents.add(error.code);
         _messages.add(
-          _ChatMessage.error(
-            '메시지를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. (${error.code})',
-          ),
+          const _ChatMessage.error('메시지를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
         );
       });
     } on FormatException {
       if (!mounted) return;
       setState(() {
+        _developerEvents.add('response_contract_error');
         _messages.add(
-          const _ChatMessage.error(
-            '응답 형식을 확인할 수 없습니다. (response_contract_error)',
-          ),
+          const _ChatMessage.error('응답을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
         );
       });
     } finally {
@@ -105,6 +106,30 @@ class _CareonHomePageState extends State<CareonHomePage> {
         _scrollToBottom();
       }
     }
+  }
+
+  void _startNewConversation() {
+    setState(() {
+      _controller.clear();
+      _sessionId = null;
+      _responses.clear();
+      _developerEvents.clear();
+      _messages
+        ..clear()
+        ..add(const _ChatMessage.assistant(text: _welcomeMessage));
+    });
+  }
+
+  void _openDeveloperMode() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeveloperModePage(
+          responses: List.unmodifiable(_responses),
+          events: List.unmodifiable(_developerEvents),
+          vectorInspectorApi: widget.vectorInspectorApi,
+        ),
+      ),
+    );
   }
 
   void _scrollToBottom() {
@@ -124,16 +149,17 @@ class _CareonHomePageState extends State<CareonHomePage> {
       title: const Text('CareON'),
       centerTitle: false,
       actions: [
-        if (widget.vectorInspectorApi case final inspectorApi?)
+        if (_sessionId != null || _messages.length > 1)
           IconButton(
-            tooltip: 'Vector DB 보기',
-            icon: const Icon(Icons.storage_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => VectorInspectorPage(api: inspectorApi),
-              ),
-            ),
+            tooltip: '새 대화 시작',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _startNewConversation,
           ),
+        IconButton(
+          tooltip: '개발자 모드',
+          icon: const Icon(Icons.developer_mode_outlined),
+          onPressed: _openDeveloperMode,
+        ),
       ],
     ),
     body: SafeArea(
@@ -263,12 +289,24 @@ class _AssistantResponse extends StatelessWidget {
   final AblationDemoResponse response;
 
   @override
+  Widget build(BuildContext context) {
+    if (response.status == DecisionStatus.needsInfo) {
+      return _FollowUpResponse(response: response);
+    }
+    return _UserResult(response: response);
+  }
+}
+
+class _FollowUpResponse extends StatelessWidget {
+  const _FollowUpResponse({required this.response});
+
+  final AblationDemoResponse response;
+
+  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _StatusChip(status: response.status),
-      const SizedBox(height: 10),
-      Text(response.assistantMessage),
+      const Text('추가로 확인할 내용이 있어요.'),
       if (response.followUpQuestion case final question?) ...[
         const SizedBox(height: 10),
         Text(
@@ -280,116 +318,58 @@ class _AssistantResponse extends StatelessWidget {
           const Text('네 또는 아니요로 답하거나, 알고 있는 내용을 설명해 주세요.'),
         ],
       ],
-      if (response.matches.isNotEmpty) ...[
-        const Divider(height: 28),
-        _EvidenceDetails(matches: response.matches),
-      ],
-      const Divider(height: 20),
-      _DeveloperDetails(response: response),
     ],
   );
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final DecisionStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      DecisionStatus.needsInfo => ('추가 확인', const Color(0xFF8A5A00)),
-      DecisionStatus.urgentEvaluation => ('안전 규칙 확인', const Color(0xFF9D2A2A)),
-      DecisionStatus.contactClinician => ('검토 규칙 확인', const Color(0xFF8A5A00)),
-      DecisionStatus.abstain => ('응답 보류', const Color(0xFF5F6368)),
-      DecisionStatus.configurationBlocked => (
-        '구성 준비 중',
-        const Color(0xFF5F6368),
-      ),
-      DecisionStatus.selfCare => ('제한된 안내', const Color(0xFF256B45)),
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        child: Text(
-          label,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-}
-
-class _EvidenceDetails extends StatelessWidget {
-  const _EvidenceDetails({required this.matches});
-
-  final List<AblationMatch> matches;
-
-  @override
-  Widget build(BuildContext context) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    childrenPadding: const EdgeInsets.only(bottom: 8),
-    title: Text('판단 근거 ${matches.length}건'),
-    children: [
-      for (final match in matches)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                match.documentTitle,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text('${match.documentId} · ${match.documentVersion}'),
-              Text(match.locator),
-              const SizedBox(height: 4),
-              Text(match.textPreview),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-class _DeveloperDetails extends StatelessWidget {
-  const _DeveloperDetails({required this.response});
+class _UserResult extends StatelessWidget {
+  const _UserResult({required this.response});
 
   final AblationDemoResponse response;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    childrenPadding: const EdgeInsets.only(bottom: 8),
-    title: const Text('개발자 상세'),
-    children: [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('status: ${response.status.wireValue}'),
-            Text('retrieval: ${response.retrievalStatus}'),
-            if (response.extraction case final extraction?)
-              for (final fact in extraction.readableFacts())
-                Text('${fact.key}: ${fact.value}'),
-            for (final field in response.missingFields) Text('missing: $field'),
-            for (final hit in response.ruleHits)
-              Text('rule: ${hit.ruleId} · ${hit.ruleVersion}'),
-            for (final version in response.versions.entries)
-              Text('${version.key}: ${version.value}'),
-            if (response.abstentionReason case final reason?)
-              Text('abstention: $reason'),
-            Text('trace_id: ${response.traceId}'),
-          ],
+  Widget build(BuildContext context) {
+    final facts = response.extraction?.userReadableFacts().toList() ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (facts.isNotEmpty) ...[
+          Text('확인된 내용', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final fact in facts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_circle_outline, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(fact)),
+                ],
+              ),
+            ),
+          const Divider(height: 28),
+        ],
+        Text('테스트 결과', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text(_resultMessage(response.status)),
+        const SizedBox(height: 10),
+        const Text(
+          '이 화면은 실제 의료 대응 방법을 안내하지 않습니다.',
+          style: TextStyle(color: Color(0xFF5F6368)),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
+
+  String _resultMessage(DecisionStatus status) => switch (status) {
+    DecisionStatus.urgentEvaluation => '입력한 합성 정보에서 안전 규칙이 작동했습니다.',
+    DecisionStatus.contactClinician => '입력한 합성 정보에서 검토 규칙이 작동했습니다.',
+    DecisionStatus.abstain => '현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.',
+    DecisionStatus.configurationBlocked => '합성 테스트 구성이 아직 준비되지 않았습니다.',
+    DecisionStatus.selfCare => '입력한 합성 정보 처리가 완료되었습니다.',
+    DecisionStatus.needsInfo => '추가 확인이 필요합니다.',
+  };
 }
 
 class _TypingIndicator extends StatelessWidget {

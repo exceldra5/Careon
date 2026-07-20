@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('열이 39도예요'), findsOneWidget);
-    expect(find.text('입력 내용을 확인했습니다. 아래 질문에 답해 주세요.'), findsOneWidget);
+    expect(find.text('추가로 확인할 내용이 있어요.'), findsOneWidget);
     expect(find.text('항암치료와 관련된 호중구 감소가 있다고 들으셨나요?'), findsOneWidget);
     expect(find.text('neutropenia_from_cancer_therapy'), findsNothing);
     expect(find.textContaining('qwen3.5:4b'), findsNothing);
@@ -143,7 +143,7 @@ void main() {
     expect(api.sentMessages, <String>['열이 39도예요', '네']);
     expect(api.sessionIds.toSet(), hasLength(1));
     expect(find.text('네'), findsOneWidget);
-    expect(find.textContaining('사전에 정의된 안전 규칙과 일치했습니다'), findsOneWidget);
+    expect(find.text('입력한 합성 정보에서 안전 규칙이 작동했습니다.'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
@@ -190,28 +190,29 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
-    expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
+    expect(find.textContaining('qwen3.5:4b'), findsNWidgets(2));
     expect(find.text('score: 0.910'), findsOneWidget);
   });
 
-  testWidgets('starts a new user conversation without retaining prior messages', (
-    tester,
-  ) async {
-    await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+  testWidgets(
+    'starts a new user conversation without retaining prior messages',
+    (tester) async {
+      await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
 
-    await tester.enterText(
-      find.byKey(const ValueKey('message-input')),
-      '열이 39도예요',
-    );
-    await tester.tap(find.byTooltip('메시지 보내기'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('새 대화 시작'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('새 대화 시작'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('열이 39도예요'), findsNothing);
-    expect(find.textContaining('어떤 증상이나 변화가 있었는지'), findsOneWidget);
-  });
+      expect(find.text('열이 39도예요'), findsNothing);
+      expect(find.textContaining('어떤 증상이나 변화가 있었는지'), findsOneWidget);
+    },
+  );
 
   testWidgets('network failure appears as an assistant message', (
     tester,

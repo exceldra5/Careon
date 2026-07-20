@@ -54,9 +54,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sendCount, 1);
-    expect(find.textContaining('현재 입력을 안전하게 처리하지 못했습니다'), findsOneWidget);
-    await tester.ensureVisible(find.text('개발자 상세'));
-    await tester.tap(find.text('개발자 상세'));
+    expect(
+      find.text('현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('model_unavailable'), findsNothing);
+
+    await tester.tap(find.byTooltip('개발자 모드'));
     await tester.pumpAndSettle();
     expect(find.textContaining('model_unavailable'), findsOneWidget);
     expect(find.textContaining('자가관리'), findsNothing);

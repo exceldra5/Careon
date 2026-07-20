@@ -92,6 +92,47 @@ class AblationExtraction {
       }
     }
   }
+
+  Iterable<String> userReadableFacts() sync* {
+    if (reportedTemperatureCelsius case final value?) {
+      yield '체온 ${value.toStringAsFixed(1)}°C';
+    }
+    final facts = <(bool?, String, String)>[
+      (feverPresent, '발열이 있다고 입력함', '발열이 없다고 응답함'),
+      (
+        neutropeniaFromCancerTherapy,
+        '항암치료 관련 호중구 감소가 있다고 응답함',
+        '항암치료 관련 호중구 감소가 없다고 응답함',
+      ),
+      (
+        outpatientFebrileNeutropeniaTreatment,
+        '외래에서 발열성 호중구 감소 치료 중이라고 응답함',
+        '외래 발열성 호중구 감소 치료 중이 아니라고 응답함',
+      ),
+      (
+        noDefervescenceAfter2To3Days,
+        '2~3일이 지나도 열이 내리지 않았다고 응답함',
+        '2~3일 내에 열이 내렸다고 응답함',
+      ),
+      (
+        feverRecurrenceAfterDefervescence,
+        '열이 내린 뒤 다시 발열했다고 응답함',
+        '열이 내린 뒤 다시 발열하지 않았다고 응답함',
+      ),
+      (newInfectionSignsPresent, '새로운 감염 징후가 있다고 응답함', '새로운 감염 징후가 없다고 응답함'),
+      (
+        inductionTherapyForAcuteLeukemia,
+        '급성백혈병 관해유도치료 중이라고 응답함',
+        '급성백혈병 관해유도치료 중이 아니라고 응답함',
+      ),
+      (outpatientManagementPlanned, '외래 관리가 계획되어 있다고 응답함', '외래 관리 계획이 없다고 응답함'),
+    ];
+    for (final (value, positive, negative) in facts) {
+      if (value case final answer?) {
+        yield answer ? positive : negative;
+      }
+    }
+  }
 }
 
 class AblationRuleHit {
