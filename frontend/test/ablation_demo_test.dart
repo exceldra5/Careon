@@ -1,5 +1,6 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/app.dart';
+import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,42 @@ Map<String, Object?> _baseJson({
       : <Object?>[],
   'rule_hits': ruleHits,
   'action': action,
+  'patient_information': status == 'urgent_evaluation'
+      ? <Object?>[
+          <String, Object?>{
+            'information_id': 'FN_FEVER_NEUTROPENIA_WHY_ABLATION',
+            'title': '왜 빠른 평가가 필요한가요?',
+            'body': '항암치료 관련 호중구 감소 상태의 발열은 감염 평가가 필요한 신호입니다.',
+            'source_ref': 'ASCO-IDSA-FN-2018#REC-1.1',
+            'document_title': 'ASCO-IDSA Fever and Neutropenia Guideline',
+            'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
+          },
+        ]
+      : <Object?>[],
+  'handoff_report': status == 'urgent_evaluation'
+      ? <String, Object?>{
+          'report_id': traceId,
+          'status': 'urgent_evaluation',
+          'title': '의료진 전달용 합성 요약',
+          'confirmed_facts': <Object?>[
+            '체온 39.0°C',
+            '발열이 있다고 입력함',
+            '항암치료 관련 호중구 감소가 있다고 응답함',
+          ],
+          'conversation': <Object?>['열이 39도예요', '네'],
+          'next_steps': <Object?>[
+            '담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.',
+          ],
+          'evidence': <Object?>[
+            <String, Object?>{
+              'document_title': 'ASCO-IDSA Fever and Neutropenia Guideline',
+              'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
+            },
+          ],
+          'markdown': '# 의료진 전달용 합성 요약\n\n## 확인된 내용\n- 체온 39.0°C',
+          'notice': '합성 ablation 보고서이며 진단을 대신하지 않습니다.',
+        }
+      : null,
   'retrieval_status': status == 'urgent_evaluation' ? 'grounded' : 'not_run',
   'matches': status == 'urgent_evaluation'
       ? <Object?>[
@@ -125,6 +162,14 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
+  test('provides at least fifteen synthetic chat scenarios', () {
+    expect(demoChatScenarios.length, greaterThanOrEqualTo(15));
+    expect(
+      demoChatScenarios.expand((scenario) => scenario.messages),
+      everyElement(isNotEmpty),
+    );
+  });
+
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
     final api = FakeConversationApi();
     await tester.pumpWidget(CareonApp(demoApi: api));
@@ -163,10 +208,43 @@ void main() {
     expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
     expect(find.text('담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'), findsOneWidget);
     expect(find.text('치료기관의 안내에 따라 진료실·응급실·병원 부서에서 평가를 받으세요.'), findsOneWidget);
+    expect(find.text('왜 빠른 평가가 필요한가요?'), findsOneWidget);
+    expect(find.textContaining('감염 평가가 필요한 신호'), findsOneWidget);
+    expect(find.text('의료진 전달용 요약'), findsOneWidget);
+    expect(find.text('자동 생성됨'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
     expect(find.text('열이 39도예요'), findsOneWidget);
+  });
+
+  testWidgets('selects a synthetic scenario and advances its scripted messages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+
+    await tester.tap(find.byTooltip('테스트 시나리오'));
+    await tester.pumpAndSettle();
+    expect(find.text('채팅 테스트 시나리오'), findsOneWidget);
+    expect(find.text('발열과 호중구 감소 · 2턴'), findsOneWidget);
+
+    await tester.tap(find.text('발열과 호중구 감소 · 2턴'));
+    await tester.pumpAndSettle();
+
+    final first = tester.widget<TextField>(
+      find.byKey(const ValueKey('message-input')),
+    );
+    expect(first.controller?.text, '열이 39도예요');
+    expect(find.textContaining('1 / 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    final second = tester.widget<TextField>(
+      find.byKey(const ValueKey('message-input')),
+    );
+    expect(second.controller?.text, '네');
+    expect(find.textContaining('2 / 2'), findsOneWidget);
   });
 
   testWidgets('keeps all technical evidence out of the user conversation', (

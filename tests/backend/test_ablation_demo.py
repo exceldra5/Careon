@@ -13,6 +13,7 @@ from careon.api.contracts import DecisionStatus
 from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
 from careon.audit.storage import AuditStorage
 from careon.llm.providers import FakeStructuredProvider
+from careon.information.ablation import AblationPatientInformationCatalogLoader
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rules.ablation import AblationRuleSetLoader
 from careon.sessions.ablation import (
@@ -26,6 +27,9 @@ ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "_workspace/fever-infection-clinical-rules-v0.1-ablation.json"
 MANIFEST = ROOT / "data/evidence/manifest/ablation/fever-infection-v0.1.json"
 ACTIONS = ROOT / "_workspace/fever-infection-fixed-actions-v0.1-ablation.json"
+PATIENT_INFORMATION = (
+    ROOT / "_workspace/fever-infection-patient-information-v0.1-ablation.json"
+)
 
 
 class _AlwaysBlockedGate:
@@ -98,12 +102,18 @@ def _processor_sequence(
         {"fever-infection-ablation-v0.1": [_extraction_payload(fields) for fields in responses]}
     )
     searcher = _RecordingSearcher()
+    ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)
     processor = AblationDemoProcessor(
         provider=provider,
-        ruleset=AblationRuleSetLoader().load(RULES, MANIFEST),
+        ruleset=ruleset,
         action_catalog=AblationActionCatalogLoader().load(
             ACTIONS,
-            AblationRuleSetLoader().load(RULES, MANIFEST),
+            ruleset,
+            MANIFEST,
+        ),
+        patient_information_catalog=AblationPatientInformationCatalogLoader().load(
+            PATIENT_INFORMATION,
+            ruleset,
             MANIFEST,
         ),
         searcher=searcher,
@@ -269,6 +279,24 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual("immediate", result.action.urgency)
         self.assertEqual("지금 의료진의 평가를 받으세요", result.action.title)
         self.assertIn("ASCO-IDSA-FN-2018#REC-1.1", result.action.source_refs)
+        self.assertGreaterEqual(len(result.patient_information), 1)
+        self.assertEqual(
+            "왜 빠른 평가가 필요한가요?",
+            result.patient_information[0].title,
+        )
+        self.assertEqual(
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            result.patient_information[0].source_ref,
+        )
+        self.assertIsNotNone(result.handoff_report)
+        assert result.handoff_report is not None
+        self.assertIn("체온 39.0°C", result.handoff_report.confirmed_facts)
+        self.assertIn(
+            "항암치료로 호중구가 감소했고 열이 39도예요",
+            result.handoff_report.conversation,
+        )
+        self.assertIn("의료진 전달용 합성 요약", result.handoff_report.markdown)
+        self.assertIn("지금 해야 할 일", result.handoff_report.markdown)
         self.assertEqual("fever-infection-v0.1-ablation", result.versions["rules"])
         self.assertEqual("qwen3.5:4b", result.versions["llm"])
         self.assertEqual("ollama/qwen3-embedding:0.6b:384", result.versions["embedding"])
@@ -310,6 +338,10 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNotNone(result.action)
         assert result.action is not None
         self.assertEqual("FN_URGENT_EVALUATION_ABLATION", result.action.message_id)
+        self.assertEqual((), result.patient_information)
+        self.assertIsNotNone(result.handoff_report)
+        assert result.handoff_report is not None
+        self.assertEqual((), result.handoff_report.evidence)
 
     def test_specific_induction_outpatient_rule_wins_over_general_urgent_rule(self) -> None:
         processor, _ = _processor(
@@ -358,6 +390,8 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.ABSTAIN, result.status)
         self.assertEqual("model_unavailable", result.abstention_reason)
         self.assertIsNone(result.action)
+        self.assertEqual((), result.patient_information)
+        self.assertIsNone(result.handoff_report)
         self.assertEqual([], searcher.queries)
 
 
@@ -421,6 +455,19 @@ class AblationDemoApiTests(unittest.TestCase):
         )
         self.assertEqual("immediate", ablation.json()["action"]["urgency"])
         self.assertEqual("grounded", ablation.json()["retrieval_status"])
+        self.assertGreaterEqual(len(ablation.json()["patient_information"]), 1)
+        self.assertEqual(
+            "왜 빠른 평가가 필요한가요?",
+            ablation.json()["patient_information"][0]["title"],
+        )
+        self.assertEqual(
+            "urgent_evaluation",
+            ablation.json()["handoff_report"]["status"],
+        )
+        self.assertIn(
+            "항암치료 중이고 열이 39도예요",
+            ablation.json()["handoff_report"]["conversation"],
+        )
         self.assertEqual("configuration_blocked", product.json()["status"])
         self.assertEqual(["activation_manifest_missing"], product.json()["configuration_blockers"])
 
@@ -494,6 +541,12 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertEqual(39.0, second.json()["extraction"]["reported_temperature_celsius"])
         turns = self.session_storage.read_ablation_messages(UUID(session_id))
         self.assertEqual(2, len(turns))
+        self.assertIsNotNone(turns[-1].response.handoff_report)
+        assert turns[-1].response.handoff_report is not None
+        self.assertEqual(
+            ["열이 39도예요", "네"],
+            turns[-1].response.handoff_report.conversation,
+        )
         multi_turn.close()
 
 

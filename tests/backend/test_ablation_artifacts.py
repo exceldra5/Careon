@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from careon.actions.ablation import AblationActionCatalogLoader
+from careon.information.ablation import AblationPatientInformationCatalogLoader
 from careon.api.contracts import DecisionStatus
 from careon.rag.ablation import AblationArtifactError, AblationCorpusLoader
 from careon.rules.ablation import AblationRuleSetLoader
@@ -87,6 +88,21 @@ def _actions() -> dict[str, object]:
     }
 
 
+def _patient_information() -> dict[str, object]:
+    return {
+        "patient_information_catalog_version": "fixture-information-v1-ablation",
+        "review": {"status": "approved", "reviewer": None, "reviewed_at": None},
+        "entries": [
+            {
+                "information_id": "FIXTURE_INFORMATION_001",
+                "source_ref": "FIXTURE_DOC_001#section-a",
+                "title": "왜 빠른 평가가 필요한가요?",
+                "body": "합성 근거와 연결된 환자용 설명입니다.",
+            }
+        ],
+    }
+
+
 class AblationArtifactLoaderTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
@@ -94,10 +110,12 @@ class AblationArtifactLoaderTests(unittest.TestCase):
         self.manifest_path = self.root / "manifest.json"
         self.rules_path = self.root / "rules.json"
         self.actions_path = self.root / "actions.json"
+        self.patient_information_path = self.root / "patient-information.json"
         self.sections_path = self.root / "sections.json"
         self._write(self.manifest_path, _manifest())
         self._write(self.rules_path, _rules())
         self._write(self.actions_path, _actions())
+        self._write(self.patient_information_path, _patient_information())
         self._write(
             self.sections_path,
             {
@@ -151,6 +169,32 @@ class AblationArtifactLoaderTests(unittest.TestCase):
         with self.assertRaisesRegex(AblationArtifactError, "source reference"):
             AblationActionCatalogLoader().load(
                 self.actions_path,
+                ruleset,
+                self.manifest_path,
+            )
+
+    def test_patient_information_is_traceable_to_rule_and_manifest(self) -> None:
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        catalog = AblationPatientInformationCatalogLoader().load(
+            self.patient_information_path,
+            ruleset,
+            self.manifest_path,
+        )
+
+        entry = catalog.require("FIXTURE_DOC_001#section-a")
+        self.assertEqual("FIXTURE_INFORMATION_001", entry.information_id)
+        self.assertEqual("왜 빠른 평가가 필요한가요?", entry.title)
+
+    def test_patient_information_rejects_unlinked_source(self) -> None:
+        payload = _patient_information()
+        payload["entries"][0]["source_ref"] = "FIXTURE_DOC_001#unknown"  # type: ignore[index]
+        self._write(self.patient_information_path, payload)
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        with self.assertRaisesRegex(AblationArtifactError, "source reference"):
+            AblationPatientInformationCatalogLoader().load(
+                self.patient_information_path,
                 ruleset,
                 self.manifest_path,
             )
