@@ -239,6 +239,73 @@ class AblationDemoProcessorTests(unittest.TestCase):
         assert result.extraction is not None
         self.assertEqual(39.0, result.extraction.reported_temperature_celsius)
 
+    def test_numeric_temperature_does_not_anchor_model_guessed_fever(self) -> None:
+        processor, _ = _processor({"fever_present": True})
+
+        result = processor.process("체온이 38.5도라고 측정됐어요", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertEqual(38.5, result.extraction.reported_temperature_celsius)
+        self.assertIsNone(result.extraction.fever_present)
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual("fever_present", result.follow_up_question.field)
+
+    def test_explicit_non_fever_phrase_recovers_a_model_miss(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process("오늘 아침에 두 번 토했어요", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.vomiting_present)
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("clinical_domain_not_configured", result.abstention_reason)
+        self.assertEqual([], searcher.queries)
+
+    def test_mixed_language_explicit_neutropenia_recovers_a_model_miss(self) -> None:
+        processor, _ = _processor(
+            {
+                "reported_temperature_celsius": 39.0,
+                "fever_present": True,
+            }
+        )
+
+        result = processor.process(
+            "항암치료 중 neutropenia가 있다고 들었고 지금 fever 39 C예요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.neutropenia_from_cancer_therapy)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+
+    def test_unanchored_outpatient_plan_is_removed_from_persistent_fever(self) -> None:
+        processor, _ = _processor(
+            {
+                "outpatient_febrile_neutropenia_treatment": True,
+                "no_defervescence_after_2_to_3_days": True,
+                "outpatient_management_planned": True,
+            }
+        )
+
+        result = processor.process(
+            "발열성 호중구감소증으로 외래 치료 중인데 3일이 지나도 열이 내리지 않았어요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertIsNone(result.extraction.outpatient_management_planned)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+
+    def test_out_of_scope_input_abstains_without_fever_follow_up(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process("오늘 저녁 메뉴를 추천해 줘", trace_id=uuid4())
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("out_of_scope", result.abstention_reason)
+        self.assertIsNone(result.follow_up_question)
+        self.assertEqual([], searcher.queries)
+
     def test_explicit_fever_without_neutropenia_requests_missing_information(self) -> None:
         processor, searcher = _processor(
             {"reported_temperature_celsius": 39.0, "fever_present": True}
