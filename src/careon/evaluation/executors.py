@@ -5,7 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from time import perf_counter
+from typing import TypeVar
 from uuid import uuid4
+
+from pydantic import BaseModel
 
 from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
 from careon.evaluation.multi_pghd import MultiPghdScenarioActual
@@ -28,6 +31,27 @@ from careon.sessions.ablation import (
 
 EVALUATION_EXTRACTION_FIXTURE_KEY = "multi-pghd-evaluation-extraction-v0.1"
 _TEXT_ONLY_FIELDS = frozenset({"symptom_onset_text", "symptom_duration_text"})
+_OutputModel = TypeVar("_OutputModel", bound=BaseModel)
+
+
+class MemoizingStructuredProvider:
+    """Reuse identical local structured generations across ablation variants."""
+
+    def __init__(self, delegate: StructuredProvider) -> None:
+        self._delegate = delegate
+        self._cache: dict[tuple[str, str | None, type[BaseModel]], BaseModel] = {}
+
+    def generate(
+        self,
+        request: StructuredRequest,
+        output_model: type[_OutputModel],
+    ) -> _OutputModel:
+        key = (request.input_text, request.system_prompt, output_model)
+        cached = self._cache.get(key)
+        if cached is None:
+            cached = self._delegate.generate(request, output_model)
+            self._cache[key] = cached
+        return output_model.model_validate(cached.model_dump())
 
 
 @dataclass(frozen=True)
@@ -229,5 +253,6 @@ __all__ = [
     "EVALUATION_EXTRACTION_FIXTURE_KEY",
     "LlmOnlyScenarioExecutor",
     "LlmRagScenarioExecutor",
+    "MemoizingStructuredProvider",
     "sparse_extraction",
 ]

@@ -14,6 +14,7 @@ from careon.evaluation.executors import (
     CareonScenarioExecutor,
     LlmOnlyScenarioExecutor,
     LlmRagScenarioExecutor,
+    MemoizingStructuredProvider,
 )
 from careon.evaluation.multi_pghd import (
     MultiPghdEvaluationReport,
@@ -111,12 +112,14 @@ def run_multi_pghd_evaluation(
         embedding=embedding,
         expected_version=str(build_result["index_version"]),
     )
-    provider = ProviderFactory.create(
-        ProviderSettings(
-            mode=ProviderMode.OLLAMA,
-            model=llm_model,
-            base_url=base_url,
-            timeout_seconds=timeout_seconds,
+    provider = MemoizingStructuredProvider(
+        ProviderFactory.create(
+            ProviderSettings(
+                mode=ProviderMode.OLLAMA,
+                model=llm_model,
+                base_url=base_url,
+                timeout_seconds=timeout_seconds,
+            )
         )
     )
     extraction = CachedScenarioExtraction(provider)
