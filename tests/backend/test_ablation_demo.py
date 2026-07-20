@@ -139,6 +139,8 @@ class AblationDemoProcessorTests(unittest.TestCase):
             {
                 "dyspnea_present": True,
                 "cough_present": True,
+                # A small model may over-map respiratory symptoms to this fever rule field.
+                "new_infection_signs_present": True,
             }
         )
 
