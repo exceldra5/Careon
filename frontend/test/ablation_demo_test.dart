@@ -839,7 +839,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.tap(find.byTooltip('내 기록'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('채팅 내역'));
       await tester.pumpAndSettle();
@@ -887,7 +887,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+    await tester.tap(find.byTooltip('내 기록'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('두 번째 합성 내원 기록'));
     await tester.pumpAndSettle();
@@ -935,7 +935,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.tap(find.byTooltip('내 기록'));
       await tester.pumpAndSettle();
       expect(find.text('병원 기록'), findsOneWidget);
       expect(find.text('채팅 내역'), findsOneWidget);
@@ -976,7 +976,7 @@ void main() {
       expect(localStore.selectedVisitRecordId, added.id);
       expect(find.text('7월 21일 합성 외래 기록 참고 중'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.tap(find.byTooltip('내 기록'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('7월 21일 합성 외래 기록'));
       await tester.pumpAndSettle();
@@ -993,6 +993,12 @@ void main() {
       expect(localStore.visitRecords.first.id, added.id);
       expect(localStore.visitRecords.first.title, '수정된 합성 외래 기록');
 
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('message-input')),
         '열이 39도예요',

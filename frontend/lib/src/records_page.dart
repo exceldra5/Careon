@@ -1,4 +1,5 @@
 import 'package:careon_web/src/local_cache.dart';
+import 'package:careon_web/src/visit_record_form_page.dart';
 import 'package:flutter/material.dart';
 
 sealed class CareonRecordsSelection {
@@ -17,6 +18,12 @@ class VisitRecordsSelection extends CareonRecordsSelection {
   final SyntheticVisitRecord record;
 }
 
+class UpsertVisitRecordSelection extends CareonRecordsSelection {
+  const UpsertVisitRecordSelection(this.record);
+
+  final SyntheticVisitRecord record;
+}
+
 class CareonRecordsPage extends StatelessWidget {
   const CareonRecordsPage({
     required this.conversations,
@@ -30,71 +37,145 @@ class CareonRecordsPage extends StatelessWidget {
   final String? selectedVisitRecordId;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('채팅 및 내원 기록')),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text('채팅 기록', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        if (conversations.isEmpty)
-          const _EmptyRecord(text: '저장된 채팅 기록이 없습니다.')
-        else
-          for (final summary in conversations)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: Text(summary.title),
-                subtitle: Text('최근 대화 ${_dateTime(summary.updatedAt)}'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(
-                  context,
-                ).pop(ConversationRecordsSelection(summary)),
-              ),
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('내 기록'),
+        bottom: const TabBar(
+          tabs: [
+            Tab(icon: Icon(Icons.local_hospital_outlined), text: '병원 기록'),
+            Tab(icon: Icon(Icons.chat_bubble_outline), text: '채팅 내역'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        children: [
+          _VisitRecords(
+            records: visitRecords,
+            selectedVisitRecordId: selectedVisitRecordId,
+          ),
+          _ConversationRecords(conversations: conversations),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ConversationRecords extends StatelessWidget {
+  const _ConversationRecords({required this.conversations});
+
+  final List<CachedConversationSummary> conversations;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Text('이전 채팅을 선택하면 대화와 보고서를 다시 확인할 수 있습니다.'),
+      const SizedBox(height: 8),
+      if (conversations.isEmpty)
+        const _EmptyRecord(text: '저장된 채팅 내역이 없습니다.')
+      else
+        for (final summary in conversations)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.chat_bubble_outline),
+              title: Text(summary.title),
+              subtitle: Text('최근 대화 ${_dateTime(summary.updatedAt)}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(
+                context,
+              ).pop(ConversationRecordsSelection(summary)),
             ),
-        const SizedBox(height: 28),
-        Text('병원 내원 기록', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 4),
-        const Text('합성 데모 기록만 로컬에 보관합니다. 실제 환자정보를 입력하지 마세요.'),
-        const SizedBox(height: 8),
-        if (visitRecords.isEmpty)
-          const _EmptyRecord(text: '저장된 합성 내원 기록이 없습니다.')
-        else
-          for (final record in visitRecords)
-            Card(
-              child: ExpansionTile(
-                leading: const Icon(Icons.local_hospital_outlined),
-                title: Text(record.title),
-                subtitle: Text(
-                  '${record.department} · ${_date(record.occurredAt)}'
-                  '${record.id == selectedVisitRecordId ? ' · 사용 중' : ''}',
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                children: [
-                  for (final fact in record.readableFacts())
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 5),
-                        child: Text('• $fact'),
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop(VisitRecordsSelection(record)),
-                      icon: const Icon(Icons.link),
-                      label: const Text('이 기록을 새 채팅에서 참고'),
+          ),
+    ],
+  );
+}
+
+class _VisitRecords extends StatelessWidget {
+  const _VisitRecords({
+    required this.records,
+    required this.selectedVisitRecordId,
+  });
+
+  final List<SyntheticVisitRecord> records;
+  final String? selectedVisitRecordId;
+
+  Future<void> _openForm(
+    BuildContext context, [
+    SyntheticVisitRecord? initialRecord,
+  ]) async {
+    final record = await Navigator.of(context).push<SyntheticVisitRecord>(
+      MaterialPageRoute<SyntheticVisitRecord>(
+        builder: (_) => VisitRecordFormPage(initialRecord: initialRecord),
+      ),
+    );
+    if (record != null && context.mounted) {
+      Navigator.of(context).pop(UpsertVisitRecordSelection(record));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      const Text('합성 데모 기록만 로컬에 보관합니다. 실제 환자정보를 입력하지 마세요.'),
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.icon(
+          onPressed: () => _openForm(context),
+          icon: const Icon(Icons.add),
+          label: const Text('합성 병원 기록 추가'),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (records.isEmpty)
+        const _EmptyRecord(text: '저장된 합성 병원 기록이 없습니다.')
+      else
+        for (final record in records)
+          Card(
+            child: ExpansionTile(
+              leading: const Icon(Icons.local_hospital_outlined),
+              title: Text(record.title),
+              subtitle: Text(
+                '${record.department} · ${_date(record.occurredAt)}'
+                '${record.id == selectedVisitRecordId ? ' · 사용 중' : ''}',
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              children: [
+                for (final fact in record.readableFacts())
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Text('• $fact'),
                     ),
                   ),
-                ],
-              ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _openForm(context, record),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('수정'),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(VisitRecordsSelection(record)),
+                        icon: const Icon(Icons.link),
+                        label: const Text('이 기록을 새 채팅에서 참고'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-      ],
-    ),
+          ),
+    ],
   );
 }
 

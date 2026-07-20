@@ -391,6 +391,24 @@ class _CareonHomePageState extends State<CareonHomePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('선택한 합성 내원 기록을 새 채팅에서 참고합니다.')),
         );
+      case UpsertVisitRecordSelection(:final record):
+        final records = <SyntheticVisitRecord>[
+          record,
+          ..._visitRecords.where((item) => item.id != record.id),
+        ];
+        await widget.localDataStore?.writeVisitRecords(records);
+        await widget.localDataStore?.writeSelectedVisitRecordId(record.id);
+        if (!mounted) return;
+        setState(() {
+          _visitRecords
+            ..clear()
+            ..addAll(records);
+          _selectedVisitRecordId = record.id;
+        });
+        _startNewConversation();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('합성 병원 기록을 저장하고 새 채팅에 적용했습니다.')),
+        );
     }
   }
 
@@ -518,7 +536,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
       actions: [
         if (widget.localDataStore != null)
           IconButton(
-            tooltip: '채팅 및 내원 기록',
+            tooltip: '내 기록',
             icon: const Icon(Icons.folder_shared_outlined),
             onPressed: _loading || _restoring ? null : _openRecords,
           ),
