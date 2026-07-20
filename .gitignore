@@ -12,6 +12,7 @@ data/evidence/pending-permission/
 
 # Local ablation indexes contain source text that is not approved for public redistribution.
 data/vector-db/local-ablation/
+data/vector-db/runtime-public-demo/
 data/retrieval-preview/local-ablation/
 
 .venv/

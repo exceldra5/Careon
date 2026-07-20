@@ -130,6 +130,12 @@ def create_app(services: AppServices) -> FastAPI:
         if services.scenario_snapshot is not None:
             payload["scenario_suite_version"] = services.scenario_snapshot.suite_version
             payload["scenario_snapshot_hash"] = services.scenario_snapshot.snapshot_hash
+        payload["ablation_demo"] = (
+            "enabled" if services.ablation_processor is not None else "disabled"
+        )
+        payload["ablation_inspector"] = (
+            "enabled" if services.vector_inspector is not None else "disabled"
+        )
         return payload
 
     @app.get(
