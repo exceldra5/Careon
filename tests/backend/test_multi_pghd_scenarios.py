@@ -81,7 +81,7 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
             if scenario.scenario_id == "negative-neutropenia"
         )
         self.assertEqual("abstain", negative_neutropenia.expected_status.value)
-        self.assertEqual((), negative_neutropenia.expected_missing_fields)
+        self.assertEqual([], negative_neutropenia.expected_missing_fields)
         self.assertEqual(
             "부정 응답으로 관련 규칙 분기 종료",
             negative_neutropenia.expected_flow,

@@ -296,7 +296,10 @@ class _CareonHomePageState extends State<CareonHomePage> {
                     if (_loading && index == _messages.length) {
                       return const _TypingIndicator();
                     }
-                    return _ChatBubble(message: _messages[index]);
+                    return _ChatBubble(
+                      message: _messages[index],
+                      onStartNewConversation: _startNewConversation,
+                    );
                   },
                 ),
               ),
@@ -409,9 +412,13 @@ class _ScenarioProgress extends StatelessWidget {
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.message});
+  const _ChatBubble({
+    required this.message,
+    required this.onStartNewConversation,
+  });
 
   final _ChatMessage message;
+  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -439,7 +446,10 @@ class _ChatBubble extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: switch (message.response) {
-              final response? => _AssistantResponse(response: response),
+              final response? => _AssistantResponse(
+                response: response,
+                onStartNewConversation: onStartNewConversation,
+              ),
               null => Text(
                 message.text ?? '',
                 style: TextStyle(color: isUser ? colors.onPrimary : null),
@@ -453,16 +463,23 @@ class _ChatBubble extends StatelessWidget {
 }
 
 class _AssistantResponse extends StatelessWidget {
-  const _AssistantResponse({required this.response});
+  const _AssistantResponse({
+    required this.response,
+    required this.onStartNewConversation,
+  });
 
   final AblationDemoResponse response;
+  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
     if (response.status == DecisionStatus.needsInfo) {
       return _FollowUpResponse(response: response);
     }
-    return _UserResult(response: response);
+    return _UserResult(
+      response: response,
+      onStartNewConversation: onStartNewConversation,
+    );
   }
 }
 
@@ -492,9 +509,13 @@ class _FollowUpResponse extends StatelessWidget {
 }
 
 class _UserResult extends StatelessWidget {
-  const _UserResult({required this.response});
+  const _UserResult({
+    required this.response,
+    required this.onStartNewConversation,
+  });
 
   final AblationDemoResponse response;
+  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -519,7 +540,10 @@ class _UserResult extends StatelessWidget {
             ),
           const Divider(height: 28),
         ],
-        Text('테스트 결과', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          response.status == DecisionStatus.abstain ? '문진 종료' : '테스트 결과',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         if (response.action case final action?) ...[
           const SizedBox(height: 10),
           _ActionGuidance(action: action),
@@ -541,6 +565,12 @@ class _UserResult extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(response.assistantMessage),
+            const SizedBox(height: 10),
+            _NewConversationButton(onPressed: onStartNewConversation),
+          ] else if (response.status == DecisionStatus.abstain) ...[
+            Text(response.assistantMessage),
+            const SizedBox(height: 10),
+            _NewConversationButton(onPressed: onStartNewConversation),
           ] else
             Text(_resultMessage(response.status)),
         ],
@@ -556,6 +586,19 @@ class _UserResult extends StatelessWidget {
     DecisionStatus.selfCare => '입력한 합성 정보 처리가 완료되었습니다.',
     DecisionStatus.needsInfo => '추가 확인이 필요합니다.',
   };
+}
+
+class _NewConversationButton extends StatelessWidget {
+  const _NewConversationButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+    onPressed: onPressed,
+    icon: const Icon(Icons.add_comment_outlined),
+    label: const Text('새 증상 입력'),
+  );
 }
 
 class _PatientInformationSection extends StatelessWidget {

@@ -810,15 +810,13 @@
         "열이 39도예요",
         "아니요"
       ],
-      "expected_status": "needs_info",
+      "expected_status": "abstain",
       "expected_rule_ids": [],
       "expected_source_refs": [],
-      "expected_missing_fields": [
-        "outpatient_febrile_neutropenia_treatment"
-      ],
+      "expected_missing_fields": [],
       "expected_retrieval_status": "not_run",
       "expected_report": false,
-      "expected_flow": "다른 필수정보 추가 문진 또는 보류",
+      "expected_flow": "부정 응답으로 관련 규칙 분기 종료",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
         "reported_temperature_celsius": 39.0,

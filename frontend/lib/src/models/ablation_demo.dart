@@ -773,6 +773,8 @@ class AblationDemoResponse {
     required this.status,
     required this.extraction,
     required this.missingFields,
+    required this.candidateRuleIds,
+    required this.excludedRuleIds,
     required this.ruleHits,
     required this.timelineEntry,
     required this.action,
@@ -795,6 +797,8 @@ class AblationDemoResponse {
       'status',
       'extraction',
       'missing_fields',
+      'candidate_rule_ids',
+      'excluded_rule_ids',
       'rule_hits',
       'timeline_entry',
       'action',
@@ -864,6 +868,14 @@ class AblationDemoResponse {
               _objectMap(rawExtraction, 'extraction'),
             ),
       missingFields: _stringList(json['missing_fields'], 'missing_fields'),
+      candidateRuleIds: _stringList(
+        json['candidate_rule_ids'],
+        'candidate_rule_ids',
+      ),
+      excludedRuleIds: _stringList(
+        json['excluded_rule_ids'],
+        'excluded_rule_ids',
+      ),
       ruleHits: _objectList(
         json['rule_hits'],
         'rule_hits',
@@ -897,6 +909,8 @@ class AblationDemoResponse {
   final DecisionStatus status;
   final AblationExtraction? extraction;
   final List<String> missingFields;
+  final List<String> candidateRuleIds;
+  final List<String> excludedRuleIds;
   final List<AblationRuleHit> ruleHits;
   final AblationTimelineEntry timelineEntry;
   final AblationAction? action;

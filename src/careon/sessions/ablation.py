@@ -16,6 +16,7 @@ from careon.api.contracts import (
     RuleHitContract,
     SyntheticPatientProfile,
 )
+from careon.health import CONVERSATION_POLICY_VERSION
 from careon.information.ablation import (
     AblationPatientInformationCatalog,
     AblationPatientInformationView,
@@ -46,7 +47,8 @@ _FEVER_DOMAIN_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
-    r"(?:열이?\s*(?:없|아니)|발열이?\s*(?:없|아니)|열이\s*있다는\s*말은\s*하지\s*않|"
+    r"(?:열(?:이|은)?\s*(?:없|아니)|발열(?:이|은)?\s*(?:없|아니)|"
+    r"열이\s*있다는\s*말은\s*하지\s*않|"
     r"\bno\s+fever\b|\bnot\s+(?:have|having)\s+(?:a\s+)?fever\b)",
     re.IGNORECASE,
 )
@@ -315,6 +317,8 @@ class AblationDemoResult:
     status: DecisionStatus
     extraction: FeverInfectionExtraction | None
     missing_fields: tuple[str, ...]
+    candidate_rule_ids: tuple[str, ...]
+    excluded_rule_ids: tuple[str, ...]
     rule_hits: tuple[RuleHitContract, ...]
     action: AblationAction | None
     timeline_entry: AblationTimelineEntry
@@ -353,6 +357,7 @@ class AblationDemoProcessor:
         self._searcher = searcher
         self._engine = DeterministicRuleEngine()
         self._versions = {
+            "conversation_policy": CONVERSATION_POLICY_VERSION,
             "extraction": EXTRACTION_VERSION,
             "rules": ruleset.version,
             "llm": llm_model,
@@ -415,6 +420,18 @@ class AblationDemoProcessor:
             trace_id,
         )
         extraction = _merge_extractions(previous_extraction, extraction)
+        if pending_field in _FOLLOW_UP_QUESTIONS and getattr(extraction, pending_field) is None:
+            return self._abstain(
+                trace_id,
+                "follow_up_unresolved",
+                message=message,
+                observed_at=observed_at,
+                extraction=extraction,
+                assistant_message=(
+                    "답변에서 필요한 정보를 확정하지 못해 추가 문진을 종료합니다. "
+                    "의료 판단을 생성하지 않습니다."
+                ),
+            )
         if not _has_any_pghd(extraction):
             return self._out_of_scope_result(
                 trace_id,
@@ -430,7 +447,7 @@ class AblationDemoProcessor:
                 observed_at=observed_at,
             )
         evaluation = self._engine.evaluate(extraction.rule_observation(), self._ruleset)
-        if evaluation.status == DecisionStatus.NEEDS_INFO:
+        if evaluation.status in {DecisionStatus.NEEDS_INFO, DecisionStatus.ABSTAIN}:
             retrieval_status = "not_run"
             matches = ()
             retrieval_blocker = None
@@ -510,6 +527,8 @@ class AblationDemoProcessor:
             status=evaluation.status,
             extraction=extraction,
             missing_fields=evaluation.missing_fields,
+            candidate_rule_ids=evaluation.candidate_rule_ids,
+            excluded_rule_ids=evaluation.excluded_rule_ids,
             rule_hits=rule_hits,
             action=action,
             timeline_entry=timeline_entry,
@@ -523,6 +542,7 @@ class AblationDemoProcessor:
                 evaluation.status,
                 follow_up_question,
                 action,
+                abstention_reason,
             ),
             follow_up_question=follow_up_question,
         )
@@ -543,6 +563,8 @@ class AblationDemoProcessor:
             status=DecisionStatus.ABSTAIN,
             extraction=extraction,
             missing_fields=(),
+            candidate_rule_ids=(),
+            excluded_rule_ids=(),
             rule_hits=(),
             action=None,
             timeline_entry=_build_timeline_entry(
@@ -581,6 +603,8 @@ class AblationDemoProcessor:
             status=DecisionStatus.ABSTAIN,
             extraction=extraction,
             missing_fields=(),
+            candidate_rule_ids=(),
+            excluded_rule_ids=(),
             rule_hits=(),
             action=None,
             timeline_entry=_build_timeline_entry(
@@ -611,20 +635,24 @@ class AblationDemoProcessor:
         *,
         message: str,
         observed_at: datetime,
+        extraction: FeverInfectionExtraction | None = None,
+        assistant_message: str | None = None,
     ) -> AblationDemoResult:
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
             trace_id=trace_id,
             status=DecisionStatus.ABSTAIN,
-            extraction=None,
+            extraction=extraction,
             missing_fields=(),
+            candidate_rule_ids=(),
+            excluded_rule_ids=(),
             rule_hits=(),
             action=None,
             timeline_entry=_build_timeline_entry(
                 observed_at=observed_at,
                 original_text=message,
-                extraction=None,
+                extraction=extraction,
                 rule_hits=(),
                 status=DecisionStatus.ABSTAIN,
                 versions=self._versions,
@@ -635,9 +663,8 @@ class AblationDemoProcessor:
             matches=(),
             abstention_reason=reason,
             versions=dict(self._versions),
-            assistant_message=(
-                "현재 입력을 안전하게 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
-            ),
+            assistant_message=assistant_message
+            or "현재 입력을 안전하게 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
             follow_up_question=None,
         )
 
@@ -697,8 +724,9 @@ def _normalize_explicit_facts(
     for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
         anchored = pattern.search(source_text) is not None
         if field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(source_text):
-            anchored = False
-        payload[field_name] = True if anchored else None
+            payload[field_name] = False
+        else:
+            payload[field_name] = True if anchored else None
 
     fatigue_match = _FATIGUE_SCORE_PATTERN.search(source_text)
     if fatigue_match is None:
@@ -906,11 +934,17 @@ def _assistant_message(
     status: DecisionStatus,
     follow_up_question: FollowUpQuestion | None,
     action: AblationAction | None,
+    abstention_reason: str | None,
 ) -> str:
     if status == DecisionStatus.NEEDS_INFO and follow_up_question is not None:
         return "입력 내용을 확인했습니다. 아래 질문에 답해 주세요."
     if action is not None:
         return action.title
+    if status == DecisionStatus.ABSTAIN and abstention_reason == "no_rule_match":
+        return (
+            "확인된 정보와 일치할 수 있는 활성 안전 규칙이 남아 있지 않아 "
+            "추가 문진을 종료합니다. 의료 판단을 생성하지 않습니다."
+        )
     return "현재 입력만으로는 제한된 안내를 구성할 수 없습니다."
 
 

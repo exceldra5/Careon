@@ -87,6 +87,8 @@ class RuleEvaluation:
     fixed_message_id: str | None = None
     abstention_reason: str | None = None
     blockers: tuple[str, ...] = ()
+    candidate_rule_ids: tuple[str, ...] = ()
+    excluded_rule_ids: tuple[str, ...] = ()
 
     @property
     def blocker_codes(self) -> tuple[str, ...]:
@@ -123,11 +125,47 @@ class DeterministicRuleEngine:
                 blockers=("no_approved_rules",),
             )
 
-        hits: list[RuleHit] = []
-        missing_fields: set[str] = set()
+        candidate_rules: list[Rule] = []
+        unanchored_rules: list[Rule] = []
+        excluded_rule_ids: set[str] = set()
         type_mismatch = False
 
         for rule in active_rules:
+            anchored = False
+            incompatible = False
+            for condition in rule.conditions:
+                observed = observation.get(condition.field)
+                if observed is None:
+                    continue
+                anchored = True
+                try:
+                    if not self._condition_matches(condition, observation):
+                        incompatible = True
+                        break
+                except _ConditionTypeMismatch:
+                    type_mismatch = True
+                    incompatible = True
+                    break
+            if incompatible:
+                excluded_rule_ids.add(rule.rule_id)
+            elif anchored:
+                candidate_rules.append(rule)
+            else:
+                unanchored_rules.append(rule)
+
+        has_known_rule_fact = any(
+            observation.get(condition.field) is not None
+            for rule in active_rules
+            for condition in rule.conditions
+        )
+        if candidate_rules or has_known_rule_fact:
+            excluded_rule_ids.update(rule.rule_id for rule in unanchored_rules)
+        else:
+            candidate_rules.extend(unanchored_rules)
+
+        hits: list[RuleHit] = []
+        missing_fields: set[str] = set()
+        for rule in candidate_rules:
             missing_for_rule = {
                 field
                 for field in rule.required_fields
@@ -161,37 +199,62 @@ class DeterministicRuleEngine:
                 key=lambda hit: (-_SEVERITY[hit.result], -hit.priority, hit.rule_id),
             )
         )
+        candidate_rule_ids = tuple(sorted(rule.rule_id for rule in candidate_rules))
+        excluded_ids = tuple(sorted(excluded_rule_ids))
         if ordered_hits and ordered_hits[0].result == DecisionStatus.URGENT_EVALUATION:
-            return self._from_hits(ruleset.version, ordered_hits)
+            return self._from_hits(
+                ruleset.version,
+                ordered_hits,
+                candidate_rule_ids,
+                excluded_ids,
+            )
         if type_mismatch:
             return RuleEvaluation(
                 status=DecisionStatus.ABSTAIN,
                 ruleset_version=ruleset.version,
                 abstention_reason="condition_type_mismatch",
                 blockers=("condition_type_mismatch",),
+                candidate_rule_ids=candidate_rule_ids,
+                excluded_rule_ids=excluded_ids,
             )
         if ordered_hits:
-            return self._from_hits(ruleset.version, ordered_hits)
+            return self._from_hits(
+                ruleset.version,
+                ordered_hits,
+                candidate_rule_ids,
+                excluded_ids,
+            )
         if missing_fields:
             return RuleEvaluation(
                 status=DecisionStatus.NEEDS_INFO,
                 ruleset_version=ruleset.version,
                 missing_fields=tuple(sorted(missing_fields)),
+                candidate_rule_ids=candidate_rule_ids,
+                excluded_rule_ids=excluded_ids,
             )
         return RuleEvaluation(
             status=DecisionStatus.ABSTAIN,
             ruleset_version=ruleset.version,
             abstention_reason="no_rule_match",
+            candidate_rule_ids=candidate_rule_ids,
+            excluded_rule_ids=excluded_ids,
         )
 
     @staticmethod
-    def _from_hits(ruleset_version: str, hits: tuple[RuleHit, ...]) -> RuleEvaluation:
+    def _from_hits(
+        ruleset_version: str,
+        hits: tuple[RuleHit, ...],
+        candidate_rule_ids: tuple[str, ...],
+        excluded_rule_ids: tuple[str, ...],
+    ) -> RuleEvaluation:
         winner = hits[0]
         return RuleEvaluation(
             status=winner.result,
             ruleset_version=ruleset_version,
             hits=hits,
             fixed_message_id=winner.fixed_message_id,
+            candidate_rule_ids=candidate_rule_ids,
+            excluded_rule_ids=excluded_rule_ids,
         )
 
     def _condition_matches(self, condition: Condition, observation: dict[str, Any]) -> bool:

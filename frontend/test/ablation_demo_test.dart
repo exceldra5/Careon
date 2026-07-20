@@ -621,12 +621,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('개발자 모드'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('응답 2'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('응답 2'), findsOneWidget);
     expect(find.text('status: urgent_evaluation'), findsOneWidget);
     expect(find.text('retrieval: grounded'), findsOneWidget);
     expect(
       find.text('candidate: FN_FEVER_NEUTROPENIA_EVALUATION'),
-      findsOneWidget,
+      findsWidgets,
     );
     expect(
       find.text('conversation_policy: finite-rule-pruning-v0.1'),

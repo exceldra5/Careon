@@ -231,6 +231,8 @@ def create_app(services: AppServices) -> FastAPI:
                 else None
             ),
             missing_fields=list(result.missing_fields),
+            candidate_rule_ids=list(result.candidate_rule_ids),
+            excluded_rule_ids=list(result.excluded_rule_ids),
             rule_hits=list(result.rule_hits),
             timeline_entry=AblationTimelineEntryContract(
                 observed_at=result.timeline_entry.observed_at,
@@ -336,6 +338,8 @@ def create_app(services: AppServices) -> FastAPI:
                     else None
                 ),
                 "missing_fields": list(result.missing_fields),
+                "candidate_rule_ids": list(result.candidate_rule_ids),
+                "excluded_rule_ids": list(result.excluded_rule_ids),
                 "rule_hits": [hit.model_dump(mode="json") for hit in result.rule_hits],
                 "action": (
                     response.action.model_dump(mode="json") if response.action is not None else None

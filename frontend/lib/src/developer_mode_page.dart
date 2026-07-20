@@ -120,6 +120,10 @@ class _ResponseCard extends StatelessWidget {
           ],
           for (final field in response.missingFields)
             SelectableText('missing: $field'),
+          for (final ruleId in response.candidateRuleIds)
+            SelectableText('candidate: $ruleId'),
+          for (final ruleId in response.excludedRuleIds)
+            SelectableText('excluded: $ruleId'),
           for (final hit in response.ruleHits)
             SelectableText('rule: ${hit.ruleId} · ${hit.ruleVersion}'),
           if (response.action case final action?) ...[

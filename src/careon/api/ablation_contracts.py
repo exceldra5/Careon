@@ -151,6 +151,8 @@ class AblationMessageResponse(StrictContract):
     status: DecisionStatus
     extraction: FeverInfectionExtractionContract | None
     missing_fields: list[str]
+    candidate_rule_ids: list[str] = Field(default_factory=list)
+    excluded_rule_ids: list[str] = Field(default_factory=list)
     rule_hits: list[RuleHitContract]
     timeline_entry: AblationTimelineEntryContract
     action: AblationActionContract | None
