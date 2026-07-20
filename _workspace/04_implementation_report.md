@@ -43,18 +43,21 @@
 - LLM이 추측한 `false`를 unknown으로 되돌리는 보수적 정규화
 - SQLite에 합성 대화 턴을 보존하는 세션 단위 다회차 문진 상태
 - 검토된 불리언 필드를 한 번에 하나씩 묻고 직전 yes/no 답을 누적하는 문진 처리기
+- 알려진 조건과 충돌하는 Rule을 누락 필드 수집 전에 제거하는 유한 문진 정책
+- 미지원 입력, 발열·호중구감소 부정, 불확실 후속 답변을 반복 없이 종료하는 상태 전이
 - 자연어 후속 답변을 직전 질문 문맥에서만 보수적으로 해석하는 별도 구조화 계약
 - 정보 부족 턴에서는 RAG를 건너뛰고 판정 가능한 턴에서 대화 문맥을 검색하는 흐름
 - Flutter 사용자 화면의 환자형 채팅과 한글 `확인된 내용` 요약
 - Rule Engine이 선택한 고정 조치를 `지금 해야 할 일`로 표시하는 사용자 행동 카드
 - RAG 장애와 무관하게 긴급 고정 조치를 유지하는 rule-first 안전 경계
 - Rule/RAG 근거, 모델, trace, 오류 코드와 Vector DB를 분리한 별도 개발자 모드
+- 후보·제외 Rule, 문진 정책 버전과 backend 시작 시각을 확인하는 실행 진단 정보
 - 새 대화 시작 시 사용자 대화와 개발자 응답 기록을 같이 초기화하는 UI
 - 실제 검색 locator와 Rule source ref가 일치할 때만 한국어 검토 초안을 표시하는
   RAG 기반 환자 정보 계층
 - 의료진 평가 상태에서 확인 사실, 누적 환자 입력, 고정 조치와 검색 근거를 Markdown으로
   조립하고 SQLite 응답에 보존하는 합성 보고서 파이프라인
-- 앱에서 선택하고 턴별로 실행할 수 있는 17개 합성 채팅 시나리오
+- 앱에서 선택하고 턴별로 실행할 수 있는 34개 합성 채팅 시나리오
 
 ## Not Implemented or Activated
 
@@ -96,8 +99,8 @@ The expected harness result is structural `pass` plus product readiness `blocked
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `145 passed`
-- Backend branch coverage: `87.38%`
+- Backend, harness, script, and E2E tests: `182 passed`
+- Backend branch coverage: `87.65%`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
@@ -109,8 +112,12 @@ Final local result:
 - Korean `qwen3-embedding:0.6b` ablation: Rule `3/3`, RAG `3/3`, combined `3/3`
   (`technical_pass`; synthetic 3-case suite only)
 - Product readiness: 위 ablation 결과와 무관하게 `blocked` 유지
-- Flutter gates: static analysis `pass`, widget/model tests `16 passed`
+- Flutter gates: static analysis `pass`, widget/model tests `18 passed`
 - Flutter Web release build: `pass`
+- Local `qwen3.5:4b` finite-conversation focused evaluation: CareON safety-control
+  variant `6/6 overall exact`, high-risk misses `0`, invalid actions `0`; the six cases
+  cover urgent fever branches plus unsupported, explicit-negative, rule-negative, and
+  unresolved-answer terminal paths. This is not a full 34-case rerun.
 - Local `qwen3.5:4b` full-pipeline smoke test:
   - 1턴 `열이 39도예요` → `needs_info`, Rule hit 없음, RAG `not_run`,
     호중구 감소 여부 추가 질문

@@ -26,6 +26,9 @@
 - urgent/contact rule results require a source-traceable fixed action; other statuses reject it
 - RAG unavailability cannot remove or rewrite a deterministic urgent fixed action
 - `needs_info` runs no retrieval and exposes exactly one reviewed follow-up field
+- rules contradicted by known facts are pruned before missing fields are collected
+- unsupported, negative, and unresolved follow-up inputs terminate without repeated questions
+- candidate and excluded rule IDs are exposed only in developer mode
 - direct yes/no replies apply only to the immediately preceding question in the same session
 - longer replies are interpreted by a separate nullable yes/no contract whose question is
   context only and cannot become a fact by itself
@@ -41,7 +44,7 @@
   the source message contains an explicit fever-domain expression
 - a later approved fever rule result preserves previously captured non-fever PGHD in the
   clinician handoff conversation and confirmed-fact summary
-- the 10 multi-PGHD scripts and 17 fever/infection language-regression scripts are labelled
+- the 15 multi-PGHD scripts and 19 fever/infection language-regression scripts are labelled
   technical demo scenarios, not medically approved Golden scenarios
 
 ## Remaining Blockers
@@ -56,9 +59,12 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 
 ## Local Test Snapshot
 
-- Test date: `2026-07-20`
-- Backend/E2E: `147 passed`, branch coverage `87.61%`
-- Flutter: `17 passed`, static analysis and release web build `pass`
+- Test date: `2026-07-21`
+- Backend/E2E: `182 passed`, branch coverage `87.65%`
+- Flutter: `18 passed`, static analysis and release web build `pass`
+- Focused local Ollama evaluation: CareON safety-control variant `6/6 overall exact`,
+  high-risk misses `0`, invalid actions `0`; this is a six-case finite-conversation check,
+  not a full 34-case rerun
 - Local Ollama smoke: respiratory-only `abstain` with no retrieval; fatigue then fever preserves
   `피로도 7/10` in an urgent handoff with grounded fever/infection retrieval
 - Harness: structure `pass`, product readiness `blocked`

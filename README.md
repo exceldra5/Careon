@@ -38,7 +38,7 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
 첫 번째 MVP는 발열·감염의 검토된 안전 규칙을 중심으로, 여러 PGHD를 같은
 대화와 시간축에서 수집하는 범위까지 구현합니다.
 
-- 비식별 합성 환자 프로파일과 32개 합성 대화 시나리오
+- 비식별 합성 환자 프로파일과 34개 합성 대화 시나리오
 - 한국어 자유서술 증상 구조화
 - 근거 locator에 연결된 발열·감염 결정론적 Rule Engine
 - 로컬 Ollama LLM과 다중 PGHD candidate Vector DB
@@ -61,15 +61,17 @@ Flutter Web 및 비교 평가 파이프라인을 구축했습니다.
 - 단계별 `pass / fix / blocked` handoff와 runtime artifact gate
 - 결정론적 Rule Engine, append-only 감사 저장과 fail-closed 세션 API
 - fake-first LLM, candidate/active RAG와 Evidence Workbench
-- 32개 단일 원본 시나리오를 불러오는 Flutter Web 채팅 화면과 별도 개발자 모드
+- 34개 단일 원본 시나리오를 불러오는 Flutter Web 채팅 화면과 별도 개발자 모드
 - 다중 PGHD 구조화·시간축 누적과 발열·감염 안전 통제 파이프라인
 - 의료진 전달용 합성 보고서와 로컬 Vector DB 검토 화면
 - 실제 Ollama 기반 3개 변형 비교 평가와 합성 E2E fixture
 
-2026-07-20 로컬 실행에서 CareON 안전 통제 변형은 32개 시나리오의 구조화·규칙·근거
-locator·추가 문진·보고서 지표를 모두 통과했고 고위험 누락과 잘못된 행동 생성은
-각각 0건이었습니다. 이는 현재 합성 suite에 대한 `technical_pass`일 뿐이며 제품
-readiness는 의도적으로 `blocked`입니다. 자세한 범위와 재현법은
+2026-07-20에 저장한 기존 32개 Ollama 스냅샷에서 CareON 안전 통제 변형은
+구조화·규칙·근거 locator·추가 문진·보고서 지표를 모두 통과했고 고위험 누락과
+잘못된 행동 생성은 각각 0건이었습니다. 현재 suite는 유한 종료 시나리오 2개를
+추가한 34개이며, 기존 결과와 구분합니다. 이 결과는 합성 suite에 대한
+`technical_pass`일 뿐이며 제품 readiness는 의도적으로 `blocked`입니다. 자세한
+범위와 재현법은
 [다중 PGHD ablation 가이드](docs/ablation/multi-pghd.md)를 참고합니다.
 
 ## 저장소 구성
@@ -213,11 +215,15 @@ flutter run -d chrome --web-port 3000
 - 사용자 `네`: 직전 질문에 대한 답으로 저장하고 이전 턴의 체온·발열 정보와 합쳐
   Rule Engine을 다시 평가한다.
 - `호중구 감소가 있었어`처럼 자연스럽게 답해도 직전 질문의 문맥 안에서 별도
-  yes/no 구조화 계약으로 해석한다. 모호하거나 관련 없는 답은 알 수 없음으로 남긴다.
+  yes/no 구조화 계약으로 해석한다. 모호하거나 관련 없는 답은 사실로 확정하지 않고
+  같은 질문을 반복하지 않은 채 보류로 문진을 종료한다.
+- 알려진 답과 충돌하는 Rule은 다음 질문을 고르기 전에 후보에서 제거한다. 따라서
+  `발열은 없어`, `열이 39도예요 → 아니요`처럼 분기를 닫는 답 뒤에는 관계없는
+  외래 치료·발열 재발 질문을 순회하지 않는다.
 - 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 Rule Engine이 선택한
   `지금 해야 할 일`을 표시한다. 행동 문구는 LLM이나 RAG가 생성하지 않고
   `_workspace/fever-infection-fixed-actions-v0.1-ablation.json`의 고정 문구만 사용한다.
-- 상단 `테스트 시나리오`에서 32개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
+- 상단 `테스트 시나리오`에서 34개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
   전송할 때마다 다음 문장이 자동으로 준비된다. 이 스크립트는 데모 동작 확인용이며
   의료 승인을 받은 Golden scenario가 아니다.
 - Rule이 의료진 평가 필요 상태를 선택하고 RAG가 관련 locator를 검색하면
@@ -238,11 +244,19 @@ flutter run -d chrome --web-port 3000
 제품용 의료 문구 승인이나 실제 서비스 활성화를 의미하지 않습니다. 기본 제품 API의
 `configuration_blocked` 상태도 그대로 유지됩니다.
 
+코드를 변경한 뒤 화면이 이전 동작을 계속 보이면 backend를 `--reload`로 다시
+실행하고 새 대화를 시작합니다. 실행 중인 프로세스는 다음 응답의
+`process_started_at`과 `conversation_policy`로 구분할 수 있습니다.
+
+```sh
+curl http://127.0.0.1:8000/health
+```
+
 ### 다중 PGHD 비교 평가 재현
 
 Flutter와 평가기가 함께 읽는 단일 원본은
 `data/ablation/scenarios/multi-pghd-v0.1.json`입니다. Ollama가 실행 중인 상태에서
-빠른 4개 smoke와 전체 32개 평가를 실행합니다.
+빠른 4개 smoke와 전체 34개 평가를 실행합니다.
 
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
@@ -254,10 +268,11 @@ Flutter와 평가기가 함께 읽는 단일 원본은
 ```
 
 평가는 같은 입력으로 `LLM only`, `LLM + RAG`, `LLM + Rule Engine + RAG 안전 통제`를
-비교합니다. 저장된 전체 결과에서 안전 통제 변형은 32/32 overall exact, source
-locator recall 100%, 고위험 누락 0건, 잘못된 행동 0건입니다. 실행 환경과 모델의
-비결정성 때문에 재실행 수치는 달라질 수 있으며, 이 결과는 임상 성능을 증명하지
-않습니다.
+비교합니다. 2026-07-20에 저장한 기존 32개 결과에서 안전 통제 변형은 32/32
+overall exact, source locator recall 100%, 고위험 누락 0건, 잘못된 행동
+0건이었습니다. 현재 34개 suite의 전체 결과는 재실행해 별도 스냅샷으로 저장해야
+합니다. 실행 환경과 모델의 비결정성 때문에 재실행 수치는 달라질 수 있으며, 이
+결과는 임상 성능을 증명하지 않습니다.
 
 ## 면책
 

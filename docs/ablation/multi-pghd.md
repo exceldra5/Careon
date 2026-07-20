@@ -27,7 +27,7 @@ LLM은 자연어에서 명시된 사실을 구조화한다. 위험 상태, 행�
 
 | 산출물 | 경로 |
 |---|---|
-| 32개 합성 시나리오와 합성 프로파일 | `data/ablation/scenarios/multi-pghd-v0.1.json` |
+| 34개 합성 시나리오와 합성 프로파일 | `data/ablation/scenarios/multi-pghd-v0.1.json` |
 | Flutter 시나리오 API | `GET /api/v1/ablation/scenarios` |
 | 다중 PGHD manifest | `data/evidence/manifest/ablation/multi-pghd-v0.1.json` |
 | 재배포 가능한 검토 section | `data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json` |
@@ -56,7 +56,10 @@ Flutter는 시나리오를 자체 복사하지 않고 backend의 버전·snapsho
 비발열 PGHD만 입력되면 원문과 구조화 값을 시간축에 남기고
 `clinical_domain_not_configured`로 보류한다. 이때 관련 없는 발열 문진, 발열 Rule,
 Vector DB 검색과 임상 행동 생성을 실행하지 않는다. 범위 밖 입력은 `out_of_scope`로
-보류한다. 발열과 비발열 PGHD가 함께 있으면 검토된 발열 Rule만 판정하며, 비발열
+추가 문진 없이 종료한다. 알려진 답과 충돌하는 Rule은 누락 필드를 모으기 전에
+제외하며 현재 입력과 연결된 Rule 후보의 필드만 질문한다. 모호한 후속 답변은 같은
+질문을 반복하지 않고 `follow_up_unresolved`로 보류한다. 발열과 비발열 PGHD가 함께
+있으면 검토된 발열 Rule만 판정하며, 비발열
 사실도 보고서에 그대로 보존한다.
 
 호흡기와 출혈은 ELN locator, 피로는 재배포 가능한 Granroth 근거 구간을 manifest와
@@ -65,12 +68,13 @@ candidate corpus에 등록했지만, 검토된 조건·긴급도·고정 행동 
 
 ## 시나리오 구성
 
-32개 시나리오는 다음 두 그룹으로 구분된다.
+34개 시나리오는 다음 두 그룹으로 구분된다.
 
 - `multi_pghd` 15개: 발열, 호흡기, 여러 출혈·위장관 증상, 심계항진, 피로도,
   조혈모세포이식 후 구강·피부 증상, 혼합 입력과 여러 날짜의 누적 시간축
-- `fever_infection_regression` 17개: 구어체, 다회전 문진, 긍정·부정·불확실 응답,
-  영어·혼합 언어, 숫자 체온, 프롬프트 인젝션과 범위 밖 입력
+- `fever_infection_regression` 19개: 구어체, 다회전 문진, 긍정·부정·불확실 응답,
+  발열 부정과 미지원 두통의 즉시 종료, 영어·혼합 언어, 숫자 체온, 프롬프트
+  인젝션과 범위 밖 입력
 
 각 시나리오는 기대 추출값, 상태, Rule ID, source ref, 추가 문진 필드, 검색 상태와
 보고서 생성 여부를 선언한다. 이는 합성 기술 oracle이며 의료 승인을 받은 독립 Golden
@@ -129,6 +133,14 @@ cd frontend
 flutter run -d chrome --web-port 3000
 ```
 
+코드 변경 후 이전 질문 흐름이 남아 있으면 backend를 `--reload`로 재시작하고
+Flutter의 `새 대화 시작`을 누른다. 다음 명령의 `process_started_at`으로 실행 시각을,
+`conversation_policy`로 유한 문진 정책 버전을 확인할 수 있다.
+
+```sh
+curl http://127.0.0.1:8000/health
+```
+
 사용자 화면에는 자연스러운 채팅, 확인된 PGHD, 추가 질문, 지금 해야 할 일, 근거에서
 확인한 쉬운 정보와 보고서 버튼만 표시한다. `contact_clinician` 또는
 `urgent_evaluation`에서는 합성 프로파일, 시간축 PGHD, 명시 수치, 원문, 위험 이력,
@@ -144,7 +156,7 @@ Rule, 고정 행동, 근거 locator와 artifact 버전을 결정론적으로 조
 2. `llm_rag`
 3. `llm_rule_rag_safety_control`
 
-빠른 4개 smoke와 전체 32개 실행 명령은 다음과 같다.
+빠른 4개 smoke와 전체 34개 실행 명령은 다음과 같다.
 
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
@@ -155,8 +167,8 @@ Rule, 고정 행동, 근거 locator와 artifact 버전을 결정론적으로 조
   --output data/ablation/results/multi-pghd-ollama-full-v0.1.json
 ```
 
-2026-07-20에 Ollama `qwen3.5:4b`와 `qwen3-embedding:0.6b:384`로 저장한 전체
-결과는 다음과 같다.
+아래 표는 2026-07-20에 32개 snapshot으로 저장한 기존 Ollama 결과다. 유한 종료
+시나리오 2개를 추가한 현재 34개 snapshot과 구분해 보존한다.
 
 | 지표 | LLM only | LLM + RAG | CareON 안전 통제 |
 |---|---:|---:|---:|

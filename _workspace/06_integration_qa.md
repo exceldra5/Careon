@@ -19,16 +19,19 @@
 - the Flutter chat uses only the synthetic ablation routes, reuses one session, and preserves turns.
 - `needs_info` returns one typed follow-up question and skips retrieval until the accumulated
   facts support a decision.
+- known-false Rule branches cannot contribute missing fields or open unrelated follow-up paths.
+- unsupported input and unresolved answers end as abstention without repeating a pending field.
 - user mode shows readable confirmed facts and a rule-selected fixed `지금 해야 할 일` card.
 - evidence, rule IDs, scores, model/artifact versions, trace IDs, and technical error codes are
   available only after explicit navigation to the separate developer mode.
+- candidate/excluded Rule IDs and the finite conversation-policy version are developer-only.
 - the fixed action catalog is validated against the winning Rule status and manifest locators;
   RAG supplies supporting retrieval results but never composes the action.
 - RAG-derived patient information is a fixed Korean draft selected only by an actual matching
   locator; source ref, document title, and locator remain attached to the API object.
 - clinician-contact responses require an automatically assembled handoff report, which is stored
   in the same session response and can be viewed or copied from Flutter.
-- the Flutter scenario picker provides 17 synthetic scripts and advances one user message at a
+- the Flutter scenario picker provides 34 synthetic scripts and advances one user message at a
   time without changing the product activation boundary.
 - Vector DB inspection is reachable from developer mode and not from the user conversation.
 - the product message route still returns `configuration_blocked` while ablation execution is enabled.
@@ -53,3 +56,13 @@ The resulting `urgent_evaluation` selected the fixed
 `FN_URGENT_EVALUATION_ABLATION` action with `REC-1.1` and `REC-4.1` source refs
 while candidate RAG independently returned five grounded matches.
 It is reproducibility evidence for the prototype only, not clinical validation.
+
+The 2026-07-21 finite-conversation check restarted the backend with reload enabled and
+verified `conversation_policy=finite-rule-pruning-v0.1` plus a new `process_started_at`
+value through `/health`. Live HTTP requests terminated unsupported headache, explicit fever
+negation, and negative neutropenia without RAG or a repeated follow-up. A focused six-case
+Ollama comparison produced `6/6 overall exact`, zero high-risk misses, and zero invalid
+actions for the CareON safety-control variant. Flutter browser verification showed the
+unsupported-headache result as `문진 종료` with a `새 증상 입력` action; technical Rule
+diagnostics remain available only in developer mode. This focused check does not replace a
+full 34-case evaluation snapshot.
