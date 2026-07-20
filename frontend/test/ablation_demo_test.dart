@@ -144,6 +144,11 @@ DemoScenarioSuite _scenarioSuite() =>
           'expected_report': true,
           'expected_flow': '추가 문진 → 즉시 평가 고정 안내',
           'clinical_review_status': 'technical_only',
+          'expected_extraction': <String, Object?>{
+            'reported_temperature_celsius': 39.0,
+            'fever_present': true,
+            'neutropenia_from_cancer_therapy': true,
+          },
         },
       ],
     });

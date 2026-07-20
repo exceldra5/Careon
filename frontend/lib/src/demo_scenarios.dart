@@ -19,6 +19,7 @@ class DemoChatScenario {
     required this.expectedReport,
     required this.expectedFlow,
     required this.clinicalReviewStatus,
+    required this.expectedExtraction,
   });
 
   factory DemoChatScenario.fromJson(Map<String, Object?> json) {
@@ -40,6 +41,7 @@ class DemoChatScenario {
       'expected_report',
       'expected_flow',
       'clinical_review_status',
+      'expected_extraction',
     });
     if (json['synthetic'] != true) {
       throw const FormatException('Scenario must be explicitly synthetic');
@@ -93,6 +95,9 @@ class DemoChatScenario {
       expectedReport: _requiredBool(json, 'expected_report'),
       expectedFlow: _requiredString(json, 'expected_flow'),
       clinicalReviewStatus: _requiredString(json, 'clinical_review_status'),
+      expectedExtraction: Map<String, Object?>.unmodifiable(
+        _objectMap(json['expected_extraction'], 'expected_extraction'),
+      ),
     );
   }
 
@@ -112,6 +117,7 @@ class DemoChatScenario {
   final bool expectedReport;
   final String expectedFlow;
   final String clinicalReviewStatus;
+  final Map<String, Object?> expectedExtraction;
 
   String get pghdDomain => pghdDomains.map(_domainLabel).join('·');
 

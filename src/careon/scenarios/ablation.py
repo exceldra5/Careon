@@ -39,6 +39,7 @@ class MultiPghdScenario(BaseModel):
     expected_report: bool
     expected_flow: str = Field(min_length=1, max_length=500)
     clinical_review_status: Literal["technical_only", "draft", "approved", "blocked"]
+    expected_extraction: dict[str, object]
 
     @model_validator(mode="after")
     def protect_support_boundaries(self) -> MultiPghdScenario:
@@ -61,6 +62,15 @@ class MultiPghdScenario(BaseModel):
             raise ValueError("report expectation must match clinician-contact status")
         if self.expected_retrieval_status == "grounded" and not self.expected_source_refs:
             raise ValueError("grounded scenario requires expected source references")
+        from careon.sessions.ablation import FeverInfectionExtraction
+
+        unknown_fields = set(self.expected_extraction) - set(
+            FeverInfectionExtraction.model_fields
+        )
+        if unknown_fields:
+            raise ValueError("scenario expected extraction contains unknown fields")
+        if any(value is None for value in self.expected_extraction.values()):
+            raise ValueError("scenario expected extraction must omit unknown values")
         return self
 
 
