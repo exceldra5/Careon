@@ -120,6 +120,7 @@ def _processor_sequence(
         searcher=searcher,
         llm_model="qwen3.5:4b",
         embedding_model="ollama/qwen3-embedding:0.6b:384",
+        vector_index_version="multi-pghd-v0.1-ablation",
     )
     return processor, searcher
 
@@ -298,6 +299,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             searcher=searcher,
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
+            vector_index_version="multi-pghd-v0.1-ablation",
         )
         first = processor.process("고열 39도야ㅠ", trace_id=uuid4())
 
@@ -388,6 +390,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             searcher=_UnavailableSearcher(),
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
+            vector_index_version="multi-pghd-v0.1-ablation",
         )
 
         result = processor.process(
@@ -449,6 +452,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             searcher=searcher,
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
+            vector_index_version="multi-pghd-v0.1-ablation",
         )
 
         result = processor.process("합성 입력", trace_id=uuid4())

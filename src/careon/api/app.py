@@ -538,6 +538,7 @@ def create_default_app() -> FastAPI:
             database_path=settings.ablation_vector_database,
             index_id=settings.ablation_vector_index_id,
             embedding=embedding,
+            expected_version=settings.ablation_vector_index_version,
         )
         if settings.ablation_demo_enabled:
             from careon.actions.ablation import AblationActionCatalogLoader
@@ -547,17 +548,17 @@ def create_default_app() -> FastAPI:
 
             ruleset = AblationRuleSetLoader().load(
                 Path("_workspace/fever-infection-clinical-rules-v0.1-ablation.json"),
-                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+                Path("data/evidence/manifest/ablation/multi-pghd-v0.1.json"),
             )
             action_catalog = AblationActionCatalogLoader().load(
                 Path("_workspace/fever-infection-fixed-actions-v0.1-ablation.json"),
                 ruleset,
-                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+                Path("data/evidence/manifest/ablation/multi-pghd-v0.1.json"),
             )
             patient_information_catalog = AblationPatientInformationCatalogLoader().load(
                 Path("_workspace/fever-infection-patient-information-v0.1-ablation.json"),
                 ruleset,
-                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+                Path("data/evidence/manifest/ablation/multi-pghd-v0.1.json"),
             )
             provider = ProviderFactory.create(
                 ProviderSettings(
@@ -574,6 +575,7 @@ def create_default_app() -> FastAPI:
                 searcher=vector_inspector,
                 llm_model=settings.ablation_llm_model,
                 embedding_model=embedding.model,
+                vector_index_version=settings.ablation_vector_index_version,
             )
     services = AppServices(
         session_storage=session_storage,

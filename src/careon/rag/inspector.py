@@ -81,6 +81,7 @@ class AblationVectorInspector:
         embedding: EmbeddingProvider,
         *,
         preview_characters: int = 280,
+        expected_version: str | None = None,
     ) -> None:
         if preview_characters < 1:
             raise ValueError("preview_characters must be positive")
@@ -88,6 +89,7 @@ class AblationVectorInspector:
         self._index_id = index_id
         self._embedding = embedding
         self._preview_characters = preview_characters
+        self._expected_version = expected_version
 
     def summary(self) -> VectorIndexSummary:
         store = self._open_store()
@@ -224,6 +226,14 @@ class AblationVectorInspector:
             raise VectorInspectorUnavailable("vector database schema is unavailable") from error
         if index is None:
             raise VectorInspectorUnavailable("ablation index does not exist")
+        if (
+            self._expected_version is not None
+            and str(index["version"]) != self._expected_version
+        ):
+            raise VectorInspectorUnavailable(
+                "ablation index version mismatch: "
+                f"expected {self._expected_version}, found {index['version']}"
+            )
         if index["status"] != IndexStatus.CANDIDATE.value:
             raise VectorInspectorUnavailable("inspector only supports a candidate ablation index")
         if not str(index["version"]).endswith("-ablation") or not str(

@@ -252,6 +252,7 @@ class AblationDemoProcessor:
         searcher: AblationSearcher,
         llm_model: str,
         embedding_model: str,
+        vector_index_version: str,
     ) -> None:
         if not ruleset.version.endswith("-ablation"):
             raise ValueError("ablation demo requires an ablation ruleset")
@@ -266,6 +267,7 @@ class AblationDemoProcessor:
             "rules": ruleset.version,
             "llm": llm_model,
             "embedding": embedding_model,
+            "vector_index": vector_index_version,
         }
 
     def process(
