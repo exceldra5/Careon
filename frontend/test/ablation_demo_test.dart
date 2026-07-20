@@ -935,6 +935,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('내 기록'), findsOneWidget);
       await tester.tap(find.byTooltip('내 기록'));
       await tester.pumpAndSettle();
       expect(find.text('병원 기록'), findsOneWidget);
