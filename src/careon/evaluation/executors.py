@@ -229,6 +229,11 @@ class CareonScenarioExecutor:
             status=result.status,
             rule_ids=tuple(hit.rule_id for hit in result.rule_hits),
             source_refs=tuple(dict.fromkeys(match.locator for match in result.matches)),
+            missing_fields=(
+                (result.follow_up_question.field,)
+                if result.follow_up_question is not None
+                else ()
+            ),
             retrieval_status=result.retrieval_status,
             action_generated=result.action is not None,
             report_generated=result.handoff_report is not None,

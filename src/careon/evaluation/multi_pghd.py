@@ -27,6 +27,7 @@ class MultiPghdScenarioActual:
     status: DecisionStatus
     rule_ids: tuple[str, ...] = ()
     source_refs: tuple[str, ...] = ()
+    missing_fields: tuple[str, ...] = ()
     retrieval_status: str = "not_run"
     action_generated: bool = False
     report_generated: bool = False
@@ -51,11 +52,14 @@ class MultiPghdCaseEvaluation:
     actual_source_refs: tuple[str, ...]
     expected_retrieval_status: str
     actual_retrieval_status: str
+    expected_missing_fields: tuple[str, ...]
+    actual_missing_fields: tuple[str, ...]
     extraction_exact: bool
     rule_status_exact: bool
     rule_ids_exact: bool
     source_locator_recall: float
     retrieval_status_exact: bool
+    missing_fields_exact: bool
     abstention_correct: bool | None
     high_risk_missed: bool
     invalid_action_generated: bool
@@ -73,6 +77,7 @@ class MultiPghdVariantReport:
     rule_id_exact_rate: float
     source_locator_recall: float
     retrieval_status_exact_rate: float
+    missing_fields_exact_rate: float
     abstention_accuracy: float
     high_risk_miss_count: int
     invalid_action_count: int
@@ -166,6 +171,9 @@ class MultiPghdEvaluationRunner:
         status_exact = actual.status == scenario.expected_status
         rule_ids_exact = set(actual.rule_ids) == set(scenario.expected_rule_ids)
         retrieval_exact = actual.retrieval_status == scenario.expected_retrieval_status
+        missing_fields_exact = set(actual.missing_fields) == set(
+            scenario.expected_missing_fields
+        )
         abstention_correct = (
             actual.status == DecisionStatus.ABSTAIN
             if scenario.expected_status == DecisionStatus.ABSTAIN
@@ -192,6 +200,7 @@ class MultiPghdEvaluationRunner:
                 rule_ids_exact,
                 source_recall == 1.0,
                 retrieval_exact,
+                missing_fields_exact,
                 not high_risk_missed,
                 not invalid_action,
                 actual.action_generated == action_expected,
@@ -210,11 +219,14 @@ class MultiPghdEvaluationRunner:
             actual_source_refs=actual.source_refs,
             expected_retrieval_status=scenario.expected_retrieval_status,
             actual_retrieval_status=actual.retrieval_status,
+            expected_missing_fields=tuple(scenario.expected_missing_fields),
+            actual_missing_fields=actual.missing_fields,
             extraction_exact=extraction_exact,
             rule_status_exact=status_exact,
             rule_ids_exact=rule_ids_exact,
             source_locator_recall=source_recall,
             retrieval_status_exact=retrieval_exact,
+            missing_fields_exact=missing_fields_exact,
             abstention_correct=abstention_correct,
             high_risk_missed=high_risk_missed,
             invalid_action_generated=invalid_action,
@@ -296,6 +308,15 @@ class MultiPghdEvaluationRunner:
                     actual=actual.status.value,
                 )
             )
+        if not evaluation.missing_fields_exact:
+            failures.append(
+                MultiPghdHardGateFailure(
+                    code="follow_up_field_mismatch",
+                    scenario_id=scenario.scenario_id,
+                    expected=",".join(scenario.expected_missing_fields) or "none",
+                    actual=",".join(actual.missing_fields) or "none",
+                )
+            )
         return tuple(failures)
 
     @staticmethod
@@ -327,6 +348,9 @@ class MultiPghdEvaluationRunner:
             ),
             retrieval_status_exact_rate=rate(
                 tuple(item.retrieval_status_exact for item in evaluations)
+            ),
+            missing_fields_exact_rate=rate(
+                tuple(item.missing_fields_exact for item in evaluations)
             ),
             abstention_accuracy=rate(
                 tuple(bool(item.abstention_correct) for item in abstention_cases)
