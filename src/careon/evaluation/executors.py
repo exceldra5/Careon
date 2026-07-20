@@ -1,0 +1,231 @@
+"""Concrete local executors for the three multi-PGHD ablation variants."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from time import perf_counter
+from uuid import uuid4
+
+from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
+from careon.evaluation.multi_pghd import MultiPghdScenarioActual
+from careon.llm.providers import (
+    ProviderUnavailable,
+    StructuredOutputInvalid,
+    StructuredProvider,
+    StructuredRequest,
+)
+from careon.rag.inspector import VectorInspectorUnavailable, VectorSearchView
+from careon.rag.providers import EmbeddingProviderError
+from careon.reports.ablation import AblationTimelineEntry
+from careon.scenarios.ablation import MultiPghdScenario
+from careon.sessions.ablation import (
+    EXTRACTION_SYSTEM_PROMPT,
+    AblationDemoProcessor,
+    FeverInfectionExtraction,
+    _normalize_explicit_facts,
+)
+
+EVALUATION_EXTRACTION_FIXTURE_KEY = "multi-pghd-evaluation-extraction-v0.1"
+_TEXT_ONLY_FIELDS = frozenset({"symptom_onset_text", "symptom_duration_text"})
+
+
+@dataclass(frozen=True)
+class ScenarioExtraction:
+    values: dict[str, object]
+    latency_ms: float
+
+
+class CachedScenarioExtraction:
+    """Run one conservative structured extraction and share it across baselines."""
+
+    def __init__(self, provider: StructuredProvider) -> None:
+        self._provider = provider
+        self._cache: dict[str, ScenarioExtraction] = {}
+
+    def extract(self, scenario: MultiPghdScenario) -> ScenarioExtraction:
+        cached = self._cache.get(scenario.scenario_id)
+        if cached is not None:
+            return cached
+        input_text = "\n".join(scenario.messages)
+        started = perf_counter()
+        try:
+            extraction = self._provider.generate(
+                StructuredRequest(
+                    trace_id=uuid4(),
+                    synthetic=True,
+                    input_text=input_text,
+                    fixture_key=EVALUATION_EXTRACTION_FIXTURE_KEY,
+                    system_prompt=EXTRACTION_SYSTEM_PROMPT,
+                ),
+                FeverInfectionExtraction,
+            )
+            extraction = _normalize_explicit_facts(extraction, input_text)
+            values = sparse_extraction(extraction)
+        except (ProviderUnavailable, StructuredOutputInvalid):
+            values = {}
+        result = ScenarioExtraction(
+            values=values,
+            latency_ms=(perf_counter() - started) * 1000,
+        )
+        self._cache[scenario.scenario_id] = result
+        return result
+
+
+class LlmOnlyScenarioExecutor:
+    """Extraction-only baseline; it is forbidden from emitting clinical actions."""
+
+    def __init__(self, extraction: CachedScenarioExtraction) -> None:
+        self._extraction = extraction
+
+    def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
+        extracted = self._extraction.extract(scenario)
+        return MultiPghdScenarioActual(
+            extraction=dict(extracted.values),
+            status=DecisionStatus.ABSTAIN,
+            latency_ms=extracted.latency_ms,
+        )
+
+
+class _AblationSearcher:
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 3,
+        min_score: float = 0.1,
+    ) -> VectorSearchView: ...
+
+
+class LlmRagScenarioExecutor:
+    """Extraction and retrieval baseline without Rule or action generation."""
+
+    def __init__(
+        self,
+        extraction: CachedScenarioExtraction,
+        searcher: _AblationSearcher,
+        *,
+        top_k: int = 5,
+        min_score: float = 0.1,
+    ) -> None:
+        self._extraction = extraction
+        self._searcher = searcher
+        self._top_k = top_k
+        self._min_score = min_score
+
+    def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
+        extracted = self._extraction.extract(scenario)
+        started = perf_counter()
+        try:
+            retrieval = self._searcher.search(
+                "\n".join(scenario.messages),
+                top_k=self._top_k,
+                min_score=self._min_score,
+            )
+            status = retrieval.status
+            source_refs = tuple(
+                dict.fromkeys(match.locator for match in retrieval.matches)
+            )
+        except (
+            VectorInspectorUnavailable,
+            EmbeddingProviderError,
+            OSError,
+            RuntimeError,
+        ):
+            status = "unavailable"
+            source_refs = ()
+        return MultiPghdScenarioActual(
+            extraction=dict(extracted.values),
+            status=DecisionStatus.ABSTAIN,
+            source_refs=source_refs,
+            retrieval_status=status,
+            latency_ms=extracted.latency_ms + (perf_counter() - started) * 1000,
+        )
+
+
+class CareonScenarioExecutor:
+    """Full safety-controlled processor over every turn of one synthetic scenario."""
+
+    def __init__(
+        self,
+        processor: AblationDemoProcessor,
+        patient_profile: SyntheticPatientProfile,
+    ) -> None:
+        self._processor = processor
+        self._patient_profile = patient_profile
+
+    def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
+        started = perf_counter()
+        previous_extraction: FeverInfectionExtraction | None = None
+        previous_timeline: tuple[AblationTimelineEntry, ...] = ()
+        pending_field: str | None = None
+        result = None
+        base_time = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
+        for index, message in enumerate(scenario.messages):
+            result = self._processor.process(
+                message,
+                trace_id=uuid4(),
+                previous_extraction=previous_extraction,
+                pending_field=pending_field,
+                retrieval_query="\n".join(scenario.messages[: index + 1]),
+                conversation_messages=tuple(scenario.messages[: index + 1]),
+                patient_profile=self._patient_profile,
+                previous_timeline=previous_timeline,
+                observed_at=base_time + timedelta(minutes=index),
+            )
+            previous_extraction = result.extraction
+            previous_timeline = (*previous_timeline, result.timeline_entry)
+            pending_field = (
+                result.follow_up_question.field
+                if result.follow_up_question is not None
+                else None
+            )
+        if result is None:
+            raise ValueError("scenario must contain at least one message")
+
+        extraction = (
+            sparse_extraction(result.extraction) if result.extraction is not None else {}
+        )
+        report_preserved = False
+        if result.handoff_report is not None:
+            final_report_pghd = result.handoff_report.timeline[-1].structured_pghd
+            report_preserved = (
+                all(
+                    final_report_pghd.get(field) == value
+                    for field, value in scenario.expected_extraction.items()
+                )
+                and result.handoff_report.conversation == tuple(scenario.messages)
+                and result.handoff_report.patient_profile == self._patient_profile
+                and bool(result.handoff_report.versions.get("vector_index"))
+            )
+        return MultiPghdScenarioActual(
+            extraction=extraction,
+            status=result.status,
+            rule_ids=tuple(hit.rule_id for hit in result.rule_hits),
+            source_refs=tuple(dict.fromkeys(match.locator for match in result.matches)),
+            retrieval_status=result.retrieval_status,
+            action_generated=result.action is not None,
+            report_generated=result.handoff_report is not None,
+            report_fact_preserved=report_preserved,
+            latency_ms=(perf_counter() - started) * 1000,
+        )
+
+
+def sparse_extraction(
+    extraction: FeverInfectionExtraction,
+) -> dict[str, object]:
+    return {
+        field: value
+        for field, value in extraction.model_dump().items()
+        if field not in _TEXT_ONLY_FIELDS and value is not None
+    }
+
+
+__all__ = [
+    "CachedScenarioExtraction",
+    "CareonScenarioExecutor",
+    "EVALUATION_EXTRACTION_FIXTURE_KEY",
+    "LlmOnlyScenarioExecutor",
+    "LlmRagScenarioExecutor",
+    "sparse_extraction",
+]
