@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from careon.actions.ablation import AblationAction, AblationActionCatalog
 from careon.api.contracts import DecisionStatus, RuleHitContract
 from careon.llm.providers import (
     ProviderUnavailable,
@@ -127,6 +128,7 @@ class AblationDemoResult:
     extraction: FeverInfectionExtraction | None
     missing_fields: tuple[str, ...]
     rule_hits: tuple[RuleHitContract, ...]
+    action: AblationAction | None
     retrieval_status: str
     matches: tuple[VectorSearchMatchView, ...]
     abstention_reason: str | None
@@ -144,6 +146,7 @@ class AblationDemoProcessor:
         *,
         provider: StructuredProvider,
         ruleset: RuleSet,
+        action_catalog: AblationActionCatalog,
         searcher: AblationSearcher,
         llm_model: str,
         embedding_model: str,
@@ -152,6 +155,7 @@ class AblationDemoProcessor:
             raise ValueError("ablation demo requires an ablation ruleset")
         self._provider = provider
         self._ruleset = ruleset
+        self._action_catalog = action_catalog
         self._searcher = searcher
         self._engine = DeterministicRuleEngine()
         self._versions = {
@@ -226,6 +230,11 @@ class AblationDemoProcessor:
             abstention_reason = retrieval_blocker
 
         follow_up_question = _select_follow_up_question(evaluation.missing_fields)
+        action = (
+            self._action_catalog.require(evaluation.fixed_message_id)
+            if evaluation.fixed_message_id is not None
+            else None
+        )
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
@@ -237,11 +246,16 @@ class AblationDemoProcessor:
                 RuleHitContract(rule_id=hit.rule_id, rule_version=hit.rule_version)
                 for hit in evaluation.hits
             ),
+            action=action,
             retrieval_status=retrieval_status,
             matches=matches,
             abstention_reason=abstention_reason,
             versions=dict(self._versions),
-            assistant_message=_assistant_message(evaluation.status, follow_up_question),
+            assistant_message=_assistant_message(
+                evaluation.status,
+                follow_up_question,
+                action,
+            ),
             follow_up_question=follow_up_question,
         )
 
@@ -254,6 +268,7 @@ class AblationDemoProcessor:
             extraction=None,
             missing_fields=(),
             rule_hits=(),
+            action=None,
             retrieval_status="not_run",
             matches=(),
             abstention_reason=reason,
@@ -355,14 +370,12 @@ def _select_follow_up_question(missing_fields: tuple[str, ...]) -> FollowUpQuest
 def _assistant_message(
     status: DecisionStatus,
     follow_up_question: FollowUpQuestion | None,
+    action: AblationAction | None,
 ) -> str:
     if status == DecisionStatus.NEEDS_INFO and follow_up_question is not None:
         return "입력 내용을 확인했습니다. 아래 질문에 답해 주세요."
-    if status in {DecisionStatus.URGENT_EVALUATION, DecisionStatus.CONTACT_CLINICIAN}:
-        return (
-            "입력된 합성 정보가 사전에 정의된 안전 규칙과 일치했습니다. "
-            "이 데모는 실제 의료 행동을 안내하지 않습니다."
-        )
+    if action is not None:
+        return action.title
     return "현재 입력만으로는 제한된 안내를 구성할 수 없습니다."
 
 

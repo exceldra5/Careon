@@ -50,6 +50,14 @@ class FollowUpQuestionContract(StrictContract):
     answer_type: Literal["yes_no"]
 
 
+class AblationActionContract(StrictContract):
+    message_id: str = Field(min_length=1)
+    urgency: Literal["immediate", "prompt"]
+    title: str = Field(min_length=1, max_length=500)
+    steps: list[str] = Field(min_length=1)
+    source_refs: list[str] = Field(min_length=1)
+
+
 class AblationMessageResponse(StrictContract):
     execution_mode: Literal["ablation"]
     synthetic: Literal[True]
@@ -58,6 +66,7 @@ class AblationMessageResponse(StrictContract):
     extraction: FeverInfectionExtractionContract | None
     missing_fields: list[str]
     rule_hits: list[RuleHitContract]
+    action: AblationActionContract | None
     retrieval_status: Literal[
         "grounded", "no_evidence", "configuration_blocked", "unavailable", "not_run"
     ]
@@ -74,11 +83,20 @@ class AblationMessageResponse(StrictContract):
             raise ValueError("needs_info requires a follow-up question")
         if self.status != DecisionStatus.NEEDS_INFO and self.follow_up_question is not None:
             raise ValueError("follow-up question requires needs_info")
+        action_statuses = {
+            DecisionStatus.URGENT_EVALUATION,
+            DecisionStatus.CONTACT_CLINICIAN,
+        }
+        if self.status in action_statuses and self.action is None:
+            raise ValueError("rule action status requires a fixed action")
+        if self.status not in action_statuses and self.action is not None:
+            raise ValueError("fixed action requires a rule action status")
         return self
 
 
 __all__ = [
     "AblationMatchContract",
+    "AblationActionContract",
     "AblationMessageRequest",
     "AblationMessageResponse",
     "FeverInfectionExtractionContract",

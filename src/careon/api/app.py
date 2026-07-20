@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 
 from careon import __version__
 from careon.api.ablation_contracts import (
+    AblationActionContract,
     AblationMatchContract,
     AblationMessageRequest,
     AblationMessageResponse,
@@ -172,6 +173,17 @@ def create_app(services: AppServices) -> FastAPI:
             ),
             missing_fields=list(result.missing_fields),
             rule_hits=list(result.rule_hits),
+            action=(
+                AblationActionContract(
+                    message_id=result.action.message_id,
+                    urgency=result.action.urgency,
+                    title=result.action.title,
+                    steps=list(result.action.steps),
+                    source_refs=list(result.action.source_refs),
+                )
+                if result.action is not None
+                else None
+            ),
             retrieval_status=result.retrieval_status,
             matches=[AblationMatchContract(**asdict(match)) for match in result.matches],
             abstention_reason=result.abstention_reason,
@@ -200,6 +212,9 @@ def create_app(services: AppServices) -> FastAPI:
                 ),
                 "missing_fields": list(result.missing_fields),
                 "rule_hits": [hit.model_dump(mode="json") for hit in result.rule_hits],
+                "action": (
+                    response.action.model_dump(mode="json") if response.action is not None else None
+                ),
                 "retrieval_status": result.retrieval_status,
                 "matches": [asdict(match) for match in result.matches],
                 "abstention_reason": result.abstention_reason,
@@ -379,8 +394,15 @@ def create_default_app() -> FastAPI:
             embedding=embedding,
         )
         if settings.ablation_demo_enabled:
+            from careon.actions.ablation import AblationActionCatalogLoader
+
             ruleset = AblationRuleSetLoader().load(
                 Path("_workspace/fever-infection-clinical-rules-v0.1-ablation.json"),
+                Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
+            )
+            action_catalog = AblationActionCatalogLoader().load(
+                Path("_workspace/fever-infection-fixed-actions-v0.1-ablation.json"),
+                ruleset,
                 Path("data/evidence/manifest/ablation/fever-infection-v0.1.json"),
             )
             provider = ProviderFactory.create(
@@ -393,6 +415,7 @@ def create_default_app() -> FastAPI:
             ablation_processor = AblationDemoProcessor(
                 provider=provider,
                 ruleset=ruleset,
+                action_catalog=action_catalog,
                 searcher=vector_inspector,
                 llm_model=settings.ablation_llm_model,
                 embedding_model=embedding.model,

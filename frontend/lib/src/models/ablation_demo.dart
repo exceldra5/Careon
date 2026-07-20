@@ -150,6 +150,50 @@ class AblationRuleHit {
   final String ruleVersion;
 }
 
+class AblationAction {
+  const AblationAction({
+    required this.messageId,
+    required this.urgency,
+    required this.title,
+    required this.steps,
+    required this.sourceRefs,
+  });
+
+  factory AblationAction.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'message_id',
+      'urgency',
+      'title',
+      'steps',
+      'source_refs',
+    });
+    final urgency = _requiredString(json, 'urgency');
+    if (urgency != 'immediate' && urgency != 'prompt') {
+      throw const FormatException('Unsupported action urgency');
+    }
+    final steps = _stringList(json['steps'], 'steps');
+    final sourceRefs = _stringList(json['source_refs'], 'source_refs');
+    if (steps.isEmpty || sourceRefs.isEmpty) {
+      throw const FormatException(
+        'Action requires steps and source references',
+      );
+    }
+    return AblationAction(
+      messageId: _requiredString(json, 'message_id'),
+      urgency: urgency,
+      title: _requiredString(json, 'title'),
+      steps: steps,
+      sourceRefs: sourceRefs,
+    );
+  }
+
+  final String messageId;
+  final String urgency;
+  final String title;
+  final List<String> steps;
+  final List<String> sourceRefs;
+}
+
 class AblationMatch {
   const AblationMatch({
     required this.chunkId,
@@ -223,6 +267,7 @@ class AblationDemoResponse {
     required this.extraction,
     required this.missingFields,
     required this.ruleHits,
+    required this.action,
     required this.retrievalStatus,
     required this.matches,
     required this.abstentionReason,
@@ -241,6 +286,7 @@ class AblationDemoResponse {
       'extraction',
       'missing_fields',
       'rule_hits',
+      'action',
       'retrieval_status',
       'matches',
       'abstention_reason',
@@ -255,6 +301,10 @@ class AblationDemoResponse {
     final rawExtraction = json['extraction'];
     final status = DecisionStatus.fromJson(_requiredString(json, 'status'));
     final rawFollowUpQuestion = json['follow_up_question'];
+    final rawAction = json['action'];
+    final action = rawAction == null
+        ? null
+        : AblationAction.fromJson(_objectMap(rawAction, 'action'));
     final followUpQuestion = rawFollowUpQuestion == null
         ? null
         : FollowUpQuestion.fromJson(
@@ -265,6 +315,16 @@ class AblationDemoResponse {
     }
     if (status != DecisionStatus.needsInfo && followUpQuestion != null) {
       throw const FormatException('follow-up question requires needs_info');
+    }
+    final actionStatuses = <DecisionStatus>{
+      DecisionStatus.urgentEvaluation,
+      DecisionStatus.contactClinician,
+    };
+    if (actionStatuses.contains(status) && action == null) {
+      throw const FormatException('Rule action status requires a fixed action');
+    }
+    if (!actionStatuses.contains(status) && action != null) {
+      throw const FormatException('Fixed action requires a rule action status');
     }
     return AblationDemoResponse(
       traceId: _requiredString(json, 'trace_id'),
@@ -279,6 +339,7 @@ class AblationDemoResponse {
         json['rule_hits'],
         'rule_hits',
       ).map(AblationRuleHit.fromJson).toList(growable: false),
+      action: action,
       retrievalStatus: _requiredString(json, 'retrieval_status'),
       matches: _objectList(
         json['matches'],
@@ -300,6 +361,7 @@ class AblationDemoResponse {
   final AblationExtraction? extraction;
   final List<String> missingFields;
   final List<AblationRuleHit> ruleHits;
+  final AblationAction? action;
   final String retrievalStatus;
   final List<AblationMatch> matches;
   final String? abstentionReason;

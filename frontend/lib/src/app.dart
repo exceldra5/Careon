@@ -233,7 +233,7 @@ class _DemoNotice extends StatelessWidget {
         SizedBox(width: 8),
         Text('합성 테스트 모드', style: TextStyle(fontWeight: FontWeight.w700)),
         SizedBox(width: 8),
-        Expanded(child: Text('실제 진단이나 의료 행동 안내를 제공하지 않습니다.')),
+        Expanded(child: Text('실제 진단이나 치료를 대신하지 않는 ablation 검증 화면입니다.')),
       ],
     ),
   );
@@ -351,13 +351,13 @@ class _UserResult extends StatelessWidget {
           const Divider(height: 28),
         ],
         Text('테스트 결과', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(_resultMessage(response.status)),
-        const SizedBox(height: 10),
-        const Text(
-          '이 화면은 실제 의료 대응 방법을 안내하지 않습니다.',
-          style: TextStyle(color: Color(0xFF5F6368)),
-        ),
+        if (response.action case final action?) ...[
+          const SizedBox(height: 10),
+          _ActionGuidance(action: action),
+        ] else ...[
+          const SizedBox(height: 8),
+          Text(_resultMessage(response.status)),
+        ],
       ],
     );
   }
@@ -370,6 +370,83 @@ class _UserResult extends StatelessWidget {
     DecisionStatus.selfCare => '입력한 합성 정보 처리가 완료되었습니다.',
     DecisionStatus.needsInfo => '추가 확인이 필요합니다.',
   };
+}
+
+class _ActionGuidance extends StatelessWidget {
+  const _ActionGuidance({required this.action});
+
+  final AblationAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.errorContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.error.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.priority_high_rounded, color: colors.error),
+              const SizedBox(width: 8),
+              Text(
+                '지금 해야 할 일',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: colors.error,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            action.title,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          ),
+          const SizedBox(height: 10),
+          for (final (index, step) in action.steps.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.error,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${index + 1}',
+                      style: TextStyle(
+                        color: colors.onError,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(step)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 2),
+          const Text(
+            '검토된 규칙이 선택한 고정 안내이며, AI가 행동 문구를 자유 생성하지 않습니다.',
+            style: TextStyle(color: Color(0xFF5F6368), fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _TypingIndicator extends StatelessWidget {

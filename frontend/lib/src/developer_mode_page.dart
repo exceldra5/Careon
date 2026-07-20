@@ -122,6 +122,11 @@ class _ResponseCard extends StatelessWidget {
             SelectableText('missing: $field'),
           for (final hit in response.ruleHits)
             SelectableText('rule: ${hit.ruleId} · ${hit.ruleVersion}'),
+          if (response.action case final action?) ...[
+            SelectableText('action: ${action.messageId} · ${action.urgency}'),
+            for (final sourceRef in action.sourceRefs)
+              SelectableText('action_source: $sourceRef'),
+          ],
           for (final version in response.versions.entries)
             SelectableText('${version.key}: ${version.value}'),
           if (response.abstentionReason case final reason?)
