@@ -1,7 +1,10 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/app.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
+import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
+import 'package:careon_web/src/pipeline_page.dart';
+import 'package:careon_web/src/records_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,6 +63,150 @@ class FakeCareonApi implements AblationDemoApi {
 }
 
 void main() {
+  testWidgets('submission mode exposes only patient-facing navigation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeCareonApi(), enableDeveloperTools: false),
+    );
+
+    for (final label in <String>[
+      '대화',
+      '내 기록',
+      '이전 대화',
+      '의료진 전달',
+      'CareON 작동 방식',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    for (final forbidden in <String>[
+      'ablation',
+      '합성',
+      '테스트',
+      '데모',
+      '개발자 모드',
+      'Vector DB',
+    ]) {
+      expect(find.textContaining(forbidden), findsNothing);
+    }
+    expect(
+      find.text('CareON은 의료진의 진단이나 치료를 대신하지 않습니다.'),
+      findsOneWidget,
+    );
+    expect(find.text('열이 39도예요'), findsOneWidget);
+  });
+
+  testWidgets('developer tools require an explicit app configuration', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeCareonApi(), enableDeveloperTools: true),
+    );
+
+    expect(find.text('테스트 시나리오'), findsOneWidget);
+    expect(find.text('개발자 모드'), findsOneWidget);
+  });
+
+  testWidgets('compact submission shell keeps all product destinations', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeCareonApi(), enableDeveloperTools: false),
+    );
+    await tester.tap(find.byTooltip('메뉴 열기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('대화'), findsOneWidget);
+    expect(find.text('내 기록'), findsOneWidget);
+    expect(find.text('이전 대화'), findsOneWidget);
+    expect(find.text('의료진 전달'), findsOneWidget);
+    expect(find.text('CareON 작동 방식'), findsOneWidget);
+    expect(find.text('개발자 모드'), findsNothing);
+  });
+
+  testWidgets('pipeline page explains all safety-controlled stages', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const MaterialApp(home: CareonPipelinePage(latestResponse: null)),
+    );
+
+    expect(find.byKey(const ValueKey('careon-pipeline-page')), findsOneWidget);
+    for (final stage in <String>[
+      '1. 입력 안전 확인',
+      '2. 건강 정보 정리',
+      '3. 안전 규칙 확인',
+      '4. 검토된 근거 검색',
+      '5. 이해하기 쉬운 설명',
+      '6. 대화·판정 이력 저장',
+    ]) {
+      expect(find.text(stage), findsOneWidget);
+    }
+    expect(find.text('추가 질문'), findsOneWidget);
+    expect(find.text('승인된 고정 안내'), findsOneWidget);
+    expect(find.text('답변 보류 또는 의료진 연결'), findsOneWidget);
+    expect(find.text('AI가 임의로 위험도를 결정하지 않습니다.'), findsOneWidget);
+  });
+
+  testWidgets('pipeline progress never marks free explanation for urgent flow', (
+    tester,
+  ) async {
+    final progress = CareonPipelineProgress.fromDecision(
+      status: DecisionStatus.urgentEvaluation,
+      retrievalStatus: 'grounded',
+      hasReport: true,
+    );
+
+    expect(progress.activeBranch, CareonPipelineBranch.fixedGuidance);
+    expect(progress.completedStages, contains(CareonPipelineStage.ruleCheck));
+    expect(
+      progress.completedStages,
+      isNot(contains(CareonPipelineStage.explanation)),
+    );
+    expect(progress.reportReady, isTrue);
+  });
+
+  testWidgets('records use patient-facing labels without changing stored data', (
+    tester,
+  ) async {
+    final record = SyntheticVisitRecord(
+      id: 'VISIT_TEST',
+      title: 'AML 퇴원 후 합성 내원 기록',
+      department: '혈액종양내과',
+      occurredAt: DateTime.utc(2026, 7, 21),
+      profile: const <String, Object?>{'fixture_id': 'VISIT_TEST'},
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CareonRecordsPage(
+          conversations: const <CachedConversationSummary>[],
+          visitRecords: <SyntheticVisitRecord>[record],
+          selectedVisitRecordId: record.id,
+        ),
+      ),
+    );
+
+    expect(record.title, contains('합성'));
+    expect(find.text('AML 퇴원 후 내원 기록'), findsOneWidget);
+    expect(find.text('기록 추가'), findsOneWidget);
+    expect(find.textContaining('합성'), findsNothing);
+    expect(find.textContaining('데모'), findsNothing);
+    expect(find.text('개인 식별정보는 입력하지 마세요.'), findsOneWidget);
+  });
+
   testWidgets('desktop layout keeps chat primary with a calm context rail', (
     tester,
   ) async {
