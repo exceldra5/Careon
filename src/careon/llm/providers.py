@@ -169,6 +169,7 @@ class OllamaStructuredProvider(StructuredProvider):
                 "messages": messages,
                 "format": output_model.model_json_schema(),
                 "stream": False,
+                "think": False,
                 "options": {"temperature": 0},
             },
             timeout_seconds=self._settings.timeout_seconds,
