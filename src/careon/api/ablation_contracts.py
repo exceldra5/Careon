@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, JsonValue, field_validator, model_validator
 
-from careon.api.contracts import DecisionStatus, RuleHitContract, StrictContract
+from careon.api.contracts import (
+    DecisionStatus,
+    RuleHitContract,
+    StrictContract,
+    SyntheticPatientProfile,
+)
 
 
 class AblationMessageRequest(StrictContract):
@@ -93,14 +99,44 @@ class AblationReportEvidenceContract(StrictContract):
     locator: str = Field(min_length=1)
 
 
+class AblationExplicitMeasurementContract(StrictContract):
+    name: str = Field(min_length=1)
+    value: float
+    unit: str = Field(min_length=1)
+
+
+class AblationTimelineEntryContract(StrictContract):
+    observed_at: datetime
+    original_text: str = Field(min_length=1, max_length=4000)
+    structured_pghd: dict[str, JsonValue]
+    symptom_onset_text: str | None = Field(default=None, max_length=200)
+    symptom_duration_text: str | None = Field(default=None, max_length=200)
+    explicit_measurements: list[AblationExplicitMeasurementContract]
+    certainty: Literal["confirmed", "uncertain"]
+    rule_hits: list[RuleHitContract]
+    status: DecisionStatus
+    versions: dict[str, str]
+
+
+class AblationRiskHistoryEntryContract(StrictContract):
+    observed_at: datetime
+    status: DecisionStatus
+    rule_hits: list[RuleHitContract]
+
+
 class AblationHandoffReportContract(StrictContract):
     report_id: str = Field(min_length=1)
     status: Literal["urgent_evaluation", "contact_clinician"]
     title: str = Field(min_length=1, max_length=500)
     confirmed_facts: list[str]
     conversation: list[str] = Field(min_length=1)
+    patient_profile: SyntheticPatientProfile
+    timeline: list[AblationTimelineEntryContract] = Field(min_length=1)
+    risk_history: list[AblationRiskHistoryEntryContract] = Field(min_length=1)
+    applied_rules: list[RuleHitContract]
     next_steps: list[str] = Field(min_length=1)
     evidence: list[AblationReportEvidenceContract]
+    versions: dict[str, str] = Field(min_length=1)
     markdown: str = Field(min_length=1, max_length=20000)
     notice: str = Field(min_length=1)
 
@@ -113,6 +149,7 @@ class AblationMessageResponse(StrictContract):
     extraction: FeverInfectionExtractionContract | None
     missing_fields: list[str]
     rule_hits: list[RuleHitContract]
+    timeline_entry: AblationTimelineEntryContract
     action: AblationActionContract | None
     patient_information: list[AblationPatientInformationContract] = Field(default_factory=list)
     handoff_report: AblationHandoffReportContract | None = None
@@ -152,11 +189,14 @@ class AblationMessageResponse(StrictContract):
 __all__ = [
     "AblationMatchContract",
     "AblationActionContract",
+    "AblationExplicitMeasurementContract",
     "AblationHandoffReportContract",
     "AblationMessageRequest",
     "AblationMessageResponse",
     "AblationPatientInformationContract",
     "AblationReportEvidenceContract",
+    "AblationRiskHistoryEntryContract",
+    "AblationTimelineEntryContract",
     "FeverInfectionExtractionContract",
     "FollowUpQuestionContract",
 ]

@@ -442,6 +442,156 @@ class AblationReportEvidence {
   final String locator;
 }
 
+class AblationExplicitMeasurement {
+  const AblationExplicitMeasurement({
+    required this.name,
+    required this.value,
+    required this.unit,
+  });
+
+  factory AblationExplicitMeasurement.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{'name', 'value', 'unit'});
+    return AblationExplicitMeasurement(
+      name: _requiredString(json, 'name'),
+      value: _requiredDouble(json, 'value'),
+      unit: _requiredString(json, 'unit'),
+    );
+  }
+
+  final String name;
+  final double value;
+  final String unit;
+}
+
+class AblationTimelineEntry {
+  const AblationTimelineEntry({
+    required this.observedAt,
+    required this.originalText,
+    required this.structuredPghd,
+    required this.symptomOnsetText,
+    required this.symptomDurationText,
+    required this.explicitMeasurements,
+    required this.certainty,
+    required this.ruleHits,
+    required this.status,
+    required this.versions,
+  });
+
+  factory AblationTimelineEntry.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'observed_at',
+      'original_text',
+      'structured_pghd',
+      'symptom_onset_text',
+      'symptom_duration_text',
+      'explicit_measurements',
+      'certainty',
+      'rule_hits',
+      'status',
+      'versions',
+    });
+    final certainty = _requiredString(json, 'certainty');
+    if (certainty != 'confirmed' && certainty != 'uncertain') {
+      throw const FormatException('Unsupported timeline certainty');
+    }
+    return AblationTimelineEntry(
+      observedAt: _requiredDateTime(json, 'observed_at'),
+      originalText: _requiredString(json, 'original_text'),
+      structuredPghd: _objectMap(json['structured_pghd'], 'structured_pghd'),
+      symptomOnsetText: _nullableString(
+        json['symptom_onset_text'],
+        'symptom_onset_text',
+      ),
+      symptomDurationText: _nullableString(
+        json['symptom_duration_text'],
+        'symptom_duration_text',
+      ),
+      explicitMeasurements: _objectList(
+        json['explicit_measurements'],
+        'explicit_measurements',
+      ).map(AblationExplicitMeasurement.fromJson).toList(growable: false),
+      certainty: certainty,
+      ruleHits: _objectList(
+        json['rule_hits'],
+        'rule_hits',
+      ).map(AblationRuleHit.fromJson).toList(growable: false),
+      status: DecisionStatus.fromJson(_requiredString(json, 'status')),
+      versions: _stringMap(json['versions'], 'versions'),
+    );
+  }
+
+  final DateTime observedAt;
+  final String originalText;
+  final Map<String, Object?> structuredPghd;
+  final String? symptomOnsetText;
+  final String? symptomDurationText;
+  final List<AblationExplicitMeasurement> explicitMeasurements;
+  final String certainty;
+  final List<AblationRuleHit> ruleHits;
+  final DecisionStatus status;
+  final Map<String, String> versions;
+}
+
+class AblationRiskHistoryEntry {
+  const AblationRiskHistoryEntry({
+    required this.observedAt,
+    required this.status,
+    required this.ruleHits,
+  });
+
+  factory AblationRiskHistoryEntry.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'observed_at',
+      'status',
+      'rule_hits',
+    });
+    return AblationRiskHistoryEntry(
+      observedAt: _requiredDateTime(json, 'observed_at'),
+      status: DecisionStatus.fromJson(_requiredString(json, 'status')),
+      ruleHits: _objectList(
+        json['rule_hits'],
+        'rule_hits',
+      ).map(AblationRuleHit.fromJson).toList(growable: false),
+    );
+  }
+
+  final DateTime observedAt;
+  final DecisionStatus status;
+  final List<AblationRuleHit> ruleHits;
+}
+
+class SyntheticPatientProfileView {
+  const SyntheticPatientProfileView(this.values);
+
+  factory SyntheticPatientProfileView.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'fixture_id',
+      'age_years',
+      'eln_risk_group',
+      'mrd_status',
+      'stem_cell_transplant_received',
+      'central_venous_catheter_present',
+      'latest_blood_test_date',
+      'anc',
+      'platelet',
+      'discharge_date',
+      'next_outpatient_date',
+    });
+    for (final key in const <String>['anc', 'platelet']) {
+      final value = json[key];
+      if (value != null) {
+        final measurement = _objectMap(value, key);
+        _rejectUnexpected(measurement, const <String>{'value', 'unit'});
+        _requiredDouble(measurement, 'value');
+        _requiredString(measurement, 'unit');
+      }
+    }
+    return SyntheticPatientProfileView(Map.unmodifiable(json));
+  }
+
+  final Map<String, Object?> values;
+}
+
 class AblationHandoffReport {
   const AblationHandoffReport({
     required this.reportId,
@@ -449,8 +599,13 @@ class AblationHandoffReport {
     required this.title,
     required this.confirmedFacts,
     required this.conversation,
+    required this.patientProfile,
+    required this.timeline,
+    required this.riskHistory,
+    required this.appliedRules,
     required this.nextSteps,
     required this.evidence,
+    required this.versions,
     required this.markdown,
     required this.notice,
   });
@@ -462,8 +617,13 @@ class AblationHandoffReport {
       'title',
       'confirmed_facts',
       'conversation',
+      'patient_profile',
+      'timeline',
+      'risk_history',
+      'applied_rules',
       'next_steps',
       'evidence',
+      'versions',
       'markdown',
       'notice',
     });
@@ -484,11 +644,27 @@ class AblationHandoffReport {
       title: _requiredString(json, 'title'),
       confirmedFacts: _stringList(json['confirmed_facts'], 'confirmed_facts'),
       conversation: conversation,
+      patientProfile: SyntheticPatientProfileView.fromJson(
+        _objectMap(json['patient_profile'], 'patient_profile'),
+      ),
+      timeline: _objectList(
+        json['timeline'],
+        'timeline',
+      ).map(AblationTimelineEntry.fromJson).toList(growable: false),
+      riskHistory: _objectList(
+        json['risk_history'],
+        'risk_history',
+      ).map(AblationRiskHistoryEntry.fromJson).toList(growable: false),
+      appliedRules: _objectList(
+        json['applied_rules'],
+        'applied_rules',
+      ).map(AblationRuleHit.fromJson).toList(growable: false),
       nextSteps: nextSteps,
       evidence: _objectList(
         json['evidence'],
         'evidence',
       ).map(AblationReportEvidence.fromJson).toList(growable: false),
+      versions: _stringMap(json['versions'], 'versions'),
       markdown: _requiredString(json, 'markdown'),
       notice: _requiredString(json, 'notice'),
     );
@@ -499,8 +675,13 @@ class AblationHandoffReport {
   final String title;
   final List<String> confirmedFacts;
   final List<String> conversation;
+  final SyntheticPatientProfileView patientProfile;
+  final List<AblationTimelineEntry> timeline;
+  final List<AblationRiskHistoryEntry> riskHistory;
+  final List<AblationRuleHit> appliedRules;
   final List<String> nextSteps;
   final List<AblationReportEvidence> evidence;
+  final Map<String, String> versions;
   final String markdown;
   final String notice;
 }
@@ -578,6 +759,7 @@ class AblationDemoResponse {
     required this.extraction,
     required this.missingFields,
     required this.ruleHits,
+    required this.timelineEntry,
     required this.action,
     required this.patientInformation,
     required this.handoffReport,
@@ -599,6 +781,7 @@ class AblationDemoResponse {
       'extraction',
       'missing_fields',
       'rule_hits',
+      'timeline_entry',
       'action',
       'patient_information',
       'handoff_report',
@@ -670,6 +853,9 @@ class AblationDemoResponse {
         json['rule_hits'],
         'rule_hits',
       ).map(AblationRuleHit.fromJson).toList(growable: false),
+      timelineEntry: AblationTimelineEntry.fromJson(
+        _objectMap(json['timeline_entry'], 'timeline_entry'),
+      ),
       action: action,
       patientInformation: _objectList(
         json['patient_information'],
@@ -697,6 +883,7 @@ class AblationDemoResponse {
   final AblationExtraction? extraction;
   final List<String> missingFields;
   final List<AblationRuleHit> ruleHits;
+  final AblationTimelineEntry timelineEntry;
   final AblationAction? action;
   final List<AblationPatientInformation> patientInformation;
   final AblationHandoffReport? handoffReport;
@@ -715,6 +902,13 @@ String _requiredString(Map<String, Object?> json, String key) {
     throw FormatException('$key is invalid');
   }
   return value;
+}
+
+DateTime _requiredDateTime(Map<String, Object?> json, String key) {
+  final value = _requiredString(json, key);
+  final parsed = DateTime.tryParse(value);
+  if (parsed == null) throw FormatException('$key is invalid');
+  return parsed;
 }
 
 String? _nullableString(Object? value, String key) {

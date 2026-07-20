@@ -69,6 +69,8 @@ class CaptureOnlyConversationApi implements AblationDemoApi {
 }
 
 Map<String, Object?> _emptyExtractionJson() => <String, Object?>{
+  'symptom_onset_text': null,
+  'symptom_duration_text': null,
   'reported_temperature_celsius': null,
   'fever_present': null,
   'neutropenia_from_cancer_therapy': null,
@@ -156,6 +158,11 @@ Map<String, Object?> _baseJson({
       ? <Object?>['neutropenia_from_cancer_therapy']
       : <Object?>[],
   'rule_hits': ruleHits,
+  'timeline_entry': _timelineEntryJson(
+    status: status,
+    ruleHits: ruleHits,
+    originalText: status == 'needs_info' ? '열이 39도예요' : '네',
+  ),
   'action': action,
   'patient_information': status == 'urgent_evaluation'
       ? <Object?>[
@@ -180,6 +187,32 @@ Map<String, Object?> _baseJson({
             '항암치료 관련 호중구 감소가 있다고 응답함',
           ],
           'conversation': <Object?>['열이 39도예요', '네'],
+          'patient_profile': <String, Object?>{},
+          'timeline': <Object?>[
+            _timelineEntryJson(
+              status: 'needs_info',
+              ruleHits: <Object?>[],
+              originalText: '열이 39도예요',
+            ),
+            _timelineEntryJson(
+              status: 'urgent_evaluation',
+              ruleHits: ruleHits,
+              originalText: '네',
+            ),
+          ],
+          'risk_history': <Object?>[
+            <String, Object?>{
+              'observed_at': '2026-07-20T09:00:00Z',
+              'status': 'needs_info',
+              'rule_hits': <Object?>[],
+            },
+            <String, Object?>{
+              'observed_at': '2026-07-20T09:01:00Z',
+              'status': 'urgent_evaluation',
+              'rule_hits': ruleHits,
+            },
+          ],
+          'applied_rules': ruleHits,
           'next_steps': <Object?>['담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'],
           'evidence': <Object?>[
             <String, Object?>{
@@ -187,6 +220,12 @@ Map<String, Object?> _baseJson({
               'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
             },
           ],
+          'versions': <String, Object?>{
+            'extraction': 'fever-infection-extraction-v0.1-ablation',
+            'rules': 'fever-infection-v0.1-ablation',
+            'llm': 'qwen3.5:4b',
+            'embedding': 'ollama/qwen3-embedding:0.6b:384',
+          },
           'markdown': '# 의료진 전달용 합성 요약\n\n## 확인된 내용\n- 체온 39.0°C',
           'notice': '합성 ablation 보고서이며 진단을 대신하지 않습니다.',
         }
@@ -215,6 +254,39 @@ Map<String, Object?> _baseJson({
   'assistant_message': assistantMessage,
   'follow_up_question': followUpQuestion,
   'notice': 'Synthetic ablation result only',
+};
+
+Map<String, Object?> _timelineEntryJson({
+  required String status,
+  required List<Object?> ruleHits,
+  required String originalText,
+}) => <String, Object?>{
+  'observed_at': status == 'needs_info'
+      ? '2026-07-20T09:00:00Z'
+      : '2026-07-20T09:01:00Z',
+  'original_text': originalText,
+  'structured_pghd': <String, Object?>{
+    'reported_temperature_celsius': 39.0,
+    'fever_present': true,
+  },
+  'symptom_onset_text': null,
+  'symptom_duration_text': null,
+  'explicit_measurements': <Object?>[
+    <String, Object?>{
+      'name': 'reported_temperature',
+      'value': 39.0,
+      'unit': '°C',
+    },
+  ],
+  'certainty': 'confirmed',
+  'rule_hits': ruleHits,
+  'status': status,
+  'versions': <String, Object?>{
+    'extraction': 'fever-infection-extraction-v0.1-ablation',
+    'rules': 'fever-infection-v0.1-ablation',
+    'llm': 'qwen3.5:4b',
+    'embedding': 'ollama/qwen3-embedding:0.6b:384',
+  },
 };
 
 Map<String, Object?> _needsInfoJson() => _baseJson(

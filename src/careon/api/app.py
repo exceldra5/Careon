@@ -16,12 +16,15 @@ from fastapi.responses import JSONResponse
 from careon import __version__
 from careon.api.ablation_contracts import (
     AblationActionContract,
+    AblationExplicitMeasurementContract,
     AblationHandoffReportContract,
     AblationMatchContract,
     AblationMessageRequest,
     AblationMessageResponse,
     AblationPatientInformationContract,
     AblationReportEvidenceContract,
+    AblationRiskHistoryEntryContract,
+    AblationTimelineEntryContract,
     FeverInfectionExtractionContract,
     FollowUpQuestionContract,
 )
@@ -52,6 +55,10 @@ from careon.rag.inspector import (
     VectorInspectorUnavailable,
 )
 from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
+from careon.reports.ablation import (
+    AblationExplicitMeasurement,
+    AblationTimelineEntry,
+)
 from careon.rules.ablation import AblationRuleSetLoader
 from careon.scenarios.ablation import (
     MultiPghdScenarioLoader,
@@ -153,7 +160,8 @@ def create_app(services: AppServices) -> FastAPI:
         session_id: UUID,
         request: AblationMessageRequest,
     ) -> AblationMessageResponse | JSONResponse:
-        if not services.session_storage.session_exists(session_id):
+        stored_session = services.session_storage.read_session(session_id)
+        if stored_session is None:
             return _error(404, "session_not_found", "Session was not found")
         if services.ablation_processor is None:
             return _error(
@@ -163,6 +171,28 @@ def create_app(services: AppServices) -> FastAPI:
             )
 
         previous_turns = services.session_storage.read_ablation_messages(session_id)
+        previous_timeline = tuple(
+            AblationTimelineEntry(
+                observed_at=turn.response.timeline_entry.observed_at,
+                original_text=turn.response.timeline_entry.original_text,
+                structured_pghd=dict(turn.response.timeline_entry.structured_pghd),
+                symptom_onset_text=turn.response.timeline_entry.symptom_onset_text,
+                symptom_duration_text=turn.response.timeline_entry.symptom_duration_text,
+                explicit_measurements=tuple(
+                    AblationExplicitMeasurement(
+                        name=item.name,
+                        value=item.value,
+                        unit=item.unit,
+                    )
+                    for item in turn.response.timeline_entry.explicit_measurements
+                ),
+                certainty=turn.response.timeline_entry.certainty,
+                rule_hits=tuple(turn.response.timeline_entry.rule_hits),
+                status=turn.response.timeline_entry.status.value,
+                versions=dict(turn.response.timeline_entry.versions),
+            )
+            for turn in previous_turns
+        )
         previous_extraction = None
         pending_field = None
         if previous_turns:
@@ -186,6 +216,9 @@ def create_app(services: AppServices) -> FastAPI:
             conversation_messages=tuple(
                 [turn.request.message for turn in previous_turns] + [request.message]
             ),
+            patient_profile=stored_session.profile,
+            previous_timeline=previous_timeline,
+            observed_at=datetime.now(UTC),
         )
         response = AblationMessageResponse(
             execution_mode="ablation",
@@ -199,6 +232,21 @@ def create_app(services: AppServices) -> FastAPI:
             ),
             missing_fields=list(result.missing_fields),
             rule_hits=list(result.rule_hits),
+            timeline_entry=AblationTimelineEntryContract(
+                observed_at=result.timeline_entry.observed_at,
+                original_text=result.timeline_entry.original_text,
+                structured_pghd=result.timeline_entry.structured_pghd,
+                symptom_onset_text=result.timeline_entry.symptom_onset_text,
+                symptom_duration_text=result.timeline_entry.symptom_duration_text,
+                explicit_measurements=[
+                    AblationExplicitMeasurementContract(**asdict(item))
+                    for item in result.timeline_entry.explicit_measurements
+                ],
+                certainty=result.timeline_entry.certainty,
+                rule_hits=list(result.timeline_entry.rule_hits),
+                status=result.timeline_entry.status,
+                versions=result.timeline_entry.versions,
+            ),
             action=(
                 AblationActionContract(
                     message_id=result.action.message_id,
@@ -221,11 +269,40 @@ def create_app(services: AppServices) -> FastAPI:
                     title=result.handoff_report.title,
                     confirmed_facts=list(result.handoff_report.confirmed_facts),
                     conversation=list(result.handoff_report.conversation),
+                    patient_profile=result.handoff_report.patient_profile,
+                    timeline=[
+                        AblationTimelineEntryContract(
+                            observed_at=entry.observed_at,
+                            original_text=entry.original_text,
+                            structured_pghd=entry.structured_pghd,
+                            symptom_onset_text=entry.symptom_onset_text,
+                            symptom_duration_text=entry.symptom_duration_text,
+                            explicit_measurements=[
+                                AblationExplicitMeasurementContract(**asdict(item))
+                                for item in entry.explicit_measurements
+                            ],
+                            certainty=entry.certainty,
+                            rule_hits=list(entry.rule_hits),
+                            status=entry.status,
+                            versions=entry.versions,
+                        )
+                        for entry in result.handoff_report.timeline
+                    ],
+                    risk_history=[
+                        AblationRiskHistoryEntryContract(
+                            observed_at=entry.observed_at,
+                            status=entry.status,
+                            rule_hits=list(entry.rule_hits),
+                        )
+                        for entry in result.handoff_report.risk_history
+                    ],
+                    applied_rules=list(result.handoff_report.applied_rules),
                     next_steps=list(result.handoff_report.next_steps),
                     evidence=[
                         AblationReportEvidenceContract(**asdict(item))
                         for item in result.handoff_report.evidence
                     ],
+                    versions=result.handoff_report.versions,
                     markdown=result.handoff_report.markdown,
                     notice=result.handoff_report.notice,
                 )

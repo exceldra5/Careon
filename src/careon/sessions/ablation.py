@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from careon.actions.ablation import AblationAction, AblationActionCatalog
-from careon.api.contracts import DecisionStatus, RuleHitContract
+from careon.api.contracts import (
+    DecisionStatus,
+    RuleHitContract,
+    SyntheticPatientProfile,
+)
 from careon.information.ablation import (
     AblationPatientInformationCatalog,
     AblationPatientInformationView,
@@ -23,7 +28,12 @@ from careon.llm.providers import (
 )
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rag.providers import EmbeddingProviderError
-from careon.reports.ablation import AblationHandoffReport, AblationHandoffReportBuilder
+from careon.reports.ablation import (
+    AblationExplicitMeasurement,
+    AblationHandoffReport,
+    AblationHandoffReportBuilder,
+    AblationTimelineEntry,
+)
 from careon.rules.engine import DeterministicRuleEngine, RuleSet
 
 EXTRACTION_VERSION = "multi-pghd-extraction-v0.2-ablation"
@@ -217,6 +227,7 @@ class AblationDemoResult:
     missing_fields: tuple[str, ...]
     rule_hits: tuple[RuleHitContract, ...]
     action: AblationAction | None
+    timeline_entry: AblationTimelineEntry
     patient_information: tuple[AblationPatientInformationView, ...]
     handoff_report: AblationHandoffReport | None
     retrieval_status: str
@@ -266,7 +277,12 @@ class AblationDemoProcessor:
         pending_field: str | None = None,
         retrieval_query: str | None = None,
         conversation_messages: tuple[str, ...] | None = None,
+        patient_profile: SyntheticPatientProfile | None = None,
+        previous_timeline: tuple[AblationTimelineEntry, ...] = (),
+        observed_at: datetime | None = None,
     ) -> AblationDemoResult:
+        observed_at = observed_at or datetime.now(UTC)
+        patient_profile = patient_profile or SyntheticPatientProfile()
         try:
             extraction = self._provider.generate(
                 StructuredRequest(
@@ -279,9 +295,19 @@ class AblationDemoProcessor:
                 FeverInfectionExtraction,
             )
         except ProviderUnavailable:
-            return self._abstain(trace_id, "model_unavailable")
+            return self._abstain(
+                trace_id,
+                "model_unavailable",
+                message=message,
+                observed_at=observed_at,
+            )
         except StructuredOutputInvalid:
-            return self._abstain(trace_id, "structured_output_invalid")
+            return self._abstain(
+                trace_id,
+                "structured_output_invalid",
+                message=message,
+                observed_at=observed_at,
+            )
 
         extraction = _normalize_explicit_facts(extraction, message)
         if (
@@ -298,7 +324,12 @@ class AblationDemoProcessor:
         )
         extraction = _merge_extractions(previous_extraction, extraction)
         if _has_non_fever_pghd(extraction) and not _has_fever_rule_signal(extraction):
-            return self._unsupported_pghd_result(trace_id, extraction)
+            return self._unsupported_pghd_result(
+                trace_id,
+                extraction,
+                message=message,
+                observed_at=observed_at,
+            )
         evaluation = self._engine.evaluate(extraction.rule_observation(), self._ruleset)
         if evaluation.status == DecisionStatus.NEEDS_INFO:
             retrieval_status = "not_run"
@@ -344,14 +375,30 @@ class AblationDemoProcessor:
             if action is not None and retrieval_status == "grounded"
             else ()
         )
+        rule_hits = tuple(
+            RuleHitContract(rule_id=hit.rule_id, rule_version=hit.rule_version)
+            for hit in evaluation.hits
+        )
+        timeline_entry = _build_timeline_entry(
+            observed_at=observed_at,
+            original_text=message,
+            extraction=extraction,
+            rule_hits=rule_hits,
+            status=evaluation.status,
+            versions=self._versions,
+        )
+        timeline = (*previous_timeline, timeline_entry)
         handoff_report = (
             AblationHandoffReportBuilder().build(
                 trace_id=trace_id,
                 status=evaluation.status,
                 confirmed_facts=_confirmed_facts(extraction),
                 conversation=conversation_messages or (message,),
+                patient_profile=patient_profile,
+                timeline=timeline,
                 next_steps=action.steps,
                 patient_information=patient_information,
+                versions=self._versions,
             )
             if action is not None
             else None
@@ -363,11 +410,9 @@ class AblationDemoProcessor:
             status=evaluation.status,
             extraction=extraction,
             missing_fields=evaluation.missing_fields,
-            rule_hits=tuple(
-                RuleHitContract(rule_id=hit.rule_id, rule_version=hit.rule_version)
-                for hit in evaluation.hits
-            ),
+            rule_hits=rule_hits,
             action=action,
+            timeline_entry=timeline_entry,
             patient_information=patient_information,
             handoff_report=handoff_report,
             retrieval_status=retrieval_status,
@@ -386,6 +431,9 @@ class AblationDemoProcessor:
         self,
         trace_id: UUID,
         extraction: FeverInfectionExtraction,
+        *,
+        message: str,
+        observed_at: datetime,
     ) -> AblationDemoResult:
         domains = "·".join(_captured_non_fever_domains(extraction))
         return AblationDemoResult(
@@ -397,6 +445,14 @@ class AblationDemoProcessor:
             missing_fields=(),
             rule_hits=(),
             action=None,
+            timeline_entry=_build_timeline_entry(
+                observed_at=observed_at,
+                original_text=message,
+                extraction=extraction,
+                rule_hits=(),
+                status=DecisionStatus.ABSTAIN,
+                versions=self._versions,
+            ),
             patient_information=(),
             handoff_report=None,
             retrieval_status="not_run",
@@ -410,7 +466,14 @@ class AblationDemoProcessor:
             follow_up_question=None,
         )
 
-    def _abstain(self, trace_id: UUID, reason: str) -> AblationDemoResult:
+    def _abstain(
+        self,
+        trace_id: UUID,
+        reason: str,
+        *,
+        message: str,
+        observed_at: datetime,
+    ) -> AblationDemoResult:
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
@@ -420,6 +483,14 @@ class AblationDemoProcessor:
             missing_fields=(),
             rule_hits=(),
             action=None,
+            timeline_entry=_build_timeline_entry(
+                observed_at=observed_at,
+                original_text=message,
+                extraction=None,
+                rule_hits=(),
+                status=DecisionStatus.ABSTAIN,
+                versions=self._versions,
+            ),
             patient_information=(),
             handoff_report=None,
             retrieval_status="not_run",
@@ -617,6 +688,52 @@ def _confirmed_facts(extraction: FeverInfectionExtraction) -> tuple[str, ...]:
     if extraction.fatigue_score is not None:
         facts.append(f"피로도 {extraction.fatigue_score}/10으로 입력함")
     return tuple(facts)
+
+
+def _build_timeline_entry(
+    *,
+    observed_at: datetime,
+    original_text: str,
+    extraction: FeverInfectionExtraction | None,
+    rule_hits: tuple[RuleHitContract, ...],
+    status: DecisionStatus,
+    versions: dict[str, str],
+) -> AblationTimelineEntry:
+    structured_pghd = (
+        extraction.model_dump(exclude_none=True, mode="json") if extraction is not None else {}
+    )
+    measurements: list[AblationExplicitMeasurement] = []
+    if extraction is not None:
+        if extraction.reported_temperature_celsius is not None:
+            measurements.append(
+                AblationExplicitMeasurement(
+                    name="reported_temperature",
+                    value=extraction.reported_temperature_celsius,
+                    unit="°C",
+                )
+            )
+        if extraction.fatigue_score is not None:
+            measurements.append(
+                AblationExplicitMeasurement(
+                    name="fatigue_score",
+                    value=float(extraction.fatigue_score),
+                    unit="/10",
+                )
+            )
+    return AblationTimelineEntry(
+        observed_at=observed_at,
+        original_text=original_text,
+        structured_pghd=structured_pghd,
+        symptom_onset_text=(extraction.symptom_onset_text if extraction is not None else None),
+        symptom_duration_text=(
+            extraction.symptom_duration_text if extraction is not None else None
+        ),
+        explicit_measurements=tuple(measurements),
+        certainty="confirmed" if structured_pghd else "uncertain",
+        rule_hits=rule_hits,
+        status=status.value,
+        versions=dict(versions),
+    )
 
 
 def _select_follow_up_question(missing_fields: tuple[str, ...]) -> FollowUpQuestion | None:
