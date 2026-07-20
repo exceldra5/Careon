@@ -357,6 +357,38 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIn("판단하기 어렵습니다", result.assistant_message)
         self.assertIn("다른 증상이나 변화", result.assistant_message)
 
+    def test_qualitative_fatigue_after_headache_requests_and_records_score(self) -> None:
+        processor, searcher = _processor_sequence([{}, {}, {}])
+
+        headache = processor.process("두통이 있어", trace_id=uuid4())
+        fatigue = processor.process(
+            "심한 피로도 있는 것 같아",
+            trace_id=uuid4(),
+            previous_extraction=headache.extraction,
+        )
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, fatigue.status)
+        self.assertIsNotNone(fatigue.follow_up_question)
+        assert fatigue.follow_up_question is not None
+        self.assertEqual("fatigue_score", fatigue.follow_up_question.field)
+        self.assertEqual("scale_0_10", fatigue.follow_up_question.answer_type)
+        self.assertIn("0~10점", fatigue.follow_up_question.text)
+
+        scored = processor.process(
+            "8점 정도야",
+            trace_id=uuid4(),
+            previous_extraction=fatigue.extraction,
+            pending_field=fatigue.follow_up_question.field,
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, scored.status)
+        self.assertEqual("clinical_domain_not_configured", scored.abstention_reason)
+        assert scored.extraction is not None
+        self.assertEqual(8, scored.extraction.fatigue_score)
+        self.assertIn("피로도", scored.assistant_message)
+        self.assertIn("기록", scored.assistant_message)
+        self.assertEqual([], searcher.queries)
+
     def test_explicit_fever_absence_closes_the_fever_branch(self) -> None:
         processor, searcher = _processor({})
 
