@@ -3,7 +3,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
@@ -67,40 +67,26 @@ class _RecordingSearcher:
         )
 
 
-def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _RecordingSearcher]:
+_EXTRACTION_FIELDS = tuple(FeverInfectionExtraction.model_fields)
+
+
+def _extraction_payload(fields: dict[str, object]) -> dict[str, object | None]:
+    unknown = set(fields) - set(_EXTRACTION_FIELDS)
+    if unknown:
+        raise AssertionError(f"unknown extraction fixture fields: {sorted(unknown)}")
+    return {field: fields.get(field) for field in _EXTRACTION_FIELDS}
+
+
+def _processor_sequence(
+    responses: list[dict[str, object]],
+) -> tuple[AblationDemoProcessor, _RecordingSearcher]:
     provider = FakeStructuredProvider(
         {
             "fever-infection-ablation-v0.1": [
-                {
-                    "reported_temperature_celsius": fields.pop(
-                        "reported_temperature_celsius", None
-                    ),
-                    "fever_present": fields.pop("fever_present", None),
-                    "neutropenia_from_cancer_therapy": fields.pop(
-                        "neutropenia_from_cancer_therapy", None
-                    ),
-                    "outpatient_febrile_neutropenia_treatment": fields.pop(
-                        "outpatient_febrile_neutropenia_treatment", None
-                    ),
-                    "no_defervescence_after_2_to_3_days": fields.pop(
-                        "no_defervescence_after_2_to_3_days", None
-                    ),
-                    "fever_recurrence_after_defervescence": fields.pop(
-                        "fever_recurrence_after_defervescence", None
-                    ),
-                    "new_infection_signs_present": fields.pop("new_infection_signs_present", None),
-                    "induction_therapy_for_acute_leukemia": fields.pop(
-                        "induction_therapy_for_acute_leukemia", None
-                    ),
-                    "outpatient_management_planned": fields.pop(
-                        "outpatient_management_planned", None
-                    ),
-                }
+                _extraction_payload(fields) for fields in responses
             ]
         }
     )
-    if fields:
-        raise AssertionError(f"unknown extraction fixture fields: {sorted(fields)}")
     searcher = _RecordingSearcher()
     processor = AblationDemoProcessor(
         provider=provider,
@@ -110,6 +96,10 @@ def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _Recor
         embedding_model="ollama/qwen3-embedding:0.6b:384",
     )
     return processor, searcher
+
+
+def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _RecordingSearcher]:
+    return _processor_sequence([fields])
 
 
 class AblationDemoProcessorTests(unittest.TestCase):
@@ -165,8 +155,36 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual("grounded", result.retrieval_status)
         self.assertEqual("ASCO-IDSA-FN-2018#REC-1.1", result.matches[0].locator)
         self.assertEqual(["열이 39도예요"], searcher.queries)
+        self.assertEqual(
+            "neutropenia_from_cancer_therapy",
+            result.follow_up_question.field,
+        )
+        self.assertNotIn("neutropenia_from_cancer_therapy", result.follow_up_question.text)
         self.assertNotIn("action", result.__dict__)
         self.assertNotIn("fixed_message", result.__dict__)
+
+    def test_affirmative_follow_up_merges_prior_facts_and_reaches_rule(self) -> None:
+        processor, _ = _processor_sequence(
+            [
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {},
+            ]
+        )
+        first = processor.process("열이 39도예요", trace_id=uuid4())
+
+        second = processor.process(
+            "네",
+            trace_id=uuid4(),
+            previous_extraction=first.extraction,
+            pending_field=first.follow_up_question.field,
+        )
+
+        assert second.extraction is not None
+        self.assertEqual(39.0, second.extraction.reported_temperature_celsius)
+        self.assertTrue(second.extraction.fever_present)
+        self.assertTrue(second.extraction.neutropenia_from_cancer_therapy)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, second.status)
+        self.assertIsNone(second.follow_up_question)
 
     def test_explicit_fever_and_therapy_related_neutropenia_hits_existing_rule(self) -> None:
         processor, _ = _processor(
@@ -288,6 +306,51 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertEqual(503, response.status_code)
         self.assertEqual("ablation_processor_unavailable", response.json()["code"])
         unconfigured.close()
+
+    def test_ablation_session_persists_and_reuses_multi_turn_context(self) -> None:
+        processor, _ = _processor_sequence(
+            [
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {},
+            ]
+        )
+        root = Path(self.temporary_directory.name)
+        multi_turn = TestClient(
+            create_app(
+                AppServices(
+                    session_storage=self.session_storage,
+                    audit_storage=self.audit_storage,
+                    artifact_gate=_AlwaysBlockedGate(),
+                    activation_manifest_path=root / "missing.json",
+                    ablation_processor=processor,
+                )
+            )
+        )
+        session = multi_turn.post(
+            "/api/v1/ablation/sessions",
+            json={"synthetic": True, "profile": {}},
+        )
+        session_id = session.json()["session_id"]
+
+        first = multi_turn.post(
+            f"/api/v1/ablation/sessions/{session_id}/messages",
+            json={"synthetic": True, "message": "열이 39도예요"},
+        )
+        second = multi_turn.post(
+            f"/api/v1/ablation/sessions/{session_id}/messages",
+            json={"synthetic": True, "message": "네"},
+        )
+
+        self.assertEqual("needs_info", first.json()["status"])
+        self.assertEqual(
+            "neutropenia_from_cancer_therapy",
+            first.json()["follow_up_question"]["field"],
+        )
+        self.assertEqual("urgent_evaluation", second.json()["status"])
+        self.assertEqual(39.0, second.json()["extraction"]["reported_temperature_celsius"])
+        turns = self.session_storage.read_ablation_messages(UUID(session_id))
+        self.assertEqual(2, len(turns))
+        multi_turn.close()
 
 
 if __name__ == "__main__":
