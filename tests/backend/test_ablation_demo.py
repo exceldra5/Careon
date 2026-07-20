@@ -358,6 +358,10 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual("fever-infection-v0.1-ablation", result.versions["rules"])
         self.assertEqual("qwen3.5:4b", result.versions["llm"])
         self.assertEqual("ollama/qwen3-embedding:0.6b:384", result.versions["embedding"])
+        self.assertEqual(
+            "multi-pghd-v0.1-ablation",
+            result.versions["vector_index"],
+        )
 
     def test_retrieval_failure_never_removes_rule_selected_fixed_action(self) -> None:
         ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)

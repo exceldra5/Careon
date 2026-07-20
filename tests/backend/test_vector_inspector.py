@@ -193,6 +193,17 @@ class VectorInspectorTests(unittest.TestCase):
         with self.assertRaisesRegex(VectorInspectorUnavailable, "ablation"):
             inspector.summary()
 
+    def test_expected_index_version_mismatch_is_rejected(self) -> None:
+        inspector = AblationVectorInspector(
+            database_path=self.database_path,
+            index_id="FIXTURE_INDEX_ABLATION",
+            embedding=self.embedding,
+            expected_version="different-v2-ablation",
+        )
+
+        with self.assertRaisesRegex(VectorInspectorUnavailable, "version mismatch"):
+            inspector.summary()
+
 
 class VectorInspectorApiTests(unittest.TestCase):
     def setUp(self) -> None:
