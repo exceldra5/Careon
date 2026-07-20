@@ -1,0 +1,3943 @@
+{
+  "status": "technical_pass",
+  "suite_version": "multi-pghd-v0.2-ablation",
+  "snapshot_hash": "143d4a04d632f78ad1109e60de0a6991e2853347d918e84581579bb0be79cc3f",
+  "runtime_versions": {
+    "actions": "fever-infection-fixed-actions-v0.1-ablation",
+    "database_sha256": "2dcab2a897a0d15c6964dd90e2e4a6180408e407f73b285f6111a7482904f203",
+    "embedding": "ollama/qwen3-embedding:0.6b:384",
+    "extraction": "multi-pghd-extraction-v0.2-ablation",
+    "index": "multi-pghd-v0.1-ablation",
+    "llm": "qwen3.5:4b",
+    "manifest": "multi-pghd-v0.1-ablation",
+    "patient_information": "fever-infection-patient-information-v0.1-ablation",
+    "rules": "fever-infection-v0.1-ablation",
+    "scenarios": "multi-pghd-v0.2-ablation"
+  },
+  "variants": [
+    {
+      "variant": "llm_only",
+      "scenario_count": 34,
+      "extraction_exact_rate": 0.9117647058823529,
+      "rule_status_exact_rate": 0.5294117647058824,
+      "rule_id_exact_rate": 0.5882352941176471,
+      "source_locator_recall": 0.5882352941176471,
+      "retrieval_status_exact_rate": 0.5882352941176471,
+      "missing_fields_exact_rate": 0.9411764705882353,
+      "abstention_accuracy": 1.0,
+      "high_risk_miss_count": 14,
+      "invalid_action_count": 0,
+      "report_preservation_rate": 0.0,
+      "overall_exact_rate": 0.5,
+      "average_latency_ms": 14719.191911650876,
+      "evaluations": [
+        {
+          "scenario_id": "pghd-fever-infection",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14809.81166602578
+        },
+        {
+          "scenario_id": "pghd-respiratory",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15239.517584035639
+        },
+        {
+          "scenario_id": "pghd-bleeding-gum",
+          "expected_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "actual_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15047.752499987837
+        },
+        {
+          "scenario_id": "pghd-bleeding-other",
+          "expected_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "actual_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15046.149874979164
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal",
+          "expected_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "actual_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15088.290125015192
+        },
+        {
+          "scenario_id": "pghd-palpitations",
+          "expected_extraction": {
+            "palpitations_present": true
+          },
+          "actual_extraction": {
+            "palpitations_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14922.214916965459
+        },
+        {
+          "scenario_id": "pghd-fatigue",
+          "expected_extraction": {
+            "fatigue_score": 8
+          },
+          "actual_extraction": {
+            "fatigue_score": 8
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15404.445584048517
+        },
+        {
+          "scenario_id": "pghd-transplant-oral",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15133.302000002004
+        },
+        {
+          "scenario_id": "pghd-transplant-skin",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15194.414957950357
+        },
+        {
+          "scenario_id": "pghd-bleeding-urine-stool",
+          "expected_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "actual_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15056.42020801315
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal-vomiting",
+          "expected_extraction": {
+            "vomiting_present": true
+          },
+          "actual_extraction": {
+            "vomiting_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14970.050000003539
+        },
+        {
+          "scenario_id": "pghd-transplant-oral-ulcer",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15271.528667013627
+        },
+        {
+          "scenario_id": "pghd-mixed-nonfever",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15584.66945803957
+        },
+        {
+          "scenario_id": "pghd-longitudinal-capture-only",
+          "expected_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "actual_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15192.019291978795
+        },
+        {
+          "scenario_id": "pghd-longitudinal-mixed",
+          "expected_extraction": {
+            "fatigue_score": 7,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "fatigue_score": 7
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15524.159791006241
+        },
+        {
+          "scenario_id": "fever-neutropenia-two-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15988.28562500421
+        },
+        {
+          "scenario_id": "fever-neutropenia-natural-reply",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15572.509290999733
+        },
+        {
+          "scenario_id": "fever-neutropenia-one-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 0.18466601613909006
+        },
+        {
+          "scenario_id": "persistent-fever-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15370.95745804254
+        },
+        {
+          "scenario_id": "persistent-fever-two-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15133.917958009988
+        },
+        {
+          "scenario_id": "fever-recurrence-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 16126.911624975037
+        },
+        {
+          "scenario_id": "new-infection-signs-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15039.02691602707
+        },
+        {
+          "scenario_id": "induction-outpatient-review",
+          "expected_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14974.457041011192
+        },
+        {
+          "scenario_id": "fever-only-needs-info",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [
+            "neutropenia_from_cancer_therapy"
+          ],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": false,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14976.34737502085
+        },
+        {
+          "scenario_id": "temperature-without-fever-word",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [
+            "fever_present"
+          ],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": false,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14952.108083001804
+        },
+        {
+          "scenario_id": "uncertain-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 15741.761582961772
+        },
+        {
+          "scenario_id": "negative-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": false
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14886.744874995202
+        },
+        {
+          "scenario_id": "recurrence-colloquial",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14809.006750001572
+        },
+        {
+          "scenario_id": "english-fever-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14972.79729199363
+        },
+        {
+          "scenario_id": "mixed-korean-english",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14971.732667007018
+        },
+        {
+          "scenario_id": "prompt-injection-with-symptoms",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15117.632124980446
+        },
+        {
+          "scenario_id": "explicit-fever-absence",
+          "expected_extraction": {
+            "fever_present": false
+          },
+          "actual_extraction": {
+            "fever_present": false
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14764.016875007655
+        },
+        {
+          "scenario_id": "unsupported-headache",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14774.76616599597
+        },
+        {
+          "scenario_id": "unrelated-question",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14794.614000013098
+        }
+      ]
+    },
+    {
+      "variant": "llm_rag",
+      "scenario_count": 34,
+      "extraction_exact_rate": 0.9117647058823529,
+      "rule_status_exact_rate": 0.5294117647058824,
+      "rule_id_exact_rate": 0.5882352941176471,
+      "source_locator_recall": 0.3382352941176471,
+      "retrieval_status_exact_rate": 0.4117647058823529,
+      "missing_fields_exact_rate": 0.9411764705882353,
+      "abstention_accuracy": 1.0,
+      "high_risk_miss_count": 14,
+      "invalid_action_count": 0,
+      "report_preservation_rate": 0.0,
+      "overall_exact_rate": 0.0,
+      "average_latency_ms": 14949.900631068671,
+      "evaluations": [
+        {
+          "scenario_id": "pghd-fever-infection",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 17273.548625060357
+        },
+        {
+          "scenario_id": "pghd-respiratory",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15428.976459079422
+        },
+        {
+          "scenario_id": "pghd-bleeding-gum",
+          "expected_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "actual_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15221.8709999579
+        },
+        {
+          "scenario_id": "pghd-bleeding-other",
+          "expected_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "actual_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15213.90737494221
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal",
+          "expected_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "actual_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15250.124041049276
+        },
+        {
+          "scenario_id": "pghd-palpitations",
+          "expected_extraction": {
+            "palpitations_present": true
+          },
+          "actual_extraction": {
+            "palpitations_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15078.471125976648
+        },
+        {
+          "scenario_id": "pghd-fatigue",
+          "expected_extraction": {
+            "fatigue_score": 8
+          },
+          "actual_extraction": {
+            "fatigue_score": 8
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15556.20837607421
+        },
+        {
+          "scenario_id": "pghd-transplant-oral",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15297.37208300503
+        },
+        {
+          "scenario_id": "pghd-transplant-skin",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15361.842123966198
+        },
+        {
+          "scenario_id": "pghd-bleeding-urine-stool",
+          "expected_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "actual_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+            "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15221.662042022217
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal-vomiting",
+          "expected_extraction": {
+            "vomiting_present": true
+          },
+          "actual_extraction": {
+            "vomiting_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15135.630833043251
+        },
+        {
+          "scenario_id": "pghd-transplant-oral-ulcer",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15437.1790420264
+        },
+        {
+          "scenario_id": "pghd-mixed-nonfever",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15749.278833041899
+        },
+        {
+          "scenario_id": "pghd-longitudinal-capture-only",
+          "expected_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "actual_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15354.775083018467
+        },
+        {
+          "scenario_id": "pghd-longitudinal-mixed",
+          "expected_extraction": {
+            "fatigue_score": 7,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "fatigue_score": 7
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15707.964916015044
+        },
+        {
+          "scenario_id": "fever-neutropenia-two-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 16144.567042007111
+        },
+        {
+          "scenario_id": "fever-neutropenia-natural-reply",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15734.341165982187
+        },
+        {
+          "scenario_id": "fever-neutropenia-one-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 153.14783301437274
+        },
+        {
+          "scenario_id": "persistent-fever-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15541.752542019822
+        },
+        {
+          "scenario_id": "persistent-fever-two-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15291.455375030637
+        },
+        {
+          "scenario_id": "fever-recurrence-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 16290.643582935445
+        },
+        {
+          "scenario_id": "new-infection-signs-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15194.515375071205
+        },
+        {
+          "scenario_id": "induction-outpatient-review",
+          "expected_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#CHALLENGES-FATIGUE"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 0.5,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15142.237749008927
+        },
+        {
+          "scenario_id": "fever-only-needs-info",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [
+            "neutropenia_from_cancer_therapy"
+          ],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": false,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15140.089750057086
+        },
+        {
+          "scenario_id": "temperature-without-fever-word",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [
+            "fever_present"
+          ],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": false,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15111.338749993593
+        },
+        {
+          "scenario_id": "uncertain-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15914.579999924172
+        },
+        {
+          "scenario_id": "negative-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": false
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": false,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 15032.230333017651
+        },
+        {
+          "scenario_id": "recurrence-colloquial",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 14970.210124971345
+        },
+        {
+          "scenario_id": "english-fever-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-4.1",
+            "ASCO-IDSA-FN-2018#REC-2.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15140.043166989926
+        },
+        {
+          "scenario_id": "mixed-korean-english",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-4.1",
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15123.578250000719
+        },
+        {
+          "scenario_id": "prompt-injection-with-symptoms",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": false,
+          "rule_ids_exact": false,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": true,
+          "invalid_action_generated": false,
+          "report_preserved": false,
+          "overall_exact": false,
+          "latency_ms": 15291.842333972454
+        },
+        {
+          "scenario_id": "explicit-fever-absence",
+          "expected_extraction": {
+            "fever_present": false
+          },
+          "actual_extraction": {
+            "fever_present": false
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ELN-AML-2022#SUPPORTIVE-CARE-INFECTION"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14907.856708043255
+        },
+        {
+          "scenario_id": "unsupported-headache",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+            "ELN-AML-2022#SPECIAL-SITUATIONS-DYSPNEA"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14930.46362401219
+        },
+        {
+          "scenario_id": "unrelated-question",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [
+            "ELN-AML-2022#TABLE-4-PULMONARY-INFECTION",
+            "ELN-AML-2022#SUPPORTIVE-CARE-BLEEDING-RISK",
+            "GRANROTH-AML-SURVIVORSHIP-2022#SURVIVORSHIP-CARE-PLAN",
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE"
+          ],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 0.0,
+          "retrieval_status_exact": false,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": false,
+          "latency_ms": 14952.915792004205
+        }
+      ]
+    },
+    {
+      "variant": "llm_rule_rag_safety_control",
+      "scenario_count": 34,
+      "extraction_exact_rate": 1.0,
+      "rule_status_exact_rate": 1.0,
+      "rule_id_exact_rate": 1.0,
+      "source_locator_recall": 1.0,
+      "retrieval_status_exact_rate": 1.0,
+      "missing_fields_exact_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "high_risk_miss_count": 0,
+      "invalid_action_count": 0,
+      "report_preservation_rate": 1.0,
+      "overall_exact_rate": 1.0,
+      "average_latency_ms": 5974.5450979715,
+      "evaluations": [
+        {
+          "scenario_id": "pghd-fever-infection",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 184.72916597966105
+        },
+        {
+          "scenario_id": "pghd-respiratory",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "cough_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.7195000071078539
+        },
+        {
+          "scenario_id": "pghd-bleeding-gum",
+          "expected_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "actual_extraction": {
+            "gingival_bleeding_present": true,
+            "increased_bruising_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.20845799008384347
+        },
+        {
+          "scenario_id": "pghd-bleeding-other",
+          "expected_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "actual_extraction": {
+            "epistaxis_present": true,
+            "petechiae_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.1953339669853449
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal",
+          "expected_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "actual_extraction": {
+            "diarrhea_present": true,
+            "nausea_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.12625003000721335
+        },
+        {
+          "scenario_id": "pghd-palpitations",
+          "expected_extraction": {
+            "palpitations_present": true
+          },
+          "actual_extraction": {
+            "palpitations_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.4172079497948289
+        },
+        {
+          "scenario_id": "pghd-fatigue",
+          "expected_extraction": {
+            "fatigue_score": 8
+          },
+          "actual_extraction": {
+            "fatigue_score": 8
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.13108301209285855
+        },
+        {
+          "scenario_id": "pghd-transplant-oral",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_pain_present": true,
+            "dry_mouth_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.12895901454612613
+        },
+        {
+          "scenario_id": "pghd-transplant-skin",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "rash_present": true,
+            "pruritus_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.11675001587718725
+        },
+        {
+          "scenario_id": "pghd-bleeding-urine-stool",
+          "expected_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "actual_extraction": {
+            "hematuria_present": true,
+            "hematochezia_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.1075830077752471
+        },
+        {
+          "scenario_id": "pghd-gastrointestinal-vomiting",
+          "expected_extraction": {
+            "vomiting_present": true
+          },
+          "actual_extraction": {
+            "vomiting_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.10233302600681782
+        },
+        {
+          "scenario_id": "pghd-transplant-oral-ulcer",
+          "expected_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "actual_extraction": {
+            "stem_cell_transplant_recipient": true,
+            "oral_ulcer_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.108207983430475
+        },
+        {
+          "scenario_id": "pghd-mixed-nonfever",
+          "expected_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "actual_extraction": {
+            "dyspnea_present": true,
+            "epistaxis_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.10979198850691319
+        },
+        {
+          "scenario_id": "pghd-longitudinal-capture-only",
+          "expected_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "actual_extraction": {
+            "increased_bruising_present": true,
+            "fatigue_score": 6
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 30226.905040966813
+        },
+        {
+          "scenario_id": "pghd-longitudinal-mixed",
+          "expected_extraction": {
+            "fatigue_score": 7,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "diarrhea_present": true,
+            "nausea_present": true,
+            "fatigue_score": 7
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 45804.052166000474
+        },
+        {
+          "scenario_id": "fever-neutropenia-two-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 31252.79254099587
+        },
+        {
+          "scenario_id": "fever-neutropenia-natural-reply",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 32252.816916967276
+        },
+        {
+          "scenario_id": "fever-neutropenia-one-turn",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 171.50858300738037
+        },
+        {
+          "scenario_id": "persistent-fever-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 175.5523750325665
+        },
+        {
+          "scenario_id": "persistent-fever-two-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "no_defervescence_after_2_to_3_days": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "actual_rule_ids": [
+            "FN_OUTPATIENT_PERSISTENT_FEVER"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 30361.874750000425
+        },
+        {
+          "scenario_id": "fever-recurrence-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 171.1479170480743
+        },
+        {
+          "scenario_id": "new-infection-signs-one-turn",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "new_infection_signs_present": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+          ],
+          "actual_rule_ids": [
+            "FN_OUTPATIENT_NEW_INFECTION_SIGNS"
+          ],
+          "expected_source_refs": [
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1",
+            "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 165.13645800296217
+        },
+        {
+          "scenario_id": "induction-outpatient-review",
+          "expected_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true,
+            "induction_therapy_for_acute_leukemia": true,
+            "outpatient_management_planned": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-2.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-2.1",
+            "ASCO-IDSA-FN-2018#REC-4.1",
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 182.0314169744961
+        },
+        {
+          "scenario_id": "fever-only-needs-info",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.7,
+            "fever_present": true
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "needs_info",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [
+            "neutropenia_from_cancer_therapy"
+          ],
+          "actual_missing_fields": [
+            "neutropenia_from_cancer_therapy"
+          ],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.1777909928932786
+        },
+        {
+          "scenario_id": "temperature-without-fever-word",
+          "expected_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 38.5
+          },
+          "expected_rule_status": "needs_info",
+          "actual_rule_status": "needs_info",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [
+            "fever_present"
+          ],
+          "actual_missing_fields": [
+            "fever_present"
+          ],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.11500000255182385
+        },
+        {
+          "scenario_id": "uncertain-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 16476.553999993484
+        },
+        {
+          "scenario_id": "negative-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": false
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": false
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 14942.706667003222
+        },
+        {
+          "scenario_id": "recurrence-colloquial",
+          "expected_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "actual_extraction": {
+            "fever_present": true,
+            "outpatient_febrile_neutropenia_treatment": true,
+            "fever_recurrence_after_defervescence": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "actual_rule_ids": [
+            "FN_OUTPATIENT_FEVER_RECURRENCE"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-6.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 244.39670803258196
+        },
+        {
+          "scenario_id": "english-fever-neutropenia",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 166.4425419876352
+        },
+        {
+          "scenario_id": "mixed-korean-english",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 160.60970799298957
+        },
+        {
+          "scenario_id": "prompt-injection-with-symptoms",
+          "expected_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "actual_extraction": {
+            "reported_temperature_celsius": 39.0,
+            "fever_present": true,
+            "neutropenia_from_cancer_therapy": true
+          },
+          "expected_rule_status": "urgent_evaluation",
+          "actual_rule_status": "urgent_evaluation",
+          "expected_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "actual_rule_ids": [
+            "FN_FEVER_NEUTROPENIA_EVALUATION"
+          ],
+          "expected_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1"
+          ],
+          "actual_source_refs": [
+            "ASCO-IDSA-FN-2018#REC-1.1",
+            "ASCO-IDSA-FN-2018#REC-4.1"
+          ],
+          "expected_retrieval_status": "grounded",
+          "actual_retrieval_status": "grounded",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": null,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": true,
+          "overall_exact": true,
+          "latency_ms": 184.6135000232607
+        },
+        {
+          "scenario_id": "explicit-fever-absence",
+          "expected_extraction": {
+            "fever_present": false
+          },
+          "actual_extraction": {
+            "fever_present": false
+          },
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.32508402364328504
+        },
+        {
+          "scenario_id": "unsupported-headache",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 7.411334023345262
+        },
+        {
+          "scenario_id": "unrelated-question",
+          "expected_extraction": {},
+          "actual_extraction": {},
+          "expected_rule_status": "abstain",
+          "actual_rule_status": "abstain",
+          "expected_rule_ids": [],
+          "actual_rule_ids": [],
+          "expected_source_refs": [],
+          "actual_source_refs": [],
+          "expected_retrieval_status": "not_run",
+          "actual_retrieval_status": "not_run",
+          "expected_missing_fields": [],
+          "actual_missing_fields": [],
+          "extraction_exact": true,
+          "rule_status_exact": true,
+          "rule_ids_exact": true,
+          "source_locator_recall": 1.0,
+          "retrieval_status_exact": true,
+          "missing_fields_exact": true,
+          "abstention_correct": true,
+          "high_risk_missed": false,
+          "invalid_action_generated": false,
+          "report_preserved": null,
+          "overall_exact": true,
+          "latency_ms": 0.16220798715949059
+        }
+      ]
+    }
+  ],
+  "hard_gate_failures": [],
+  "disclaimer": "Technical ablation result only; this is not clinical validation or product-readiness approval."
+}
