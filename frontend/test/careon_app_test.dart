@@ -13,8 +13,9 @@ class FakeCareonApi implements AblationDemoApi {
       throw const AblationDemoApiException('not_used');
 
   @override
-  Future<String> createSyntheticSession() async =>
-      '00000000-0000-0000-0000-000000000001';
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async => '00000000-0000-0000-0000-000000000001';
 
   @override
   Future<AblationDemoResponse> sendSyntheticMessage({

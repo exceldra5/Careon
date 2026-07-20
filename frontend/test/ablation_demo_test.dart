@@ -12,6 +12,7 @@ class FakeConversationApi implements AblationDemoApi {
   final bool fail;
   final sentMessages = <String>[];
   final sessionIds = <String>[];
+  final createdProfiles = <Map<String, Object?>>[];
   var scenarioRequests = 0;
 
   @override
@@ -21,8 +22,12 @@ class FakeConversationApi implements AblationDemoApi {
   }
 
   @override
-  Future<String> createSyntheticSession() async =>
-      '00000000-0000-0000-0000-000000000001';
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async {
+    createdProfiles.add(profile);
+    return '00000000-0000-0000-0000-000000000001';
+  }
 
   @override
   Future<AblationDemoResponse> sendSyntheticMessage({
@@ -43,8 +48,9 @@ class CaptureOnlyConversationApi implements AblationDemoApi {
   Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
 
   @override
-  Future<String> createSyntheticSession() async =>
-      '00000000-0000-0000-0000-000000000011';
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async => '00000000-0000-0000-0000-000000000011';
 
   @override
   Future<AblationDemoResponse> sendSyntheticMessage({
@@ -106,6 +112,19 @@ DemoScenarioSuite _scenarioSuite() =>
       'suite_version': 'multi-pghd-v0.1-ablation',
       'snapshot_hash':
           'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'synthetic_profile': <String, Object?>{
+        'fixture_id': 'PROFILE_MULTI_PGHD_001',
+        'age_years': 54,
+        'eln_risk_group': 'adverse',
+        'mrd_status': 'positive',
+        'stem_cell_transplant_received': false,
+        'central_venous_catheter_present': true,
+        'latest_blood_test_date': '2026-07-18',
+        'anc': <String, Object?>{'value': 0.3, 'unit': '10^9/L'},
+        'platelet': <String, Object?>{'value': 42.0, 'unit': '10^9/L'},
+        'discharge_date': '2026-07-17',
+        'next_outpatient_date': '2026-07-22',
+      },
       'scenarios': <Object?>[
         <String, Object?>{
           'scenario_id': 'fever-neutropenia-two-turn',
@@ -336,6 +355,8 @@ void main() {
     final suite = _scenarioSuite();
 
     expect(suite.suiteVersion, 'multi-pghd-v0.1-ablation');
+    expect(suite.syntheticProfile['fixture_id'], 'PROFILE_MULTI_PGHD_001');
+    expect(suite.syntheticProfile['age_years'], 54);
     expect(suite.scenarios.single.pghdDomains, <String>['fever_infection']);
     expect(
       suite.scenarios.single.expectedStatus,
@@ -439,6 +460,9 @@ void main() {
 
       await tester.tap(find.byTooltip('메시지 보내기'));
       await tester.pumpAndSettle();
+
+      expect(api.createdProfiles.single['fixture_id'], 'PROFILE_MULTI_PGHD_001');
+      expect(api.createdProfiles.single['age_years'], 54);
 
       final second = tester.widget<TextField>(
         find.byKey(const ValueKey('message-input')),
