@@ -144,6 +144,7 @@ class StructuredProviderTests(unittest.TestCase):
         call = transport.calls[0]
         self.assertEqual("http://127.0.0.1:11434/api/chat", call["url"])
         self.assertEqual(0, call["payload"]["options"]["temperature"])
+        self.assertFalse(call["payload"]["think"])
         self.assertEqual(FixtureObservation.model_json_schema(), call["payload"]["format"])
 
     def test_ollama_invalid_payload_stops_after_one_retry(self) -> None:

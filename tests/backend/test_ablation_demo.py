@@ -14,7 +14,11 @@ from careon.audit.storage import AuditStorage
 from careon.llm.providers import FakeStructuredProvider
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rules.ablation import AblationRuleSetLoader
-from careon.sessions.ablation import AblationDemoProcessor
+from careon.sessions.ablation import (
+    EXTRACTION_SYSTEM_PROMPT,
+    AblationDemoProcessor,
+    FeverInfectionExtraction,
+)
 from careon.sessions.storage import SessionStorage
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,6 +113,11 @@ def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _Recor
 
 
 class AblationDemoProcessorTests(unittest.TestCase):
+    def test_extraction_prompt_names_every_strict_contract_field(self) -> None:
+        for field_name in FeverInfectionExtraction.model_fields:
+            with self.subTest(field_name=field_name):
+                self.assertIn(field_name, EXTRACTION_SYSTEM_PROMPT)
+
     def test_explicit_fever_without_neutropenia_requests_missing_information(self) -> None:
         processor, searcher = _processor(
             {"reported_temperature_celsius": 39.0, "fever_present": True}
