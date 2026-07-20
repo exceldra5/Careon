@@ -66,6 +66,74 @@ class DeterministicRuleEngineTests(unittest.TestCase):
         self.assertEqual(("signal_a",), result.missing_fields)
         self.assertEqual((), result.hits)
 
+    def test_known_false_condition_prunes_rule_before_collecting_missing_fields(
+        self,
+    ) -> None:
+        alpha = Rule(
+            rule_id="RULE_ALPHA",
+            version="fixture-v1",
+            status=RuleStatus.APPROVED,
+            required_fields=("branch", "alpha_detail"),
+            conditions=(
+                Condition("branch", Operator.EQ, "alpha", "FIXTURE_DOC#alpha"),
+                Condition("alpha_detail", Operator.EQ, True, "FIXTURE_DOC#alpha"),
+            ),
+            priority=0,
+            result=DecisionStatus.CONTACT_CLINICIAN,
+            fixed_message_id="MESSAGE_ALPHA",
+            source_refs=("FIXTURE_DOC#alpha",),
+        )
+        beta = Rule(
+            rule_id="RULE_BETA",
+            version="fixture-v1",
+            status=RuleStatus.APPROVED,
+            required_fields=("branch", "beta_detail"),
+            conditions=(
+                Condition("branch", Operator.EQ, "beta", "FIXTURE_DOC#beta"),
+                Condition("beta_detail", Operator.EQ, True, "FIXTURE_DOC#beta"),
+            ),
+            priority=0,
+            result=DecisionStatus.CONTACT_CLINICIAN,
+            fixed_message_id="MESSAGE_BETA",
+            source_refs=("FIXTURE_DOC#beta",),
+        )
+
+        result = self.engine.evaluate(
+            {"branch": "alpha"},
+            RuleSet.approved("fixture-v1", (alpha, beta)),
+        )
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual(("alpha_detail",), result.missing_fields)
+        self.assertEqual(("RULE_ALPHA",), result.candidate_rule_ids)
+        self.assertEqual(("RULE_BETA",), result.excluded_rule_ids)
+
+    def test_false_anchored_rule_does_not_open_an_unrelated_rule_branch(self) -> None:
+        signal_a = _rule("RULE_SIGNAL_A")
+        signal_b = _rule(
+            "RULE_SIGNAL_B",
+            condition=Condition(
+                field="signal_b",
+                operator=Operator.EQ,
+                value=True,
+                source_ref="FIXTURE_DOC#section-b",
+            ),
+        )
+
+        result = self.engine.evaluate(
+            {"signal_a": "not-a-match"},
+            RuleSet.approved("fixture-v1", (signal_a, signal_b)),
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("no_rule_match", result.abstention_reason)
+        self.assertEqual((), result.missing_fields)
+        self.assertEqual((), result.candidate_rule_ids)
+        self.assertEqual(
+            ("RULE_SIGNAL_A", "RULE_SIGNAL_B"),
+            result.excluded_rule_ids,
+        )
+
     def test_higher_risk_result_wins_over_higher_numeric_priority(self) -> None:
         ruleset = RuleSet.approved(
             "fixture-v1",

@@ -306,6 +306,32 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNone(result.follow_up_question)
         self.assertEqual([], searcher.queries)
 
+    def test_headache_only_abstains_even_when_model_guesses_fever(self) -> None:
+        processor, searcher = _processor({"fever_present": True})
+
+        result = processor.process("두통이 있어", trace_id=uuid4())
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("out_of_scope", result.abstention_reason)
+        self.assertIsNone(result.follow_up_question)
+        self.assertEqual((), result.candidate_rule_ids)
+        self.assertEqual((), result.excluded_rule_ids)
+        self.assertEqual([], searcher.queries)
+
+    def test_explicit_fever_absence_closes_the_fever_branch(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process("발열은 없어", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertFalse(result.extraction.fever_present)
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("no_rule_match", result.abstention_reason)
+        self.assertEqual((), result.missing_fields)
+        self.assertIsNone(result.follow_up_question)
+        self.assertEqual((), result.candidate_rule_ids)
+        self.assertEqual([], searcher.queries)
+
     def test_explicit_fever_without_neutropenia_requests_missing_information(self) -> None:
         processor, searcher = _processor(
             {"reported_temperature_celsius": 39.0, "fever_present": True}
@@ -351,6 +377,58 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, second.status)
         self.assertIsNone(second.follow_up_question)
         self.assertEqual(["열이 39도예요\n네"], searcher.queries)
+
+    def test_negative_neutropenia_reply_closes_the_selected_fever_branch(self) -> None:
+        processor, searcher = _processor_sequence(
+            [
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {},
+            ]
+        )
+        first = processor.process("열이 39도예요", trace_id=uuid4())
+
+        second = processor.process(
+            "아니요",
+            trace_id=uuid4(),
+            previous_extraction=first.extraction,
+            pending_field=first.follow_up_question.field,
+            retrieval_query="열이 39도예요\n아니요",
+        )
+
+        assert second.extraction is not None
+        self.assertFalse(second.extraction.neutropenia_from_cancer_therapy)
+        self.assertEqual(DecisionStatus.ABSTAIN, second.status)
+        self.assertEqual("no_rule_match", second.abstention_reason)
+        self.assertEqual((), second.missing_fields)
+        self.assertIsNone(second.follow_up_question)
+        self.assertEqual((), second.candidate_rule_ids)
+        self.assertIn(
+            "FN_FEVER_NEUTROPENIA_EVALUATION",
+            second.excluded_rule_ids,
+        )
+        self.assertEqual([], searcher.queries)
+
+    def test_unresolved_follow_up_abstains_instead_of_repeating_the_question(self) -> None:
+        processor, searcher = _processor_sequence(
+            [
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {},
+            ]
+        )
+        first = processor.process("열이 39도예요", trace_id=uuid4())
+
+        second = processor.process(
+            "모르겠어요",
+            trace_id=uuid4(),
+            previous_extraction=first.extraction,
+            pending_field=first.follow_up_question.field,
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, second.status)
+        self.assertEqual("follow_up_unresolved", second.abstention_reason)
+        self.assertEqual((), second.missing_fields)
+        self.assertIsNone(second.follow_up_question)
+        self.assertEqual([], searcher.queries)
 
     def test_natural_language_follow_up_is_interpreted_in_question_context(self) -> None:
         provider = FakeStructuredProvider(
@@ -621,6 +699,11 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertEqual(201, session.status_code)
         self.assertEqual(200, ablation.status_code)
         self.assertEqual("ablation", ablation.json()["execution_mode"])
+        self.assertIn(
+            "FN_FEVER_NEUTROPENIA_EVALUATION",
+            ablation.json()["candidate_rule_ids"],
+        )
+        self.assertIn("excluded_rule_ids", ablation.json())
         self.assertEqual("urgent_evaluation", ablation.json()["status"])
         self.assertEqual(
             "FN_URGENT_EVALUATION_ABLATION",

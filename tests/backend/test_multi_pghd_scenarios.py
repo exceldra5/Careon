@@ -75,6 +75,17 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
                 "oral_ulcer_present",
             }.issubset(expected_fields)
         )
+        negative_neutropenia = next(
+            scenario
+            for scenario in snapshot.scenarios
+            if scenario.scenario_id == "negative-neutropenia"
+        )
+        self.assertEqual("abstain", negative_neutropenia.expected_status.value)
+        self.assertEqual((), negative_neutropenia.expected_missing_fields)
+        self.assertEqual(
+            "부정 응답으로 관련 규칙 분기 종료",
+            negative_neutropenia.expected_flow,
+        )
 
     def test_snapshot_hash_is_stable_for_the_same_canonical_content(self) -> None:
         loader = MultiPghdScenarioLoader()

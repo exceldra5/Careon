@@ -182,6 +182,11 @@ class SessionApiTests(unittest.TestCase):
         self.assertEqual(200, response.status_code)
         self.assertEqual("ok", response.json()["process_status"])
         self.assertEqual("configuration_blocked", response.json()["clinical_readiness"])
+        self.assertEqual(
+            "finite-rule-pruning-v0.1",
+            response.json()["conversation_policy"],
+        )
+        self.assertIn("process_started_at", response.json())
 
 
 if __name__ == "__main__":

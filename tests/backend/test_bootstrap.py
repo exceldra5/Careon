@@ -86,9 +86,12 @@ class HealthStatusTests(unittest.TestCase):
                 version="0.1.0",
                 process_status="ok",
                 clinical_readiness="configuration_blocked",
+                conversation_policy="finite-rule-pruning-v0.1",
+                process_started_at=status.process_started_at,
             ),
             status,
         )
+        self.assertTrue(status.process_started_at.endswith("+00:00"))
 
 
 if __name__ == "__main__":

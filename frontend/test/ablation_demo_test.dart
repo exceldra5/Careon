@@ -74,6 +74,44 @@ class CaptureOnlyConversationApi implements AblationDemoApi {
   });
 }
 
+class TerminalConversationApi implements AblationDemoApi {
+  var sessionCounter = 0;
+  final sessionIds = <String>[];
+
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
+
+  @override
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async {
+    sessionCounter += 1;
+    return '00000000-0000-0000-0000-${sessionCounter.toString().padLeft(12, '0')}';
+  }
+
+  @override
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  }) async {
+    sessionIds.add(sessionId);
+    return AblationDemoResponse.fromJson(<String, Object?>{
+      ..._baseJson(
+        traceId: '00000000-0000-0000-0000-000000000099',
+        status: 'abstain',
+        assistantMessage: '현재 지원 범위에서 확인할 수 없어 추가 문진을 종료합니다.',
+        followUpQuestion: null,
+        ruleHits: <Object?>[],
+        action: null,
+      ),
+      'extraction': _emptyExtractionJson(),
+      'abstention_reason': 'out_of_scope',
+      'candidate_rule_ids': <Object?>[],
+      'excluded_rule_ids': <Object?>[],
+    });
+  }
+}
+
 Map<String, Object?> _emptyExtractionJson() => <String, Object?>{
   'symptom_onset_text': null,
   'symptom_duration_text': null,
@@ -181,6 +219,19 @@ Map<String, Object?> _baseJson({
   'missing_fields': status == 'needs_info'
       ? <Object?>['neutropenia_from_cancer_therapy']
       : <Object?>[],
+  'candidate_rule_ids': status == 'needs_info'
+      ? <Object?>[
+          'FN_FEVER_NEUTROPENIA_EVALUATION',
+          'FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW',
+        ]
+      : <Object?>['FN_FEVER_NEUTROPENIA_EVALUATION'],
+  'excluded_rule_ids': status == 'needs_info'
+      ? <Object?>[
+          'FN_OUTPATIENT_PERSISTENT_FEVER',
+          'FN_OUTPATIENT_FEVER_RECURRENCE',
+          'FN_OUTPATIENT_NEW_INFECTION_SIGNS',
+        ]
+      : <Object?>[],
   'rule_hits': ruleHits,
   'timeline_entry': _timelineEntryJson(
     status: status,
@@ -273,6 +324,7 @@ Map<String, Object?> _baseJson({
       : <Object?>[],
   'abstention_reason': null,
   'versions': <String, Object?>{
+    'conversation_policy': 'finite-rule-pruning-v0.1',
     'extraction': 'fever-infection-extraction-v0.1-ablation',
     'rules': 'fever-infection-v0.1-ablation',
     'llm': 'qwen3.5:4b',
@@ -390,6 +442,38 @@ void main() {
     },
   );
 
+  testWidgets('shows a clear terminal result and starts a fresh session', (
+    tester,
+  ) async {
+    final api = TerminalConversationApi();
+    await tester.pumpWidget(CareonApp(demoApi: api));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '두통이 있어',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('문진 종료'), findsOneWidget);
+    expect(find.text('현재 지원 범위에서 확인할 수 없어 추가 문진을 종료합니다.'), findsOneWidget);
+    expect(find.text('새 증상 입력'), findsOneWidget);
+
+    await tester.tap(find.text('새 증상 입력'));
+    await tester.pumpAndSettle();
+    expect(find.text('두통이 있어'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '새로운 합성 입력',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(api.sessionIds, hasLength(2));
+    expect(api.sessionIds.toSet(), hasLength(2));
+  });
+
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
     final api = FakeConversationApi();
     await tester.pumpWidget(CareonApp(demoApi: api));
@@ -466,7 +550,10 @@ void main() {
       await tester.tap(find.byTooltip('메시지 보내기'));
       await tester.pumpAndSettle();
 
-      expect(api.createdProfiles.single['fixture_id'], 'PROFILE_MULTI_PGHD_001');
+      expect(
+        api.createdProfiles.single['fixture_id'],
+        'PROFILE_MULTI_PGHD_001',
+      );
       expect(api.createdProfiles.single['age_years'], 54);
 
       final second = tester.widget<TextField>(
@@ -537,6 +624,14 @@ void main() {
     expect(find.text('응답 2'), findsOneWidget);
     expect(find.text('status: urgent_evaluation'), findsOneWidget);
     expect(find.text('retrieval: grounded'), findsOneWidget);
+    expect(
+      find.text('candidate: FN_FEVER_NEUTROPENIA_EVALUATION'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('conversation_policy: finite-rule-pruning-v0.1'),
+      findsWidgets,
+    );
     expect(
       find.text('action: FN_URGENT_EVALUATION_ABLATION · immediate'),
       findsOneWidget,
