@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
+import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:http/http.dart' as http;
 
 abstract interface class AblationDemoApi {
@@ -26,7 +27,8 @@ class AblationDemoApiException implements Exception {
   String toString() => 'AblationDemoApiException($code)';
 }
 
-class HttpAblationDemoApi implements AblationDemoApi {
+class HttpAblationDemoApi
+    implements AblationDemoApi, AblationSessionRecoveryApi {
   HttpAblationDemoApi({required this.baseUri, http.Client? client})
     : _client = client ?? http.Client();
 
@@ -61,6 +63,13 @@ class HttpAblationDemoApi implements AblationDemoApi {
       '/api/v1/ablation/sessions/$sessionId/messages',
       <String, Object?>{'synthetic': true, 'message': message},
     ),
+  );
+
+  @override
+  Future<AblationSessionSnapshot> readSyntheticSession(
+    String sessionId,
+  ) async => AblationSessionSnapshot.fromJson(
+    await _get('/api/v1/ablation/sessions/$sessionId'),
   );
 
   Future<Map<String, Object?>> _post(

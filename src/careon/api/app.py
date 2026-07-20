@@ -24,6 +24,8 @@ from careon.api.ablation_contracts import (
     AblationPatientInformationContract,
     AblationReportEvidenceContract,
     AblationRiskHistoryEntryContract,
+    AblationSessionSnapshotContract,
+    AblationStoredTurnContract,
     AblationTimelineEntryContract,
     FeverInfectionExtractionContract,
     FollowUpQuestionContract,
@@ -151,6 +153,50 @@ def create_app(services: AppServices) -> FastAPI:
     )
     def create_ablation_session(request: SessionCreateRequest) -> SessionCreatedResponse:
         return services.session_storage.create_session(request)
+
+    @app.get(
+        "/api/v1/ablation/sessions/{session_id}",
+        response_model=AblationSessionSnapshotContract,
+        responses={404: {"model": ApiErrorContract}},
+    )
+    def read_ablation_session(
+        session_id: UUID,
+    ) -> AblationSessionSnapshotContract | JSONResponse:
+        stored_session = services.session_storage.read_session(session_id)
+        if stored_session is None:
+            return _error(404, "session_not_found", "Session was not found")
+        turns = services.session_storage.read_ablation_messages(session_id)
+        return AblationSessionSnapshotContract(
+            session_id=session_id,
+            synthetic=True,
+            profile=stored_session.profile,
+            created_at=stored_session.created_at,
+            turns=[
+                AblationStoredTurnContract(
+                    message_id=turn.message_id,
+                    trace_id=turn.trace_id,
+                    request=turn.request,
+                    response=turn.response,
+                    created_at=turn.created_at,
+                )
+                for turn in turns
+            ],
+        )
+
+    @app.get(
+        "/api/v1/ablation/sessions/{session_id}/report",
+        response_model=AblationHandoffReportContract,
+        responses={404: {"model": ApiErrorContract}},
+    )
+    def read_ablation_report(
+        session_id: UUID,
+    ) -> AblationHandoffReportContract | JSONResponse:
+        if not services.session_storage.session_exists(session_id):
+            return _error(404, "session_not_found", "Session was not found")
+        for turn in reversed(services.session_storage.read_ablation_messages(session_id)):
+            if turn.response.handoff_report is not None:
+                return turn.response.handoff_report
+        return _error(404, "handoff_report_not_found", "Handoff report was not found")
 
     @app.post(
         "/api/v1/ablation/sessions/{session_id}/messages",

@@ -1,17 +1,29 @@
+import 'dart:async';
+
 import 'package:careon_web/src/api/ablation_demo_api.dart';
+import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/developer_mode_page.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/report_export.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class CareonApp extends StatelessWidget {
-  const CareonApp({required this.demoApi, this.vectorInspectorApi, super.key});
+  const CareonApp({
+    required this.demoApi,
+    this.vectorInspectorApi,
+    this.recoveryApi,
+    this.checkpointStore,
+    super.key,
+  });
 
   final AblationDemoApi demoApi;
   final VectorInspectorApi? vectorInspectorApi;
+  final AblationSessionRecoveryApi? recoveryApi;
+  final AblationSessionCheckpointStore? checkpointStore;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -25,6 +37,8 @@ class CareonApp extends StatelessWidget {
     home: CareonHomePage(
       demoApi: demoApi,
       vectorInspectorApi: vectorInspectorApi,
+      recoveryApi: recoveryApi,
+      checkpointStore: checkpointStore,
     ),
   );
 }
@@ -33,11 +47,15 @@ class CareonHomePage extends StatefulWidget {
   const CareonHomePage({
     required this.demoApi,
     this.vectorInspectorApi,
+    this.recoveryApi,
+    this.checkpointStore,
     super.key,
   });
 
   final AblationDemoApi demoApi;
   final VectorInspectorApi? vectorInspectorApi;
+  final AblationSessionRecoveryApi? recoveryApi;
+  final AblationSessionCheckpointStore? checkpointStore;
 
   @override
   State<CareonHomePage> createState() => _CareonHomePageState();
@@ -58,6 +76,56 @@ class _CareonHomePageState extends State<CareonHomePage> {
   Map<String, Object?> _syntheticProfile = const <String, Object?>{};
   int _scenarioMessageIndex = 0;
   bool _loading = false;
+  bool _restoring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.recoveryApi != null && widget.checkpointStore != null) {
+      _restoring = true;
+      unawaited(_restoreConversation());
+    }
+  }
+
+  Future<void> _restoreConversation() async {
+    try {
+      final sessionId = await widget.checkpointStore!.read();
+      if (sessionId == null || sessionId.isEmpty) return;
+      final snapshot = await widget.recoveryApi!.readSyntheticSession(
+        sessionId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _sessionId = snapshot.sessionId;
+        _responses
+          ..clear()
+          ..addAll(snapshot.turns.map((turn) => turn.response));
+        _messages
+          ..clear()
+          ..add(const _ChatMessage.assistant(text: _welcomeMessage));
+        for (final turn in snapshot.turns) {
+          _messages
+            ..add(_ChatMessage.user(turn.message))
+            ..add(_ChatMessage.assistant(response: turn.response));
+        }
+      });
+    } on AblationDemoApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _developerEvents.add('restore_${error.code}'));
+      if (error.code == 'http_404') {
+        await widget.checkpointStore!.clear();
+      }
+    } on FormatException {
+      if (!mounted) return;
+      setState(() => _developerEvents.add('restore_contract_error'));
+      await widget.checkpointStore!.clear();
+    } finally {
+      if (mounted) {
+        setState(() => _restoring = false);
+        _scrollToBottom();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -82,6 +150,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
           await widget.demoApi.createSyntheticSession(
             profile: _syntheticProfile,
           );
+      await widget.checkpointStore?.write(sessionId);
       final response = await widget.demoApi.sendSyntheticMessage(
         sessionId: sessionId,
         message: message,
@@ -126,6 +195,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
   }
 
   void _startNewConversation() {
+    unawaited(widget.checkpointStore?.clear());
     setState(() {
       _controller.clear();
       _sessionId = null;
@@ -218,6 +288,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
     DemoChatScenario scenario,
     Map<String, Object?> syntheticProfile,
   ) {
+    unawaited(widget.checkpointStore?.clear());
     setState(() {
       _sessionId = null;
       _responses.clear();
@@ -311,7 +382,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
                 ),
               _MessageComposer(
                 controller: _controller,
-                loading: _loading,
+                loading: _loading || _restoring,
                 onSubmit: _submit,
               ),
             ],
@@ -712,6 +783,19 @@ class _HandoffReportCard extends StatelessWidget {
         child: SingleChildScrollView(child: SelectableText(report.markdown)),
       ),
       actions: [
+        TextButton.icon(
+          onPressed: () => downloadReportMarkdown(
+            filename: 'careon-handoff-${report.reportId}.md',
+            markdown: report.markdown,
+          ),
+          icon: const Icon(Icons.download_rounded),
+          label: const Text('Markdown 저장'),
+        ),
+        TextButton.icon(
+          onPressed: printReport,
+          icon: const Icon(Icons.print_rounded),
+          label: const Text('인쇄/PDF'),
+        ),
         TextButton.icon(
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: report.markdown));

@@ -1,4 +1,5 @@
 import 'package:careon_web/src/api/ablation_demo_api.dart';
+import 'package:careon_web/src/api/ablation_session_recovery.dart';
 import 'package:careon_web/src/app.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
@@ -41,6 +42,49 @@ class FakeConversationApi implements AblationDemoApi {
       sentMessages.length == 1 ? _needsInfoJson() : _ruleHitJson(),
     );
   }
+}
+
+class FakeCheckpointStore implements AblationSessionCheckpointStore {
+  FakeCheckpointStore(this.sessionId);
+
+  String? sessionId;
+
+  @override
+  Future<void> clear() async => sessionId = null;
+
+  @override
+  Future<String?> read() async => sessionId;
+
+  @override
+  Future<void> write(String value) async => sessionId = value;
+}
+
+class FakeRecoveryApi implements AblationSessionRecoveryApi {
+  @override
+  Future<AblationSessionSnapshot> readSyntheticSession(
+    String sessionId,
+  ) async => AblationSessionSnapshot.fromJson(<String, Object?>{
+    'session_id': sessionId,
+    'synthetic': true,
+    'profile': <String, Object?>{},
+    'created_at': '2026-07-20T09:00:00Z',
+    'turns': <Object?>[
+      <String, Object?>{
+        'message_id': '00000000-0000-0000-0000-000000000010',
+        'trace_id': '00000000-0000-0000-0000-000000000002',
+        'request': <String, Object?>{'synthetic': true, 'message': '열이 39도예요'},
+        'response': _needsInfoJson(),
+        'created_at': '2026-07-20T09:00:00Z',
+      },
+      <String, Object?>{
+        'message_id': '00000000-0000-0000-0000-000000000011',
+        'trace_id': '00000000-0000-0000-0000-000000000003',
+        'request': <String, Object?>{'synthetic': true, 'message': '네'},
+        'response': _ruleHitJson(),
+        'created_at': '2026-07-20T09:01:00Z',
+      },
+    ],
+  });
 }
 
 class CaptureOnlyConversationApi implements AblationDemoApi {
@@ -415,6 +459,15 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
+  test('parses a persisted synthetic session snapshot', () async {
+    final snapshot = await FakeRecoveryApi().readSyntheticSession(
+      '00000000-0000-0000-0000-000000000001',
+    );
+
+    expect(snapshot.turns, hasLength(2));
+    expect(snapshot.turns.last.response.handoffReport, isNotNull);
+  });
+
   test('parses the versioned shared scenario API contract', () {
     final suite = _scenarioSuite();
 
@@ -449,36 +502,37 @@ void main() {
     },
   );
 
-  testWidgets('out-of-scope input invites another symptom in the same session', (
-    tester,
-  ) async {
-    final api = OutOfScopeConversationApi();
-    await tester.pumpWidget(CareonApp(demoApi: api));
+  testWidgets(
+    'out-of-scope input invites another symptom in the same session',
+    (tester) async {
+      final api = OutOfScopeConversationApi();
+      await tester.pumpWidget(CareonApp(demoApi: api));
 
-    await tester.enterText(
-      find.byKey(const ValueKey('message-input')),
-      '두통이 있어',
-    );
-    await tester.tap(find.byTooltip('메시지 보내기'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '두통이 있어',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('추가 증상 확인'), findsOneWidget);
-    expect(find.textContaining('판단하기 어렵습니다'), findsOneWidget);
-    expect(find.textContaining('다른 증상이나 변화'), findsOneWidget);
-    expect(find.text('문진 종료'), findsNothing);
-    expect(find.text('새 증상 입력'), findsNothing);
+      expect(find.text('추가 증상 확인'), findsOneWidget);
+      expect(find.textContaining('판단하기 어렵습니다'), findsOneWidget);
+      expect(find.textContaining('다른 증상이나 변화'), findsOneWidget);
+      expect(find.text('문진 종료'), findsNothing);
+      expect(find.text('새 증상 입력'), findsNothing);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('message-input')),
-      '열이 39도예요',
-    );
-    await tester.tap(find.byTooltip('메시지 보내기'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('항암치료와 관련된 호중구 감소가 있다고 들으셨나요?'), findsOneWidget);
-    expect(api.sessionIds, hasLength(2));
-    expect(api.sessionIds.toSet(), hasLength(1));
-  });
+      expect(find.text('항암치료와 관련된 호중구 감소가 있다고 들으셨나요?'), findsOneWidget);
+      expect(api.sessionIds, hasLength(2));
+      expect(api.sessionIds.toSet(), hasLength(1));
+    },
+  );
 
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {
     final api = FakeConversationApi();
@@ -590,8 +644,38 @@ void main() {
 
     expect(find.text('의료진 전달용 합성 요약'), findsOneWidget);
     expect(find.textContaining('# 의료진 전달용 합성 요약'), findsOneWidget);
+    expect(find.text('Markdown 저장'), findsOneWidget);
+    expect(find.text('인쇄/PDF'), findsOneWidget);
     expect(find.text('복사'), findsOneWidget);
     expect(find.text('닫기'), findsOneWidget);
+  });
+
+  testWidgets('restores persisted conversation and report after refresh', (
+    tester,
+  ) async {
+    final checkpoint = FakeCheckpointStore(
+      '00000000-0000-0000-0000-000000000001',
+    );
+    await tester.pumpWidget(
+      CareonApp(
+        demoApi: FakeConversationApi(),
+        recoveryApi: FakeRecoveryApi(),
+        checkpointStore: checkpoint,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('의료진 전달용 요약'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('열이 39도예요'), findsOneWidget);
+    expect(find.text('네'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('새 대화 시작'));
+    await tester.pumpAndSettle();
+
+    expect(checkpoint.sessionId, isNull);
+    expect(find.text('열이 39도예요'), findsNothing);
   });
 
   testWidgets('keeps all technical evidence out of the user conversation', (

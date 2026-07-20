@@ -931,7 +931,35 @@ class AblationDemoApiTests(unittest.TestCase):
             [entry["original_text"] for entry in second.json()["handoff_report"]["timeline"]],
         )
         self.assertEqual(2, len(second.json()["handoff_report"]["risk_history"]))
+
+        restored = multi_turn.get(f"/api/v1/ablation/sessions/{session_id}")
+        report = multi_turn.get(f"/api/v1/ablation/sessions/{session_id}/report")
+
+        self.assertEqual(200, restored.status_code)
+        self.assertEqual(session_id, restored.json()["session_id"])
+        self.assertEqual(
+            ["열이 39도예요", "네"],
+            [turn["request"]["message"] for turn in restored.json()["turns"]],
+        )
+        self.assertEqual("urgent_evaluation", restored.json()["turns"][-1]["response"]["status"])
+        self.assertEqual(200, report.status_code)
+        self.assertEqual(
+            second.json()["handoff_report"]["report_id"],
+            report.json()["report_id"],
+        )
         multi_turn.close()
+
+    def test_ablation_report_read_returns_not_found_before_report_generation(self) -> None:
+        session = self.client.post(
+            "/api/v1/ablation/sessions",
+            json={"synthetic": True, "profile": {}},
+        )
+        session_id = session.json()["session_id"]
+
+        response = self.client.get(f"/api/v1/ablation/sessions/{session_id}/report")
+
+        self.assertEqual(404, response.status_code)
+        self.assertEqual("handoff_report_not_found", response.json()["code"])
 
 
 if __name__ == "__main__":

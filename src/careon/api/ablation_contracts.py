@@ -194,6 +194,22 @@ class AblationMessageResponse(StrictContract):
         return self
 
 
+class AblationStoredTurnContract(StrictContract):
+    message_id: UUID
+    trace_id: UUID
+    request: AblationMessageRequest
+    response: AblationMessageResponse
+    created_at: datetime
+
+
+class AblationSessionSnapshotContract(StrictContract):
+    session_id: UUID
+    synthetic: Literal[True]
+    profile: SyntheticPatientProfile
+    created_at: datetime
+    turns: list[AblationStoredTurnContract]
+
+
 __all__ = [
     "AblationMatchContract",
     "AblationActionContract",
@@ -204,6 +220,8 @@ __all__ = [
     "AblationPatientInformationContract",
     "AblationReportEvidenceContract",
     "AblationRiskHistoryEntryContract",
+    "AblationSessionSnapshotContract",
+    "AblationStoredTurnContract",
     "AblationTimelineEntryContract",
     "FeverInfectionExtractionContract",
     "FollowUpQuestionContract",
