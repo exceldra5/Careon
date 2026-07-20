@@ -154,6 +154,7 @@ class AblationDemoProcessor:
         trace_id: UUID,
         previous_extraction: FeverInfectionExtraction | None = None,
         pending_field: str | None = None,
+        retrieval_query: str | None = None,
     ) -> AblationDemoResult:
         try:
             extraction = self._provider.generate(
@@ -175,19 +176,28 @@ class AblationDemoProcessor:
         extraction = _apply_pending_answer(extraction, message, pending_field)
         extraction = _merge_extractions(previous_extraction, extraction)
         evaluation = self._engine.evaluate(extraction.rule_observation(), self._ruleset)
-        try:
-            retrieval = self._searcher.search(message, top_k=5, min_score=0.1)
-            retrieval_status = retrieval.status
-            matches = retrieval.matches
-            retrieval_blocker = (
-                "retrieval_configuration_blocked"
-                if retrieval.status == "configuration_blocked"
-                else None
-            )
-        except (EmbeddingProviderError, OSError, RuntimeError):
-            retrieval_status = "unavailable"
+        if evaluation.status == DecisionStatus.NEEDS_INFO:
+            retrieval_status = "not_run"
             matches = ()
-            retrieval_blocker = "retrieval_unavailable"
+            retrieval_blocker = None
+        else:
+            try:
+                retrieval = self._searcher.search(
+                    retrieval_query or message,
+                    top_k=5,
+                    min_score=0.1,
+                )
+                retrieval_status = retrieval.status
+                matches = retrieval.matches
+                retrieval_blocker = (
+                    "retrieval_configuration_blocked"
+                    if retrieval.status == "configuration_blocked"
+                    else None
+                )
+            except (EmbeddingProviderError, OSError, RuntimeError):
+                retrieval_status = "unavailable"
+                matches = ()
+                retrieval_blocker = "retrieval_unavailable"
 
         abstention_reason = evaluation.abstention_reason
         if retrieval_blocker is not None and evaluation.status not in {

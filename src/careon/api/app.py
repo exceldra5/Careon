@@ -156,6 +156,9 @@ def create_app(services: AppServices) -> FastAPI:
             trace_id=trace_id,
             previous_extraction=previous_extraction,
             pending_field=pending_field,
+            retrieval_query="\n".join(
+                [turn.request.message for turn in previous_turns] + [request.message]
+            ),
         )
         response = AblationMessageResponse(
             execution_mode="ablation",
