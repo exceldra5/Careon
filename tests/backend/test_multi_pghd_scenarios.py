@@ -7,7 +7,6 @@ from pathlib import Path
 
 from careon.scenarios.ablation import MultiPghdScenarioError, MultiPghdScenarioLoader
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
 
