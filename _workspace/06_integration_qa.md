@@ -16,7 +16,10 @@
 - `needs_info`, `abstain`, and `configuration_blocked` remain distinct.
 - the default app has no configured clinical processor or active artifact set.
 - the explicit local ablation mode connects qwen extraction, deterministic rules, and candidate RAG.
-- the Flutter main form uses only the synthetic ablation routes and displays model/artifact versions.
+- the Flutter chat uses only the synthetic ablation routes, reuses one session, and preserves turns.
+- `needs_info` returns one typed follow-up question and skips retrieval until the accumulated
+  facts support a decision.
+- evidence and model/artifact versions remain available in collapsed review details.
 - the product message route still returns `configuration_blocked` while ablation execution is enabled.
 
 ## Boundary
@@ -30,5 +33,7 @@ audit hash-chain integrity, local CORS allowlist, and backend/Flutter enum parit
 
 The 2026-07-20 local smoke test additionally verified Korean synthetic input through
 `qwen3.5:4b`, `fever-infection-v0.1-ablation`, and
-`ollama/qwen3-embedding:0.6b:384`. It is reproducibility evidence for the prototype only, not
-clinical validation.
+`ollama/qwen3-embedding:0.6b:384`. The two-turn sequence `열이 39도예요` → `네`
+preserved the extracted temperature and fever state, bound the affirmative answer to the
+pending neutropenia question, then produced the expected rule hit and grounded retrieval.
+It is reproducibility evidence for the prototype only, not clinical validation.

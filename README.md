@@ -57,7 +57,7 @@ Flutter Web 및 평가 기반을 로컬에서 구축했습니다.
 - 단계별 `pass / fix / blocked` handoff와 runtime artifact gate
 - 결정론적 Rule Engine, append-only 감사 저장과 fail-closed 세션 API
 - fake-first LLM, candidate/active RAG와 Evidence Workbench
-- Flutter Web 차단 화면과 로컬 ablation Vector DB 검토 화면
+- 다회차 Flutter Web 채팅 화면과 로컬 ablation Vector DB 검토 화면
 - 기술 평가 실행기와 합성 E2E fixture
 
 제품 Phase 3 진입 전에는 승인된 근거 문서, 임상 규칙과 Golden scenario가
@@ -167,8 +167,8 @@ uvicorn careon.api.app:create_default_app --factory --reload
 
 ### 로컬 Ollama 전체 ablation 실행
 
-메인 입력 화면은 제품용 임상 API가 아니라 합성 데이터 전용 ablation API를 호출합니다.
-Ollama에 구조화 추출 모델과 embedding 모델을 준비합니다.
+메인 화면은 제품용 임상 API가 아니라 합성 데이터 전용 ablation API를 호출하는
+다회차 채팅 UI입니다. Ollama에 구조화 추출 모델과 embedding 모델을 준비합니다.
 
 ```sh
 ollama pull qwen3.5:4b
@@ -193,15 +193,19 @@ cd frontend
 flutter run -d chrome --web-port 3000
 ```
 
-다음 합성 문장으로 실행 경로를 확인할 수 있습니다.
+다음처럼 실제 대화와 유사한 합성 문진 흐름을 확인할 수 있습니다.
 
-- `열이 39도예요`: 명시 사실 추출 후 Rule의 추가 필드가 없어 `needs_info`
-- `항암치료로 호중구가 감소했고 열이 39도예요`: 현재 ablation Rule Set의
-  `FN_FEVER_NEUTROPENIA_EVALUATION` 적중
+- 사용자 `열이 39도예요`: 체온과 발열 여부를 누적하고, 필요한 정보 한 가지만
+  추가로 질문한다. 이 단계에서는 RAG를 실행하지 않는다.
+- 사용자 `네`: 직전 질문에 대한 답으로 저장하고 이전 턴의 체온·발열 정보와 합쳐
+  Rule Engine을 다시 평가한다.
+- 판정 가능한 경우 Rule 결과와 RAG 근거를 답변 아래의 `판단 근거`에 접어서
+  표시한다. 추출값·상태값·모델 버전은 `개발자 상세`에서만 확인한다.
 
-결과 카드에는 Ollama 구조화 추출값, Rule ID, RAG 근거 locator와 실행 모델 버전만
-표시합니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제 환자 행동
-안내가 아닙니다. 기본 제품 API의 `configuration_blocked` 상태는 그대로 유지됩니다.
+한 세션 안의 사용자·도우미 메시지는 SQLite에 순서대로 저장되며, 새로고침 전까지
+화면에도 누적됩니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제
+환자 행동 안내가 아닙니다. 현재 답변은 실제 행동 지시를 생성하지 않고, 기본 제품
+API의 `configuration_blocked` 상태도 그대로 유지됩니다.
 
 ## 면책
 

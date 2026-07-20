@@ -116,9 +116,16 @@ uvicorn careon.api.app:create_default_app --factory --reload
 ```
 
 ablation message API는 합성 입력만 허용한다. `qwen3.5:4b`는 명시된 사실을 strict
-JSON으로 추출하고, 명시되지 않은 불리언은 `null`로 보수적으로 유지한다. Rule
-Engine은 해당 구조화 값만 평가하며 RAG 검색 결과는 근거 locator 및 score와 함께
-반환한다. 이 경로는 제품 임상 처리기를 활성화하지 않는다.
+JSON으로 추출하고, 명시되지 않은 불리언은 `null`로 보수적으로 유지한다. 같은
+세션의 이전 추출값과 현재 답변을 합쳐 Rule Engine을 다시 평가하며, `needs_info`이면
+검토된 필드 중 한 가지만 한국어로 질문한다. `네`와 `아니요`는 직전 yes/no 질문에
+대한 답으로만 적용한다.
+
+필수 정보가 부족한 턴에서는 RAG를 실행하지 않는다. 판정 가능한 턴에서만 전체 대화
+문맥으로 candidate index를 검색하고 근거 locator 및 score를 반환한다. Flutter는
+사용자·도우미 메시지를 채팅 형태로 누적하며 근거와 기술 trace를 기본적으로 접어
+둔다. 이 경로는 제품 임상 처리기를 활성화하지 않으며 실제 행동 문구를 생성하지
+않는다.
 
 ## 다국어 Ollama embedding
 

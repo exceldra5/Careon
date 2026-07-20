@@ -21,6 +21,9 @@
 - local qwen extraction accepts explicit positive facts or unknown values, not guessed negatives
 - local LLM failure or invalid structured output abstains before Rule or RAG execution
 - Flutter renders technical trace metadata without an action or fixed clinical message
+- `needs_info` runs no retrieval and exposes exactly one reviewed follow-up field
+- direct yes/no replies apply only to the immediately preceding question in the same session
+- the patient-like chat keeps evidence and developer trace collapsed by default
 
 ## Remaining Blockers
 
@@ -35,6 +38,6 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 ## Local Test Snapshot
 
 - Test date: `2026-07-20`
-- Backend/E2E: `136 passed`, branch coverage `87.99%`
-- Flutter: `11 passed`, static analysis and release Web build `pass`
+- Backend/E2E: `138 passed`, branch coverage `88.05%`
+- Flutter: `12 passed`, static analysis and release Web build `pass`
 - Harness: structure `pass`, product readiness `blocked`
