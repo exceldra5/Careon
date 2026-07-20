@@ -30,6 +30,64 @@ class FakeConversationApi implements AblationDemoApi {
   }
 }
 
+class CaptureOnlyConversationApi implements AblationDemoApi {
+  @override
+  Future<String> createSyntheticSession() async =>
+      '00000000-0000-0000-0000-000000000011';
+
+  @override
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  }) async => AblationDemoResponse.fromJson(<String, Object?>{
+    ..._baseJson(
+      traceId: '00000000-0000-0000-0000-000000000012',
+      status: 'abstain',
+      assistantMessage: '호흡기 증상을 기록했지만 이 영역의 검토된 안전 규칙과 근거 검색은 아직 구성되지 않았습니다.',
+      followUpQuestion: null,
+      ruleHits: <Object?>[],
+      action: null,
+    ),
+    'extraction': <String, Object?>{
+      ..._emptyExtractionJson(),
+      'dyspnea_present': true,
+      'cough_present': true,
+    },
+    'abstention_reason': 'clinical_domain_not_configured',
+  });
+}
+
+Map<String, Object?> _emptyExtractionJson() => <String, Object?>{
+  'reported_temperature_celsius': null,
+  'fever_present': null,
+  'neutropenia_from_cancer_therapy': null,
+  'outpatient_febrile_neutropenia_treatment': null,
+  'no_defervescence_after_2_to_3_days': null,
+  'fever_recurrence_after_defervescence': null,
+  'new_infection_signs_present': null,
+  'induction_therapy_for_acute_leukemia': null,
+  'outpatient_management_planned': null,
+  'dyspnea_present': null,
+  'cough_present': null,
+  'epistaxis_present': null,
+  'gingival_bleeding_present': null,
+  'increased_bruising_present': null,
+  'hematuria_present': null,
+  'hematochezia_present': null,
+  'petechiae_present': null,
+  'diarrhea_present': null,
+  'vomiting_present': null,
+  'nausea_present': null,
+  'palpitations_present': null,
+  'fatigue_score': null,
+  'stem_cell_transplant_recipient': null,
+  'oral_pain_present': null,
+  'oral_ulcer_present': null,
+  'dry_mouth_present': null,
+  'rash_present': null,
+  'pruritus_present': null,
+};
+
 Map<String, Object?> _baseJson({
   required String traceId,
   required String status,
@@ -160,12 +218,45 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
-  test('provides at least fifteen synthetic chat scenarios', () {
+  test('provides distinct input-spec PGHD domains, not only fever paraphrases', () {
     expect(demoChatScenarios.length, greaterThanOrEqualTo(15));
+    expect(multiPghdChatScenarios.length, greaterThanOrEqualTo(10));
+    expect(
+      multiPghdChatScenarios.map((scenario) => scenario.pghdDomain).toSet(),
+      containsAll(<String>{
+        '발열·감염',
+        '호흡기',
+        '출혈',
+        '위장관',
+        '심계항진',
+        '피로도',
+        '이식 후 구강',
+        '이식 후 피부',
+      }),
+    );
     expect(
       demoChatScenarios.expand((scenario) => scenario.messages),
       everyElement(isNotEmpty),
     );
+  });
+
+  testWidgets('shows captured non-fever PGHD as record-only without fever advice', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CareonApp(demoApi: CaptureOnlyConversationApi()));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '숨이 차고 기침이 나요',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('호흡곤란이 있다고 입력함'), findsOneWidget);
+    expect(find.text('기침이 있다고 입력함'), findsOneWidget);
+    expect(find.text('기록 완료 · 안전 규칙 검토 대기'), findsOneWidget);
+    expect(find.textContaining('호중구 감소'), findsNothing);
+    expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
   });
 
   testWidgets('keeps a multi-turn patient-like conversation', (tester) async {

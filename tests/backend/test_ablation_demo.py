@@ -134,6 +134,50 @@ def _patient_information_catalog(ruleset):  # type: ignore[no-untyped-def]
 
 
 class AblationDemoProcessorTests(unittest.TestCase):
+    def test_non_fever_pghd_is_captured_without_fever_question_or_retrieval(self) -> None:
+        processor, searcher = _processor(
+            {
+                "dyspnea_present": True,
+                "cough_present": True,
+            }
+        )
+
+        result = processor.process(
+            "숨이 차고 기침이 나요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("clinical_domain_not_configured", result.abstention_reason)
+        self.assertEqual((), result.missing_fields)
+        self.assertIsNone(result.follow_up_question)
+        self.assertEqual("not_run", result.retrieval_status)
+        self.assertEqual([], searcher.queries)
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.dyspnea_present)
+        self.assertTrue(result.extraction.cough_present)
+        self.assertIn("기록했지만", result.assistant_message)
+
+    def test_mixed_fever_and_bleeding_report_preserves_both_pghd_domains(self) -> None:
+        processor, _ = _processor(
+            {
+                "reported_temperature_celsius": 39.0,
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": True,
+                "gingival_bleeding_present": True,
+            }
+        )
+
+        result = processor.process(
+            "열이 39도이고 호중구가 감소했으며 잇몸에서 피가 나요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertIsNotNone(result.handoff_report)
+        assert result.handoff_report is not None
+        self.assertIn("잇몸 출혈이 있다고 입력함", result.handoff_report.confirmed_facts)
+
     def test_extraction_prompt_names_every_strict_contract_field(self) -> None:
         for field_name in FeverInfectionExtraction.model_fields:
             with self.subTest(field_name=field_name):
