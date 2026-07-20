@@ -5,10 +5,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from careon.api.app import AppServices, create_app
+from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
+from careon.audit.storage import AuditStorage
 from careon.scenarios.ablation import MultiPghdScenarioError, MultiPghdScenarioLoader
+from careon.sessions.storage import SessionStorage
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
+
+
+class _BlockedGate:
+    def evaluate(self, activation_manifest_path):  # type: ignore[no-untyped-def]
+        del activation_manifest_path
+        return ArtifactGateResult(
+            status=GateStatus.CONFIGURATION_BLOCKED,
+            blockers=(GateBlocker(code="activation_manifest_missing"),),
+        )
 
 
 class MultiPghdScenarioLoaderTests(unittest.TestCase):
@@ -97,6 +112,44 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
 
             with self.assertRaises(MultiPghdScenarioError):
                 MultiPghdScenarioLoader().load(path)
+
+
+class MultiPghdScenarioApiTests(unittest.TestCase):
+    def test_api_serves_the_exact_validated_scenario_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database_url = f"sqlite:///{root / 'careon.db'}"
+            session_storage = SessionStorage(database_url)
+            audit_storage = AuditStorage(database_url)
+            session_storage.initialize()
+            audit_storage.initialize()
+            snapshot = MultiPghdScenarioLoader().load(SCENARIOS)
+            client = TestClient(
+                create_app(
+                    AppServices(
+                        session_storage=session_storage,
+                        audit_storage=audit_storage,
+                        artifact_gate=_BlockedGate(),
+                        activation_manifest_path=root / "missing.json",
+                        scenario_snapshot=snapshot,
+                    )
+                )
+            )
+            try:
+                response = client.get("/api/v1/ablation/scenarios")
+
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(snapshot.suite_version, response.json()["suite_version"])
+                self.assertEqual(snapshot.snapshot_hash, response.json()["snapshot_hash"])
+                self.assertEqual(27, len(response.json()["scenarios"]))
+                self.assertEqual(
+                    "pghd-fever-infection",
+                    response.json()["scenarios"][0]["scenario_id"],
+                )
+            finally:
+                client.close()
+                session_storage.close()
+                audit_storage.close()
 
 
 if __name__ == "__main__":

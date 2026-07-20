@@ -11,6 +11,12 @@ class FakeConversationApi implements AblationDemoApi {
   final bool fail;
   final sentMessages = <String>[];
   final sessionIds = <String>[];
+  var scenarioRequests = 0;
+
+  Future<List<DemoChatScenario>> listSyntheticScenarios() async {
+    scenarioRequests += 1;
+    return demoChatScenarios;
+  }
 
   @override
   Future<String> createSyntheticSession() async =>
@@ -311,12 +317,14 @@ void main() {
   });
 
   testWidgets(
-    'selects a synthetic scenario and advances its scripted messages',
+    'loads shared scenarios from the API and advances scripted messages',
     (tester) async {
-      await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+      final api = FakeConversationApi();
+      await tester.pumpWidget(CareonApp(demoApi: api));
 
       await tester.tap(find.byTooltip('테스트 시나리오'));
       await tester.pumpAndSettle();
+      expect(api.scenarioRequests, 1);
       expect(find.text('채팅 테스트 시나리오'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('발열과 호중구 감소 · 2턴'),
