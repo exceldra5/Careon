@@ -16,6 +16,7 @@ from careon.api.contracts import (
     MessageResponse,
     SessionCreatedResponse,
     SessionCreateRequest,
+    SyntheticPatientProfile,
 )
 
 
@@ -65,6 +66,14 @@ class StoredMessage:
 
 
 @dataclass(frozen=True)
+class StoredSession:
+    session_id: UUID
+    synthetic: bool
+    profile: SyntheticPatientProfile
+    created_at: datetime
+
+
+@dataclass(frozen=True)
 class StoredAblationMessage:
     message_id: UUID
     session_id: UUID
@@ -104,6 +113,19 @@ class SessionStorage:
     def session_exists(self, session_id: UUID) -> bool:
         with Session(self._engine) as session:
             return session.get(SessionRow, str(session_id)) is not None
+
+    def read_session(self, session_id: UUID) -> StoredSession | None:
+        with Session(self._engine) as session:
+            row = session.get(SessionRow, str(session_id))
+        if row is None:
+            return None
+        request = SessionCreateRequest.model_validate_json(row.profile_json)
+        return StoredSession(
+            session_id=UUID(row.session_id),
+            synthetic=row.synthetic,
+            profile=request.profile,
+            created_at=datetime.fromisoformat(row.created_at),
+        )
 
     def append_message(
         self,

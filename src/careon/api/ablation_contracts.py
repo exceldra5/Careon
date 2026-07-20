@@ -23,6 +23,8 @@ class AblationMessageRequest(StrictContract):
 
 
 class FeverInfectionExtractionContract(StrictContract):
+    symptom_onset_text: str | None = Field(default=None, max_length=200)
+    symptom_duration_text: str | None = Field(default=None, max_length=200)
     reported_temperature_celsius: float | None
     fever_present: bool | None
     neutropenia_from_cancer_therapy: bool | None

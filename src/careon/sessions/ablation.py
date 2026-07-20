@@ -84,6 +84,8 @@ _NON_FEVER_DOMAIN_FIELDS = {
 EXTRACTION_SYSTEM_PROMPT = """You copy explicit PGHD facts from synthetic Korean or English
 AML follow-up text. Return exactly one JSON object with exactly these keys and no aliases:
 {
+  "symptom_onset_text": null,
+  "symptom_duration_text": null,
   "reported_temperature_celsius": null,
   "fever_present": null,
   "neutropenia_from_cancer_therapy": null,
@@ -117,7 +119,10 @@ Use null for every fact that is unstated, uncertain, or denied. Never output fal
 contract represents only explicit positive facts or unknown values. Never diagnose, recommend
 an action, or infer a medical threshold. Do not set fever_present from a numeric temperature
 alone. Set it to true only when the text explicitly states fever, high fever, 열, 발열, or 고열.
-Copy a stated Celsius temperature into reported_temperature_celsius without interpreting it;
+Copy an explicitly stated symptom onset phrase verbatim into symptom_onset_text and an explicitly
+stated duration phrase verbatim into symptom_duration_text. Do not convert relative time phrases
+to dates or calculate a duration. Copy a stated Celsius temperature into
+reported_temperature_celsius without interpreting it;
 in Korean body-temperature text, a number immediately followed by 도 is a stated Celsius value.
 Set the remaining boolean fields to true only when their complete meaning is explicitly stated
 in the text. Copy fatigue_score only when the user explicitly gives a fatigue value from 0 to 10.
@@ -138,6 +143,8 @@ class FeverInfectionExtraction(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    symptom_onset_text: str | None = Field(default=None, max_length=200)
+    symptom_duration_text: str | None = Field(default=None, max_length=200)
     reported_temperature_celsius: float | None = Field(default=None, ge=-20, le=60)
     fever_present: bool | None = None
     neutropenia_from_cancer_therapy: bool | None = None

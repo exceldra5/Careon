@@ -2,6 +2,8 @@ import 'package:careon_web/src/models/message_response.dart';
 
 class AblationExtraction {
   const AblationExtraction({
+    required this.symptomOnsetText,
+    required this.symptomDurationText,
     required this.reportedTemperatureCelsius,
     required this.feverPresent,
     required this.neutropeniaFromCancerTherapy,
@@ -34,6 +36,8 @@ class AblationExtraction {
 
   factory AblationExtraction.fromJson(Map<String, Object?> json) {
     _rejectUnexpected(json, const <String>{
+      'symptom_onset_text',
+      'symptom_duration_text',
       'reported_temperature_celsius',
       'fever_present',
       'neutropenia_from_cancer_therapy',
@@ -64,6 +68,14 @@ class AblationExtraction {
       'pruritus_present',
     });
     return AblationExtraction(
+      symptomOnsetText: _nullableString(
+        json['symptom_onset_text'],
+        'symptom_onset_text',
+      ),
+      symptomDurationText: _nullableString(
+        json['symptom_duration_text'],
+        'symptom_duration_text',
+      ),
       reportedTemperatureCelsius: _nullableDouble(
         json['reported_temperature_celsius'],
         'reported_temperature_celsius',
@@ -162,6 +174,8 @@ class AblationExtraction {
   }
 
   final double? reportedTemperatureCelsius;
+  final String? symptomOnsetText;
+  final String? symptomDurationText;
   final bool? feverPresent;
   final bool? neutropeniaFromCancerTherapy;
   final bool? outpatientFebrileNeutropeniaTreatment;
@@ -191,6 +205,12 @@ class AblationExtraction {
   final bool? pruritusPresent;
 
   Iterable<MapEntry<String, String>> readableFacts() sync* {
+    if (symptomOnsetText case final value?) {
+      yield MapEntry('증상 발생 표현', value);
+    }
+    if (symptomDurationText case final value?) {
+      yield MapEntry('증상 지속 표현', value);
+    }
     if (reportedTemperatureCelsius case final value?) {
       yield MapEntry('보고된 체온', '${value.toStringAsFixed(1)}°C');
     }

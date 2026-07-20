@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 from uuid import UUID
@@ -23,9 +23,28 @@ class DecisionStatus(StrEnum):
     SELF_CARE = "self_care"
 
 
+class QuantifiedLabValue(StrictContract):
+    value: float
+    unit: str = Field(min_length=1, max_length=40)
+
+
+class SyntheticPatientProfile(StrictContract):
+    fixture_id: str | None = Field(default=None, min_length=1, max_length=100)
+    age_years: int | None = Field(default=None, ge=0)
+    eln_risk_group: Literal["favorable", "intermediate", "adverse"] | None = None
+    mrd_status: Literal["positive", "negative"] | None = None
+    stem_cell_transplant_received: bool | None = None
+    central_venous_catheter_present: bool | None = None
+    latest_blood_test_date: date | None = None
+    anc: QuantifiedLabValue | None = None
+    platelet: QuantifiedLabValue | None = None
+    discharge_date: date | None = None
+    next_outpatient_date: date | None = None
+
+
 class SessionCreateRequest(StrictContract):
     synthetic: Literal[True]
-    profile: dict[str, JsonValue] = Field(default_factory=dict)
+    profile: SyntheticPatientProfile = Field(default_factory=SyntheticPatientProfile)
 
 
 class SessionCreatedResponse(StrictContract):
