@@ -192,7 +192,10 @@ class AblationVectorInspector:
                 match
                 for match in result.matches
                 if not required_rules
-                or required_rules.intersection(match.chunk.applicable_rule_ids)
+                or (
+                    match.chunk.review_status == "approved"
+                    and required_rules.intersection(match.chunk.applicable_rule_ids)
+                )
             )[:top_k]
             return VectorSearchView(
                 execution_mode=result.execution_mode.value,

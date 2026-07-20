@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from careon.api.contracts import DecisionStatus
+from careon.rules.ablation import AblationRuleSetLoader
 from careon.rules.engine import (
     Condition,
     DeterministicRuleEngine,
@@ -11,6 +13,10 @@ from careon.rules.engine import (
     RuleSet,
     RuleStatus,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
+ABLATION_RULES = ROOT / "_workspace/fever-infection-clinical-rules-v0.1-ablation.json"
+ABLATION_MANIFEST = ROOT / "data/evidence/manifest/ablation/fever-infection-v0.1.json"
 
 
 def _rule(
@@ -232,6 +238,66 @@ class DeterministicRuleEngineTests(unittest.TestCase):
     def test_rule_rejects_output_outside_deterministic_decision_scope(self) -> None:
         with self.assertRaisesRegex(ValueError, "rule result"):
             _rule("RULE_TEST_UNSUPPORTED", result=DecisionStatus.SELF_CARE)
+
+
+class FeverInfectionRuleRegressionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = DeterministicRuleEngine()
+        self.ruleset = AblationRuleSetLoader().load(ABLATION_RULES, ABLATION_MANIFEST)
+
+    def test_each_reviewed_rule_has_positive_negative_and_missing_behavior(self) -> None:
+        self.assertEqual(5, len(self.ruleset.rules))
+        for rule in self.ruleset.rules:
+            with self.subTest(rule=rule.rule_id, case="positive"):
+                positive = {condition.field: condition.value for condition in rule.conditions}
+                result = self.engine.evaluate(
+                    positive,
+                    RuleSet.approved(self.ruleset.version, (rule,)),
+                )
+                self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+                self.assertEqual((rule.rule_id,), tuple(hit.rule_id for hit in result.hits))
+
+            with self.subTest(rule=rule.rule_id, case="negative"):
+                negative = dict(positive)
+                negative[rule.conditions[0].field] = False
+                result = self.engine.evaluate(
+                    negative,
+                    RuleSet.approved(self.ruleset.version, (rule,)),
+                )
+                self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+                self.assertEqual((rule.rule_id,), result.excluded_rule_ids)
+
+            with self.subTest(rule=rule.rule_id, case="missing"):
+                missing = dict(positive)
+                missing_field = rule.required_fields[-1]
+                missing.pop(missing_field)
+                result = self.engine.evaluate(
+                    missing,
+                    RuleSet.approved(self.ruleset.version, (rule,)),
+                )
+                self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+                self.assertEqual((missing_field,), result.missing_fields)
+
+    def test_specific_induction_rule_wins_while_preserving_general_urgent_hit(self) -> None:
+        result = self.engine.evaluate(
+            {
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": True,
+                "induction_therapy_for_acute_leukemia": True,
+                "outpatient_management_planned": True,
+            },
+            self.ruleset,
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual(
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            result.hits[0].rule_id,
+        )
+        self.assertIn(
+            "FN_FEVER_NEUTROPENIA_EVALUATION",
+            {hit.rule_id for hit in result.hits},
+        )
 
 
 if __name__ == "__main__":

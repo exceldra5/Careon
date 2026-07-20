@@ -226,6 +226,33 @@ class AblationArtifactLoaderTests(unittest.TestCase):
             ),
         )
 
+    def test_approved_patient_information_rejects_nonapproved_retrieval_match(self) -> None:
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+        catalog = AblationPatientInformationCatalogLoader().load(
+            self.patient_information_path,
+            ruleset,
+            self.manifest_path,
+        )
+        match = VectorSearchMatchView(
+            chunk_id="CHUNK_FIXTURE_001",
+            document_id="FIXTURE_DOC_001",
+            document_version="fixture-v1",
+            document_title="Synthetic Fixture Document",
+            locator="FIXTURE_DOC_001#section-a",
+            clinical_domain="fever_infection",
+            applicable_rule_ids=("FIXTURE_RULE_001",),
+            review_status="evidence_only",
+            text_preview="synthetic fixture evidence",
+            score=0.9,
+        )
+
+        selected = catalog.select(
+            (match,),
+            allowed_source_refs=("FIXTURE_DOC_001#section-a",),
+        )
+
+        self.assertEqual((), selected)
+
     def test_patient_information_rejects_unlinked_source(self) -> None:
         payload = _patient_information()
         payload["entries"][0]["source_ref"] = "FIXTURE_DOC_001#unknown"  # type: ignore[index]

@@ -44,6 +44,7 @@ class VectorInspectorTests(unittest.TestCase):
                 "fixture alpha evidence": (1.0, 0.0),
                 "fixture beta evidence": (0.0, 1.0),
                 "query alpha": (0.9, 0.1),
+                "query beta": (0.1, 0.9),
             },
         )
         store = SqliteVectorStore(self.database_path)
@@ -68,7 +69,7 @@ class VectorInspectorTests(unittest.TestCase):
                     locator="section-beta",
                     text="fixture beta evidence",
                     clinical_domain="fatigue",
-                    applicable_rule_ids=(),
+                    applicable_rule_ids=("FIXTURE_RULE_001",),
                     review_status="evidence_only",
                 ),
             ),
@@ -125,7 +126,7 @@ class VectorInspectorTests(unittest.TestCase):
         self.assertEqual(["section-beta"], [item.locator for item in by_domain])
         self.assertEqual(2, len(by_document))
         self.assertEqual(["section-alpha"], [item.locator for item in by_locator])
-        self.assertEqual(["section-alpha"], [item.locator for item in by_rule])
+        self.assertEqual(["section-alpha", "section-beta"], [item.locator for item in by_rule])
 
     def test_search_returns_ranked_traceable_matches(self) -> None:
         result = self.inspector.search("query alpha", top_k=2, min_score=0.1)
@@ -149,11 +150,19 @@ class VectorInspectorTests(unittest.TestCase):
             min_score=0.0,
             applicable_rule_ids=("FIXTURE_RULE_MISSING",),
         )
+        evidence_only = self.inspector.search(
+            "query beta",
+            top_k=1,
+            min_score=0.8,
+            applicable_rule_ids=("FIXTURE_RULE_001",),
+        )
 
         self.assertEqual("grounded", matching.status)
         self.assertEqual("section-alpha", matching.matches[0].locator)
         self.assertEqual("no_evidence", missing.status)
         self.assertEqual((), missing.matches)
+        self.assertEqual("no_evidence", evidence_only.status)
+        self.assertEqual((), evidence_only.matches)
 
     def test_missing_database_is_rejected_without_creating_a_file(self) -> None:
         missing_path = self.root / "missing.sqlite3"

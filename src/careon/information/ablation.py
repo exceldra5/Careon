@@ -69,6 +69,8 @@ class AblationPatientInformationCatalog:
         selected: list[AblationPatientInformationView] = []
         seen: set[str] = set()
         for match in matches:
+            if match.review_status != "approved":
+                continue
             if match.locator not in allowed or match.locator in seen:
                 continue
             entry = entries_by_ref.get(match.locator)
