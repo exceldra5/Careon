@@ -117,6 +117,40 @@ class AblationDemoProcessorTests(unittest.TestCase):
         for field_name in FeverInfectionExtraction.model_fields:
             with self.subTest(field_name=field_name):
                 self.assertIn(field_name, EXTRACTION_SYSTEM_PROMPT)
+        self.assertIn("Never output false", EXTRACTION_SYSTEM_PROMPT)
+
+    def test_unstated_false_values_are_normalized_to_unknown(self) -> None:
+        processor, _ = _processor(
+            {
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": True,
+                "outpatient_febrile_neutropenia_treatment": False,
+                "no_defervescence_after_2_to_3_days": False,
+                "fever_recurrence_after_defervescence": False,
+                "outpatient_management_planned": False,
+            }
+        )
+
+        result = processor.process(
+            "항암치료로 호중구가 감소했고 열이 있어요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertIsNone(result.extraction.outpatient_febrile_neutropenia_treatment)
+        self.assertIsNone(result.extraction.no_defervescence_after_2_to_3_days)
+        self.assertIsNone(result.extraction.fever_recurrence_after_defervescence)
+        self.assertIsNone(result.extraction.outpatient_management_planned)
+
+    def test_korean_reported_temperature_is_copied_without_threshold_interpretation(
+        self,
+    ) -> None:
+        processor, _ = _processor({"fever_present": True})
+
+        result = processor.process("열이 39도예요", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertEqual(39.0, result.extraction.reported_temperature_celsius)
 
     def test_explicit_fever_without_neutropenia_requests_missing_information(self) -> None:
         processor, searcher = _processor(
