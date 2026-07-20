@@ -57,8 +57,20 @@ class VectorInspectorTests(unittest.TestCase):
                 status=EvidenceStatus.APPROVED,
             ),
             (
-                SourceSection(locator="section-alpha", text="fixture alpha evidence"),
-                SourceSection(locator="section-beta", text="fixture beta evidence"),
+                SourceSection(
+                    locator="section-alpha",
+                    text="fixture alpha evidence",
+                    clinical_domain="fever_infection",
+                    applicable_rule_ids=("FIXTURE_RULE_001",),
+                    review_status="approved",
+                ),
+                SourceSection(
+                    locator="section-beta",
+                    text="fixture beta evidence",
+                    clinical_domain="fatigue",
+                    applicable_rule_ids=(),
+                    review_status="evidence_only",
+                ),
             ),
         )
         RagPipeline(store, self.embedding).build_candidate(
@@ -99,7 +111,21 @@ class VectorInspectorTests(unittest.TestCase):
         self.assertEqual("fixture alpha evidence", chunks[0].text_preview)
         self.assertEqual(22, chunks[0].character_count)
         self.assertEqual(2, chunks[0].dimensions)
+        self.assertEqual("fever_infection", chunks[0].clinical_domain)
+        self.assertEqual(("FIXTURE_RULE_001",), chunks[0].applicable_rule_ids)
+        self.assertEqual("approved", chunks[0].review_status)
         self.assertFalse(hasattr(chunks[0], "vector"))
+
+    def test_chunks_can_be_filtered_by_domain_document_locator_and_rule(self) -> None:
+        by_domain = self.inspector.list_chunks(clinical_domain="fatigue")
+        by_document = self.inspector.list_chunks(document_id="FIXTURE_DOC_001")
+        by_locator = self.inspector.list_chunks(locator="section-alpha")
+        by_rule = self.inspector.list_chunks(rule_id="FIXTURE_RULE_001")
+
+        self.assertEqual(["section-beta"], [item.locator for item in by_domain])
+        self.assertEqual(2, len(by_document))
+        self.assertEqual(["section-alpha"], [item.locator for item in by_locator])
+        self.assertEqual(["section-alpha"], [item.locator for item in by_rule])
 
     def test_search_returns_ranked_traceable_matches(self) -> None:
         result = self.inspector.search("query alpha", top_k=2, min_score=0.1)

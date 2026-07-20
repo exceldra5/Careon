@@ -78,7 +78,13 @@ class RagPipelineTests(unittest.TestCase):
         )
 
     def test_chunk_ids_are_stable_and_preserve_provenance(self) -> None:
-        section = SourceSection(locator="section-alpha", text="fixture alpha")
+        section = SourceSection(
+            locator="section-alpha",
+            text="fixture alpha",
+            clinical_domain="fever_infection",
+            applicable_rule_ids=("FIXTURE_RULE_001",),
+            review_status="approved",
+        )
         builder = ChunkBuilder()
 
         first = builder.build(_document(), (section,))[0]
@@ -88,6 +94,9 @@ class RagPipelineTests(unittest.TestCase):
         self.assertEqual("FIXTURE_DOC_001", first.document_id)
         self.assertEqual("fixture-v1", first.document_version)
         self.assertEqual("section-alpha", first.locator)
+        self.assertEqual("fever_infection", first.clinical_domain)
+        self.assertEqual(("FIXTURE_RULE_001",), first.applicable_rule_ids)
+        self.assertEqual("approved", first.review_status)
         self.assertEqual(64, len(first.content_hash))
 
     def test_candidate_index_cannot_be_searched(self) -> None:

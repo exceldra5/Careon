@@ -125,6 +125,9 @@ class AblationArtifactLoaderTests(unittest.TestCase):
                     {
                         "document_id": "FIXTURE_DOC_001",
                         "location_id": "FIXTURE_DOC_001#section-a",
+                        "clinical_domain": "fever_infection",
+                        "applicable_rule_ids": ["FIXTURE_RULE_001"],
+                        "review_status": "approved",
                         "text": "synthetic fever infection fixture",
                     }
                 ],
@@ -223,6 +226,8 @@ class AblationArtifactLoaderTests(unittest.TestCase):
         self.assertEqual(1, len(corpus.chunks))
         self.assertEqual("FIXTURE_DOC_001", corpus.chunks[0].document_id)
         self.assertEqual("FIXTURE_DOC_001#section-a", corpus.chunks[0].locator)
+        self.assertEqual("fever_infection", corpus.chunks[0].clinical_domain)
+        self.assertEqual(("FIXTURE_RULE_001",), corpus.chunks[0].applicable_rule_ids)
 
     def test_corpus_loader_rejects_metadata_only_document_text(self) -> None:
         self._write(self.manifest_path, _manifest(storage_permission="metadata_only"))
