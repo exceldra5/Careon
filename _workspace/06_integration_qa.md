@@ -36,4 +36,6 @@ The 2026-07-20 local smoke test additionally verified Korean synthetic input thr
 `ollama/qwen3-embedding:0.6b:384`. The two-turn sequence `열이 39도예요` → `네`
 preserved the extracted temperature and fever state, bound the affirmative answer to the
 pending neutropenia question, then produced the expected rule hit and grounded retrieval.
+The equivalent natural-language reply `호중구 감소가 있었어` passed the same live Ollama
+path without repeating the pending question.
 It is reproducibility evidence for the prototype only, not clinical validation.

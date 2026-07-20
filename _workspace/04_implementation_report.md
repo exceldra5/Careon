@@ -42,6 +42,7 @@
 - LLM이 추측한 `false`를 unknown으로 되돌리는 보수적 정규화
 - SQLite에 합성 대화 턴을 보존하는 세션 단위 다회차 문진 상태
 - 검토된 불리언 필드를 한 번에 하나씩 묻고 직전 yes/no 답을 누적하는 문진 처리기
+- 자연어 후속 답변을 직전 질문 문맥에서만 보수적으로 해석하는 별도 구조화 계약
 - 정보 부족 턴에서는 RAG를 건너뛰고 판정 가능한 턴에서 대화 문맥을 검색하는 흐름
 - Flutter 메인 화면의 환자형 채팅, 접힌 Rule/RAG 근거와 개발자 기술 trace
 
@@ -85,8 +86,8 @@ The expected harness result is structural `pass` plus product readiness `blocked
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `138 passed`
-- Backend branch coverage: `88.05%`
+- Backend, harness, script, and E2E tests: `139 passed`
+- Backend branch coverage: `88.08%`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
@@ -105,3 +106,5 @@ Final local result:
     호중구 감소 여부 추가 질문
   - 2턴 `네` → 이전 39℃·발열 정보와 답변 누적,
     `FN_FEVER_NEUTROPENIA_EVALUATION`, RAG `grounded` 5건
+  - 자연어 2턴 `호중구 감소가 있었어`도 같은 질문 문맥에서 `true`로 구조화되어
+    동일 Rule hit와 RAG `grounded` 5건 확인

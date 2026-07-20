@@ -23,6 +23,8 @@
 - Flutter renders technical trace metadata without an action or fixed clinical message
 - `needs_info` runs no retrieval and exposes exactly one reviewed follow-up field
 - direct yes/no replies apply only to the immediately preceding question in the same session
+- longer replies are interpreted by a separate nullable yes/no contract whose question is
+  context only and cannot become a fact by itself
 - the patient-like chat keeps evidence and developer trace collapsed by default
 
 ## Remaining Blockers
@@ -38,6 +40,6 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 ## Local Test Snapshot
 
 - Test date: `2026-07-20`
-- Backend/E2E: `138 passed`, branch coverage `88.05%`
+- Backend/E2E: `139 passed`, branch coverage `88.08%`
 - Flutter: `12 passed`, static analysis and release Web build `pass`
 - Harness: structure `pass`, product readiness `blocked`
