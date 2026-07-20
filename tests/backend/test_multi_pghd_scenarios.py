@@ -31,6 +31,10 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
         snapshot = MultiPghdScenarioLoader().load(SCENARIOS)
 
         self.assertEqual("multi-pghd-v0.1-ablation", snapshot.suite_version)
+        self.assertEqual("PROFILE_MULTI_PGHD_001", snapshot.synthetic_profile.fixture_id)
+        self.assertEqual(54, snapshot.synthetic_profile.age_years)
+        self.assertEqual("10^9/L", snapshot.synthetic_profile.anc.unit)
+        self.assertEqual("10^9/L", snapshot.synthetic_profile.platelet.unit)
         self.assertEqual(27, len(snapshot.scenarios))
         self.assertEqual(
             {"multi_pghd", "fever_infection_regression"},
@@ -141,6 +145,10 @@ class MultiPghdScenarioApiTests(unittest.TestCase):
                 self.assertEqual(200, response.status_code)
                 self.assertEqual(snapshot.suite_version, response.json()["suite_version"])
                 self.assertEqual(snapshot.snapshot_hash, response.json()["snapshot_hash"])
+                self.assertEqual(
+                    snapshot.synthetic_profile.model_dump(mode="json"),
+                    response.json()["synthetic_profile"],
+                )
                 self.assertEqual(27, len(response.json()["scenarios"]))
                 self.assertEqual(
                     "pghd-fever-infection",
