@@ -67,7 +67,9 @@ class FakeAblationDemoApi implements AblationDemoApi {
 }
 
 void main() {
-  testWidgets('renders structured Ollama, rule, and RAG ablation trace', (tester) async {
+  testWidgets('renders structured Ollama, rule, and RAG ablation trace', (
+    tester,
+  ) async {
     await tester.pumpWidget(CareonApp(demoApi: FakeAblationDemoApi()));
 
     await tester.enterText(find.byType(TextField), '항암치료 중이고 열이 39도예요');
@@ -77,14 +79,30 @@ void main() {
     expect(find.textContaining('Ablation 기술 판정'), findsOneWidget);
     expect(find.textContaining('urgent_evaluation'), findsOneWidget);
     expect(find.textContaining('39.0°C'), findsOneWidget);
-    expect(find.text('FN_FEVER_NEUTROPENIA_EVALUATION'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('FN_FEVER_NEUTROPENIA_EVALUATION'),
+      findsOneWidget,
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
     expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
-    expect(find.textContaining('진단'), findsNothing);
+    expect(find.textContaining('행동 지침'), findsNothing);
   });
 
-  testWidgets('network failure is visible instead of leaving an empty result', (tester) async {
-    await tester.pumpWidget(CareonApp(demoApi: FakeAblationDemoApi(fail: true)));
+  testWidgets('network failure is visible instead of leaving an empty result', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeAblationDemoApi(fail: true)),
+    );
 
     await tester.enterText(find.byType(TextField), '합성 입력');
     await tester.tap(find.text('보내기'));

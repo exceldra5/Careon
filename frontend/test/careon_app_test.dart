@@ -1,10 +1,10 @@
-import 'package:careon_web/src/api/careon_api.dart';
+import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/app.dart';
-import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeCareonApi implements CareonApi {
+class FakeCareonApi implements AblationDemoApi {
   int sendCount = 0;
 
   @override
@@ -12,23 +12,24 @@ class FakeCareonApi implements CareonApi {
       '00000000-0000-0000-0000-000000000001';
 
   @override
-  Future<MessageResponse> sendSyntheticMessage({
+  Future<AblationDemoResponse> sendSyntheticMessage({
     required String sessionId,
     required String message,
   }) async {
     sendCount += 1;
-    return MessageResponse.fromJson(<String, Object?>{
-      'status': 'configuration_blocked',
+    return AblationDemoResponse.fromJson(<String, Object?>{
+      'execution_mode': 'ablation',
+      'synthetic': true,
       'trace_id': '00000000-0000-0000-0000-000000000002',
-      'structured_observation': null,
+      'status': 'abstain',
+      'extraction': null,
       'missing_fields': <Object?>[],
-      'action': null,
-      'fixed_message': null,
-      'grounded_explanation': null,
       'rule_hits': <Object?>[],
-      'citations': <Object?>[],
-      'abstention_reason': 'configuration_not_ready',
-      'configuration_blockers': <Object?>['approved_artifacts_missing'],
+      'retrieval_status': 'not_run',
+      'matches': <Object?>[],
+      'abstention_reason': 'model_unavailable',
+      'versions': <String, Object?>{'llm': 'qwen3.5:4b'},
+      'notice': 'Synthetic ablation result only',
     });
   }
 }
@@ -38,7 +39,7 @@ void main() {
     tester,
   ) async {
     final api = FakeCareonApi();
-    await tester.pumpWidget(CareonApp(api: api));
+    await tester.pumpWidget(CareonApp(demoApi: api));
 
     expect(find.text('CareON'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
@@ -48,10 +49,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sendCount, 1);
-    expect(find.text('구성 준비 중'), findsOneWidget);
-    expect(find.text('현재 임상 구성이 준비되지 않았습니다.'), findsOneWidget);
-    expect(find.text('approved_artifacts_missing'), findsOneWidget);
+    expect(find.textContaining('Ablation 기술 판정 · abstain'), findsOneWidget);
+    expect(find.textContaining('model_unavailable'), findsOneWidget);
     expect(find.textContaining('자가관리'), findsNothing);
-    expect(find.textContaining('fixture-only action'), findsNothing);
+    expect(find.textContaining('행동 지침'), findsNothing);
   });
 }

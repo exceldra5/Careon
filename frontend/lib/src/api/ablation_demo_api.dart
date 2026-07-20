@@ -1,0 +1,77 @@
+import 'dart:convert';
+
+import 'package:careon_web/src/models/ablation_demo.dart';
+import 'package:http/http.dart' as http;
+
+abstract interface class AblationDemoApi {
+  Future<String> createSyntheticSession();
+
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  });
+}
+
+class AblationDemoApiException implements Exception {
+  const AblationDemoApiException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => 'AblationDemoApiException($code)';
+}
+
+class HttpAblationDemoApi implements AblationDemoApi {
+  HttpAblationDemoApi({required this.baseUri, http.Client? client})
+    : _client = client ?? http.Client();
+
+  final Uri baseUri;
+  final http.Client _client;
+
+  @override
+  Future<String> createSyntheticSession() async {
+    final response = await _post('/api/v1/ablation/sessions', <String, Object?>{
+      'synthetic': true,
+      'profile': <String, Object?>{},
+    });
+    final sessionId = response['session_id'];
+    if (sessionId is! String || sessionId.isEmpty) {
+      throw const AblationDemoApiException('invalid_session_response');
+    }
+    return sessionId;
+  }
+
+  @override
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  }) async => AblationDemoResponse.fromJson(
+    await _post(
+      '/api/v1/ablation/sessions/$sessionId/messages',
+      <String, Object?>{'synthetic': true, 'message': message},
+    ),
+  );
+
+  Future<Map<String, Object?>> _post(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    try {
+      final response = await _client.post(
+        baseUri.resolve(path),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw AblationDemoApiException('http_${response.statusCode}');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, Object?>) {
+        throw const AblationDemoApiException('invalid_json_response');
+      }
+      return decoded;
+    } on http.ClientException {
+      throw const AblationDemoApiException('network_unavailable');
+    }
+  }
+}

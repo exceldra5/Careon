@@ -1,0 +1,293 @@
+import 'package:careon_web/src/models/message_response.dart';
+
+class AblationExtraction {
+  const AblationExtraction({
+    required this.reportedTemperatureCelsius,
+    required this.feverPresent,
+    required this.neutropeniaFromCancerTherapy,
+    required this.outpatientFebrileNeutropeniaTreatment,
+    required this.noDefervescenceAfter2To3Days,
+    required this.feverRecurrenceAfterDefervescence,
+    required this.newInfectionSignsPresent,
+    required this.inductionTherapyForAcuteLeukemia,
+    required this.outpatientManagementPlanned,
+  });
+
+  factory AblationExtraction.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'reported_temperature_celsius',
+      'fever_present',
+      'neutropenia_from_cancer_therapy',
+      'outpatient_febrile_neutropenia_treatment',
+      'no_defervescence_after_2_to_3_days',
+      'fever_recurrence_after_defervescence',
+      'new_infection_signs_present',
+      'induction_therapy_for_acute_leukemia',
+      'outpatient_management_planned',
+    });
+    return AblationExtraction(
+      reportedTemperatureCelsius: _nullableDouble(
+        json['reported_temperature_celsius'],
+        'reported_temperature_celsius',
+      ),
+      feverPresent: _nullableBool(json['fever_present'], 'fever_present'),
+      neutropeniaFromCancerTherapy: _nullableBool(
+        json['neutropenia_from_cancer_therapy'],
+        'neutropenia_from_cancer_therapy',
+      ),
+      outpatientFebrileNeutropeniaTreatment: _nullableBool(
+        json['outpatient_febrile_neutropenia_treatment'],
+        'outpatient_febrile_neutropenia_treatment',
+      ),
+      noDefervescenceAfter2To3Days: _nullableBool(
+        json['no_defervescence_after_2_to_3_days'],
+        'no_defervescence_after_2_to_3_days',
+      ),
+      feverRecurrenceAfterDefervescence: _nullableBool(
+        json['fever_recurrence_after_defervescence'],
+        'fever_recurrence_after_defervescence',
+      ),
+      newInfectionSignsPresent: _nullableBool(
+        json['new_infection_signs_present'],
+        'new_infection_signs_present',
+      ),
+      inductionTherapyForAcuteLeukemia: _nullableBool(
+        json['induction_therapy_for_acute_leukemia'],
+        'induction_therapy_for_acute_leukemia',
+      ),
+      outpatientManagementPlanned: _nullableBool(
+        json['outpatient_management_planned'],
+        'outpatient_management_planned',
+      ),
+    );
+  }
+
+  final double? reportedTemperatureCelsius;
+  final bool? feverPresent;
+  final bool? neutropeniaFromCancerTherapy;
+  final bool? outpatientFebrileNeutropeniaTreatment;
+  final bool? noDefervescenceAfter2To3Days;
+  final bool? feverRecurrenceAfterDefervescence;
+  final bool? newInfectionSignsPresent;
+  final bool? inductionTherapyForAcuteLeukemia;
+  final bool? outpatientManagementPlanned;
+
+  Iterable<MapEntry<String, String>> readableFacts() sync* {
+    if (reportedTemperatureCelsius case final value?) {
+      yield MapEntry('보고된 체온', '${value.toStringAsFixed(1)}°C');
+    }
+    final facts = <String, bool?>{
+      '발열 명시': feverPresent,
+      '항암치료 관련 호중구감소 명시': neutropeniaFromCancerTherapy,
+      '외래 발열성 호중구감소 치료 명시': outpatientFebrileNeutropeniaTreatment,
+      '2~3일 후에도 해열되지 않음 명시': noDefervescenceAfter2To3Days,
+      '해열 후 발열 재발 명시': feverRecurrenceAfterDefervescence,
+      '새 감염 징후 명시': newInfectionSignsPresent,
+      '급성백혈병 관해유도치료 명시': inductionTherapyForAcuteLeukemia,
+      '외래 관리 계획 명시': outpatientManagementPlanned,
+    };
+    for (final entry in facts.entries) {
+      if (entry.value case final value?) {
+        yield MapEntry(entry.key, value ? 'true' : 'false');
+      }
+    }
+  }
+}
+
+class AblationRuleHit {
+  const AblationRuleHit({required this.ruleId, required this.ruleVersion});
+
+  factory AblationRuleHit.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{'rule_id', 'rule_version'});
+    return AblationRuleHit(
+      ruleId: _requiredString(json, 'rule_id'),
+      ruleVersion: _requiredString(json, 'rule_version'),
+    );
+  }
+
+  final String ruleId;
+  final String ruleVersion;
+}
+
+class AblationMatch {
+  const AblationMatch({
+    required this.chunkId,
+    required this.documentId,
+    required this.documentVersion,
+    required this.documentTitle,
+    required this.locator,
+    required this.textPreview,
+    required this.score,
+  });
+
+  factory AblationMatch.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'chunk_id',
+      'document_id',
+      'document_version',
+      'document_title',
+      'locator',
+      'text_preview',
+      'score',
+    });
+    return AblationMatch(
+      chunkId: _requiredString(json, 'chunk_id'),
+      documentId: _requiredString(json, 'document_id'),
+      documentVersion: _requiredString(json, 'document_version'),
+      documentTitle: _requiredString(json, 'document_title'),
+      locator: _requiredString(json, 'locator'),
+      textPreview: _requiredString(json, 'text_preview'),
+      score: _requiredDouble(json, 'score'),
+    );
+  }
+
+  final String chunkId;
+  final String documentId;
+  final String documentVersion;
+  final String documentTitle;
+  final String locator;
+  final String textPreview;
+  final double score;
+}
+
+class AblationDemoResponse {
+  const AblationDemoResponse({
+    required this.traceId,
+    required this.status,
+    required this.extraction,
+    required this.missingFields,
+    required this.ruleHits,
+    required this.retrievalStatus,
+    required this.matches,
+    required this.abstentionReason,
+    required this.versions,
+    required this.notice,
+  });
+
+  factory AblationDemoResponse.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{
+      'execution_mode',
+      'synthetic',
+      'trace_id',
+      'status',
+      'extraction',
+      'missing_fields',
+      'rule_hits',
+      'retrieval_status',
+      'matches',
+      'abstention_reason',
+      'versions',
+      'notice',
+    });
+    if (json['execution_mode'] != 'ablation' || json['synthetic'] != true) {
+      throw const FormatException('Ablation response boundary is invalid');
+    }
+    final rawExtraction = json['extraction'];
+    return AblationDemoResponse(
+      traceId: _requiredString(json, 'trace_id'),
+      status: DecisionStatus.fromJson(_requiredString(json, 'status')),
+      extraction: rawExtraction == null
+          ? null
+          : AblationExtraction.fromJson(
+              _objectMap(rawExtraction, 'extraction'),
+            ),
+      missingFields: _stringList(json['missing_fields'], 'missing_fields'),
+      ruleHits: _objectList(
+        json['rule_hits'],
+        'rule_hits',
+      ).map(AblationRuleHit.fromJson).toList(growable: false),
+      retrievalStatus: _requiredString(json, 'retrieval_status'),
+      matches: _objectList(
+        json['matches'],
+        'matches',
+      ).map(AblationMatch.fromJson).toList(growable: false),
+      abstentionReason: _nullableString(
+        json['abstention_reason'],
+        'abstention_reason',
+      ),
+      versions: _stringMap(json['versions'], 'versions'),
+      notice: _requiredString(json, 'notice'),
+    );
+  }
+
+  final String traceId;
+  final DecisionStatus status;
+  final AblationExtraction? extraction;
+  final List<String> missingFields;
+  final List<AblationRuleHit> ruleHits;
+  final String retrievalStatus;
+  final List<AblationMatch> matches;
+  final String? abstentionReason;
+  final Map<String, String> versions;
+  final String notice;
+}
+
+String _requiredString(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value is! String || value.isEmpty) {
+    throw FormatException('$key is invalid');
+  }
+  return value;
+}
+
+String? _nullableString(Object? value, String key) {
+  if (value == null) return null;
+  if (value is! String || value.isEmpty) {
+    throw FormatException('$key is invalid');
+  }
+  return value;
+}
+
+bool? _nullableBool(Object? value, String key) {
+  if (value == null) return null;
+  if (value is! bool) throw FormatException('$key is invalid');
+  return value;
+}
+
+double? _nullableDouble(Object? value, String key) {
+  if (value == null) return null;
+  if (value is! num || !value.isFinite) {
+    throw FormatException('$key is invalid');
+  }
+  return value.toDouble();
+}
+
+double _requiredDouble(Map<String, Object?> json, String key) {
+  final value = _nullableDouble(json[key], key);
+  if (value == null) throw FormatException('$key is required');
+  return value;
+}
+
+List<String> _stringList(Object? value, String key) {
+  if (value is! List<Object?> || value.any((item) => item is! String)) {
+    throw FormatException('$key must be a string list');
+  }
+  return value.cast<String>().toList(growable: false);
+}
+
+Map<String, String> _stringMap(Object? value, String key) {
+  final object = _objectMap(value, key);
+  if (object.values.any((item) => item is! String)) {
+    throw FormatException('$key must contain strings');
+  }
+  return object.map((key, value) => MapEntry(key, value as String));
+}
+
+List<Map<String, Object?>> _objectList(Object? value, String key) {
+  if (value is! List<Object?>) throw FormatException('$key must be a list');
+  return value.map((item) => _objectMap(item, key)).toList(growable: false);
+}
+
+Map<String, Object?> _objectMap(Object? value, String key) {
+  if (value is! Map<String, Object?>) {
+    throw FormatException('$key must be an object');
+  }
+  return value;
+}
+
+void _rejectUnexpected(Map<String, Object?> json, Set<String> allowed) {
+  final unexpected = json.keys.where((key) => !allowed.contains(key));
+  if (unexpected.isNotEmpty) {
+    throw FormatException('Unexpected fields: ${unexpected.join(', ')}');
+  }
+}

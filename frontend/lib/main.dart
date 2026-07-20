@@ -1,4 +1,4 @@
-import 'package:careon_web/src/api/careon_api.dart';
+import 'package:careon_web/src/api/ablation_demo_api.dart';
 import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/app.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +11,7 @@ void main() {
   final baseUri = Uri.parse(apiBaseUrl);
   runApp(
     CareonApp(
-      api: HttpCareonApi(baseUri: baseUri),
+      demoApi: HttpAblationDemoApi(baseUri: baseUri),
       vectorInspectorApi: HttpVectorInspectorApi(baseUri: baseUri),
     ),
   );
