@@ -136,6 +136,25 @@ class VectorInspectorTests(unittest.TestCase):
         self.assertGreater(result.matches[0].score, result.matches[1].score)
         self.assertEqual("FIXTURE_DOC_001", result.matches[0].document_id)
 
+    def test_search_can_require_a_rule_link_before_returning_evidence(self) -> None:
+        matching = self.inspector.search(
+            "query alpha",
+            top_k=1,
+            min_score=-1.0,
+            applicable_rule_ids=("FIXTURE_RULE_001",),
+        )
+        missing = self.inspector.search(
+            "query alpha",
+            top_k=1,
+            min_score=-1.0,
+            applicable_rule_ids=("FIXTURE_RULE_MISSING",),
+        )
+
+        self.assertEqual("grounded", matching.status)
+        self.assertEqual("section-alpha", matching.matches[0].locator)
+        self.assertEqual("no_evidence", missing.status)
+        self.assertEqual((), missing.matches)
+
     def test_missing_database_is_rejected_without_creating_a_file(self) -> None:
         missing_path = self.root / "missing.sqlite3"
         inspector = AblationVectorInspector(

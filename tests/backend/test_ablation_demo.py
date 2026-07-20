@@ -213,6 +213,20 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNone(result.extraction.fever_recurrence_after_defervescence)
         self.assertIsNone(result.extraction.outpatient_management_planned)
 
+    def test_non_fever_over_extraction_is_removed_when_phrase_is_absent(self) -> None:
+        processor, _ = _processor(
+            {
+                "nausea_present": True,
+                "vomiting_present": True,
+            }
+        )
+
+        result = processor.process("오늘 아침부터 구역감이 있어요", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.nausea_present)
+        self.assertIsNone(result.extraction.vomiting_present)
+
     def test_korean_reported_temperature_is_copied_without_threshold_interpretation(
         self,
     ) -> None:
