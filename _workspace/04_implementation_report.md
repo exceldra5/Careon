@@ -29,6 +29,7 @@
 - ephemeral backend/Flutter contract E2E fixture harness
 - reviewer metadata 없이도 `-ablation` artifact만 허용하는 별도 Rule/RAG loader
 - ASCO-IDSA·ELN locator에 연결된 발열·감염 ablation Rule Set 5개
+- 각 Rule의 `fixed_message_id`와 source ref를 검증하는 ablation 고정 조치 카탈로그
 - 외부 모델 없이 재현 가능한 hashing character n-gram embedding baseline
 - candidate index만 검색하고 product RAG activation을 우회하지 않는 ablation pipeline
 - local-only section 8개로 재생성 가능한 SQLite Vector DB 빌더와 검색 CLI
@@ -45,12 +46,14 @@
 - 자연어 후속 답변을 직전 질문 문맥에서만 보수적으로 해석하는 별도 구조화 계약
 - 정보 부족 턴에서는 RAG를 건너뛰고 판정 가능한 턴에서 대화 문맥을 검색하는 흐름
 - Flutter 사용자 화면의 환자형 채팅과 한글 `확인된 내용` 요약
+- Rule Engine이 선택한 고정 조치를 `지금 해야 할 일`로 표시하는 사용자 행동 카드
+- RAG 장애와 무관하게 긴급 고정 조치를 유지하는 rule-first 안전 경계
 - Rule/RAG 근거, 모델, trace, 오류 코드와 Vector DB를 분리한 별도 개발자 모드
 - 새 대화 시작 시 사용자 대화와 개발자 응답 기록을 같이 초기화하는 UI
 
 ## Not Implemented or Activated
 
-- real or inferred medical thresholds, units, criteria, or emergency wording
+- real or inferred medical thresholds, units, criteria, or 제품 승인 emergency wording
 - 제품 활성화용 approval metadata가 포함된 evidence, rules, Golden scenarios
 - active production vector index or real clinical corpus
 - real-patient data, authentication, deployment, EMR, or wearable integration
@@ -88,8 +91,8 @@ The expected harness result is structural `pass` plus product readiness `blocked
 
 Final local result:
 
-- Backend, harness, script, and E2E tests: `139 passed`
-- Backend branch coverage: `88.08%`
+- Backend, harness, script, and E2E tests: `143 passed`
+- Backend branch coverage: `87.63%`
 - Ruff lint and format: `pass`
 - Repository safety scan: `pass`
 - Harness structure: `pass`
@@ -109,4 +112,5 @@ Final local result:
   - 2턴 `네` → 이전 39℃·발열 정보와 답변 누적,
     `FN_FEVER_NEUTROPENIA_EVALUATION`, RAG `grounded` 5건
   - 자연어 2턴 `호중구 감소가 있었어`도 같은 질문 문맥에서 `true`로 구조화되어
-    동일 Rule hit와 RAG `grounded` 5건 확인
+    동일 Rule hit, `FN_URGENT_EVALUATION_ABLATION` 고정 조치와 RAG `grounded`
+    5건 확인

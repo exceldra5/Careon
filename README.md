@@ -202,8 +202,9 @@ flutter run -d chrome --web-port 3000
   Rule Engine을 다시 평가한다.
 - `호중구 감소가 있었어`처럼 자연스럽게 답해도 직전 질문의 문맥 안에서 별도
   yes/no 구조화 계약으로 해석한다. 모호하거나 관련 없는 답은 알 수 없음으로 남긴다.
-- 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 합성 테스트 결과만
-  표시한다.
+- 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 Rule Engine이 선택한
+  `지금 해야 할 일`을 표시한다. 행동 문구는 LLM이나 RAG가 생성하지 않고
+  `_workspace/fever-infection-fixed-actions-v0.1-ablation.json`의 고정 문구만 사용한다.
 - Rule ID, RAG locator·score, 추출 필드, 모델·artifact 버전과 trace ID는
   우측 상단의 별도 `개발자 모드`에서만 확인한다.
 - 사용자용 오류 메시지는 기술 코드를 노출하지 않고, 오류 코드는 개발자
@@ -211,9 +212,10 @@ flutter run -d chrome --web-port 3000
 
 한 세션 안의 사용자·도우미 메시지는 SQLite에 순서대로 저장되며, 새로고침 전까지
 화면에도 누적됩니다. 상단의 `새 대화 시작`으로 로컬 대화와 개발자 기록을 초기화할
-수 있습니다. `urgent_evaluation` 같은 상태값은 ablation 기술 판정이며 실제
-환자 행동 안내가 아닙니다. 현재 답변은 실제 행동 지시를 생성하지 않고, 기본 제품
-API의 `configuration_blocked` 상태도 그대로 유지됩니다.
+수 있습니다. RAG는 판정 근거를 검색하지만 행동 문구를 만들거나 바꾸지 않습니다.
+`urgent_evaluation` 같은 상태값과 연결된 고정 조치는 합성 ablation 검증용이며,
+제품용 의료 문구 승인이나 실제 서비스 활성화를 의미하지 않습니다. 기본 제품 API의
+`configuration_blocked` 상태도 그대로 유지됩니다.
 
 ## 면책
 

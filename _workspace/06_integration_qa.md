@@ -19,9 +19,11 @@
 - the Flutter chat uses only the synthetic ablation routes, reuses one session, and preserves turns.
 - `needs_info` returns one typed follow-up question and skips retrieval until the accumulated
   facts support a decision.
-- user mode shows only readable confirmed facts and a synthetic test result.
+- user mode shows readable confirmed facts and a rule-selected fixed `지금 해야 할 일` card.
 - evidence, rule IDs, scores, model/artifact versions, trace IDs, and technical error codes are
   available only after explicit navigation to the separate developer mode.
+- the fixed action catalog is validated against the winning Rule status and manifest locators;
+  RAG supplies supporting retrieval results but never composes the action.
 - Vector DB inspection is reachable from developer mode and not from the user conversation.
 - the product message route still returns `configuration_blocked` while ablation execution is enabled.
 
@@ -41,4 +43,7 @@ preserved the extracted temperature and fever state, bound the affirmative answe
 pending neutropenia question, then produced the expected rule hit and grounded retrieval.
 The equivalent natural-language reply `호중구 감소가 있었어` passed the same live Ollama
 path without repeating the pending question.
+The resulting `urgent_evaluation` selected the fixed
+`FN_URGENT_EVALUATION_ABLATION` action with `REC-1.1` and `REC-4.1` source refs
+while candidate RAG independently returned five grounded matches.
 It is reproducibility evidence for the prototype only, not clinical validation.

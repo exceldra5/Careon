@@ -21,8 +21,10 @@
 - local qwen extraction accepts explicit positive facts or unknown values, not guessed negatives
 - local LLM failure or invalid structured output abstains before Rule or RAG execution
 - Flutter user mode exposes no rule ID, RAG evidence, model, trace, or technical error code
-- a separate developer mode contains technical trace metadata without an action or fixed
-  clinical message
+- a separate developer mode contains technical trace metadata, selected action ID, and its
+  source refs without exposing those technical fields in the user conversation
+- urgent/contact rule results require a source-traceable fixed action; other statuses reject it
+- RAG unavailability cannot remove or rewrite a deterministic urgent fixed action
 - `needs_info` runs no retrieval and exposes exactly one reviewed follow-up field
 - direct yes/no replies apply only to the immediately preceding question in the same session
 - longer replies are interpreted by a separate nullable yes/no contract whose question is
@@ -35,7 +37,7 @@
 - no approved medical source snapshot exists
 - no source-to-rule medical review exists
 - no medically approved Golden scenario snapshot exists
-- no approved fixed clinical message catalog exists
+- no product-approved fixed clinical message catalog exists; the current catalog is ablation-only
 - no medical-owner sign-off or clinical regression result exists
 
 Automatic tests are necessary technical evidence only and are not proof of medical validity.
@@ -43,6 +45,6 @@ Automatic tests are necessary technical evidence only and are not proof of medic
 ## Local Test Snapshot
 
 - Test date: `2026-07-20`
-- Backend/E2E: `139 passed`, branch coverage `88.08%`
+- Backend/E2E: `143 passed`, branch coverage `87.63%`
 - Flutter: `13 passed`, static analysis and release Web build `pass`
 - Harness: structure `pass`, product readiness `blocked`

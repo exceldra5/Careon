@@ -123,11 +123,12 @@ JSON으로 추출하고, 명시되지 않은 불리언은 `null`로 보수적으
 계약으로 한 번 더 해석하며, 모호하거나 관련 없는 답은 `null`로 유지한다.
 
 필수 정보가 부족한 턴에서는 RAG를 실행하지 않는다. 판정 가능한 턴에서만 전체 대화
-문맥으로 candidate index를 검색하고 근거 locator 및 score를 반환한다. Flutter
-사용자 화면은 대화와 확인된 합성 정보만 표시한다. Rule, RAG, 모델,
-trace와 Vector DB 조회는 우측 상단에서 진입하는 별도 개발자 모드에만
-표시한다. 이 경로는 제품 임상 처리기를 활성화하지 않으며 실제 행동 문구를
-생성하지 않는다.
+문맥으로 candidate index를 검색하고 근거 locator 및 score를 반환한다. Rule
+Engine은 승리 규칙의 `fixed_message_id`로 ablation 고정 조치 카탈로그를 선택한다.
+LLM과 RAG는 행동 문구를 생성하거나 수정하지 않으며, RAG 장애가 있어도 이미 선택된
+긴급 고정 조치는 제거되지 않는다. Flutter 사용자 화면은 대화, 확인된 합성 정보와
+`지금 해야 할 일`만 표시한다. Rule ID, RAG, 모델, trace와 Vector DB 조회는 우측
+상단의 별도 개발자 모드에만 표시한다. 이 경로는 제품 임상 처리기를 활성화하지 않는다.
 
 ## 다국어 Ollama embedding
 
@@ -192,7 +193,8 @@ embedding 준비 후 다음 명령으로 같은 case를 비교한다.
 
 - 체온·ANC 수치에서 boolean 상태를 계산하는 임상 임계값은 구현하지 않았다.
 - NCCN 원문은 manifest의 판본 메타데이터 외에는 사용하지 않는다.
-- 환자용 안내 문구, 실제 환자 데이터, 임상 성능 주장은 포함하지 않는다.
+- ablation용 고정 행동 문구는 포함하지만, 제품용 환자 안내 문구 승인이나 실제 환자
+  데이터, 임상 성능 주장은 포함하지 않는다.
 - 이 실험의 `approved`는 ablation 자료 선택을 뜻하며 제품 승인과 다르다.
 - 현재 한국어 suite는 3개 synthetic case뿐이며 독립 test set이 아니다.
 - `technical_pass`는 현재 locator top-k 계약 충족만 의미하고 제품 gate는 계속
