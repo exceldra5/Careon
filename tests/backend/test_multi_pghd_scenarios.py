@@ -42,7 +42,9 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
         )
         self.assertTrue(all(scenario.synthetic for scenario in snapshot.scenarios))
         self.assertTrue(all(scenario.messages for scenario in snapshot.scenarios))
-        self.assertTrue(all(scenario.expected_extraction is not None for scenario in snapshot.scenarios))
+        self.assertTrue(
+            all(scenario.expected_extraction is not None for scenario in snapshot.scenarios)
+        )
         self.assertEqual(
             {
                 "fever_infection",
@@ -63,9 +65,7 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
             },
         )
         expected_fields = {
-            field
-            for scenario in snapshot.scenarios
-            for field in scenario.expected_extraction
+            field for scenario in snapshot.scenarios for field in scenario.expected_extraction
         }
         self.assertTrue(
             {

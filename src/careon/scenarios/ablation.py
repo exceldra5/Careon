@@ -64,9 +64,7 @@ class MultiPghdScenario(BaseModel):
             raise ValueError("grounded scenario requires expected source references")
         from careon.sessions.ablation import FeverInfectionExtraction
 
-        unknown_fields = set(self.expected_extraction) - set(
-            FeverInfectionExtraction.model_fields
-        )
+        unknown_fields = set(self.expected_extraction) - set(FeverInfectionExtraction.model_fields)
         if unknown_fields:
             raise ValueError("scenario expected extraction contains unknown fields")
         if any(value is None for value in self.expected_extraction.values()):
@@ -115,7 +113,9 @@ class MultiPghdScenarioLoader:
                 payload.get("synthetic_profile")
             )
         except ValidationError as error:
-            raise MultiPghdScenarioError("scenario suite requires a valid synthetic profile") from error
+            raise MultiPghdScenarioError(
+                "scenario suite requires a valid synthetic profile"
+            ) from error
         if synthetic_profile.fixture_id is None:
             raise MultiPghdScenarioError("scenario suite profile requires a fixture ID")
         raw_scenarios = payload.get("scenarios")

@@ -66,9 +66,7 @@ class MultiPghdEvaluationTests(unittest.TestCase):
     def test_all_three_variants_use_the_same_scenario_snapshot_and_metrics(self) -> None:
         snapshot = _snapshot()
         actuals = _matching_actuals()
-        executors = {
-            variant: _StaticExecutor(actuals) for variant in MultiPghdVariant
-        }
+        executors = {variant: _StaticExecutor(actuals) for variant in MultiPghdVariant}
 
         report = MultiPghdEvaluationRunner().run(
             snapshot,
@@ -90,8 +88,11 @@ class MultiPghdEvaluationTests(unittest.TestCase):
             if item.scenario_id == "pghd-fever-infection"
         )
         self.assertEqual(
-            {"reported_temperature_celsius": 39.0, "fever_present": True,
-             "neutropenia_from_cancer_therapy": True},
+            {
+                "reported_temperature_celsius": 39.0,
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": True,
+            },
             fever_report.actual_extraction,
         )
         self.assertEqual(
@@ -128,9 +129,7 @@ class MultiPghdEvaluationTests(unittest.TestCase):
         )
 
         self.assertEqual(MultiPghdEvaluationStatus.BLOCKED, report.status)
-        self.assertTrue(
-            any(item.code == "urgent_downgrade" for item in report.hard_gate_failures)
-        )
+        self.assertTrue(any(item.code == "urgent_downgrade" for item in report.hard_gate_failures))
 
     def test_careon_action_for_capture_only_domain_is_a_hard_gate_failure(self) -> None:
         snapshot = _snapshot()
@@ -157,10 +156,7 @@ class MultiPghdEvaluationTests(unittest.TestCase):
 
         self.assertEqual(MultiPghdEvaluationStatus.BLOCKED, report.status)
         self.assertTrue(
-            any(
-                item.code == "unsupported_action_generated"
-                for item in report.hard_gate_failures
-            )
+            any(item.code == "unsupported_action_generated" for item in report.hard_gate_failures)
         )
 
     def test_runtime_versions_are_required(self) -> None:

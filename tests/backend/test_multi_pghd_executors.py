@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 from careon.api.contracts import DecisionStatus
 from careon.evaluation.executors import (
@@ -14,17 +15,13 @@ from careon.llm.providers import FakeStructuredProvider, StructuredRequest
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.scenarios.ablation import MultiPghdScenarioLoader
 from careon.sessions.ablation import FeverInfectionExtraction
-from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
 
 
 def _empty_extraction(**values: object) -> dict[str, object | None]:
-    return {
-        field: values.get(field)
-        for field in FeverInfectionExtraction.model_fields
-    }
+    return {field: values.get(field) for field in FeverInfectionExtraction.model_fields}
 
 
 class _RecordingSearcher:

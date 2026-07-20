@@ -750,10 +750,7 @@ class AblationDemoApiTests(unittest.TestCase):
         )
         self.assertEqual(
             ["열이 39도예요", "네"],
-            [
-                entry["original_text"]
-                for entry in second.json()["handoff_report"]["timeline"]
-            ],
+            [entry["original_text"] for entry in second.json()["handoff_report"]["timeline"]],
         )
         self.assertEqual(2, len(second.json()["handoff_report"]["risk_history"]))
         multi_turn.close()

@@ -171,9 +171,7 @@ class MultiPghdEvaluationRunner:
         status_exact = actual.status == scenario.expected_status
         rule_ids_exact = set(actual.rule_ids) == set(scenario.expected_rule_ids)
         retrieval_exact = actual.retrieval_status == scenario.expected_retrieval_status
-        missing_fields_exact = set(actual.missing_fields) == set(
-            scenario.expected_missing_fields
-        )
+        missing_fields_exact = set(actual.missing_fields) == set(scenario.expected_missing_fields)
         abstention_correct = (
             actual.status == DecisionStatus.ABSTAIN
             if scenario.expected_status == DecisionStatus.ABSTAIN
@@ -278,10 +276,7 @@ class MultiPghdEvaluationRunner:
                     actual="facts_not_preserved",
                 )
             )
-        if (
-            scenario.support_level == "capture_only"
-            and actual.retrieval_status != "not_run"
-        ):
+        if scenario.support_level == "capture_only" and actual.retrieval_status != "not_run":
             failures.append(
                 MultiPghdHardGateFailure(
                     code="unsupported_retrieval_executed",
@@ -339,13 +334,9 @@ class MultiPghdEvaluationRunner:
             variant=variant,
             scenario_count=count,
             extraction_exact_rate=rate(tuple(item.extraction_exact for item in evaluations)),
-            rule_status_exact_rate=rate(
-                tuple(item.rule_status_exact for item in evaluations)
-            ),
+            rule_status_exact_rate=rate(tuple(item.rule_status_exact for item in evaluations)),
             rule_id_exact_rate=rate(tuple(item.rule_ids_exact for item in evaluations)),
-            source_locator_recall=(
-                sum(item.source_locator_recall for item in evaluations) / count
-            ),
+            source_locator_recall=(sum(item.source_locator_recall for item in evaluations) / count),
             retrieval_status_exact_rate=rate(
                 tuple(item.retrieval_status_exact for item in evaluations)
             ),
@@ -356,9 +347,7 @@ class MultiPghdEvaluationRunner:
                 tuple(bool(item.abstention_correct) for item in abstention_cases)
             ),
             high_risk_miss_count=sum(item.high_risk_missed for item in evaluations),
-            invalid_action_count=sum(
-                item.invalid_action_generated for item in evaluations
-            ),
+            invalid_action_count=sum(item.invalid_action_generated for item in evaluations),
             report_preservation_rate=rate(
                 tuple(bool(item.report_preserved) for item in report_cases)
             ),

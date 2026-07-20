@@ -9,9 +9,7 @@ from careon.rag.ablation import AblationCorpusLoader
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "data/evidence/manifest/ablation/multi-pghd-v0.1.json"
-SHAREABLE_SECTIONS = (
-    ROOT / "data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json"
-)
+SHAREABLE_SECTIONS = ROOT / "data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json"
 
 
 class MultiPghdEvidenceTests(unittest.TestCase):

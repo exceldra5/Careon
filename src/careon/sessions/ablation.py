@@ -156,9 +156,7 @@ _EXPLICIT_NON_FEVER_PATTERNS = {
     "diarrhea_present": re.compile(r"(?:설사|diarrhea)", re.IGNORECASE),
     "vomiting_present": re.compile(r"(?:구토|토했|토해|vomit)", re.IGNORECASE),
     "nausea_present": re.compile(r"(?:구역|메스꺼|nausea)", re.IGNORECASE),
-    "palpitations_present": re.compile(
-        r"(?:두근거|심계항진|palpitation)", re.IGNORECASE
-    ),
+    "palpitations_present": re.compile(r"(?:두근거|심계항진|palpitation)", re.IGNORECASE),
     "stem_cell_transplant_recipient": re.compile(
         r"(?:조혈모세포이식|stem[ -]?cell\s+transplant|\bHSCT\b)",
         re.IGNORECASE,
@@ -698,9 +696,7 @@ def _normalize_explicit_facts(
 
     for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
         anchored = pattern.search(source_text) is not None
-        if field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(
-            source_text
-        ):
+        if field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(source_text):
             anchored = False
         payload[field_name] = True if anchored else None
 

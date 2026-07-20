@@ -179,9 +179,7 @@ class AblationVectorInspector:
         try:
             self._validated_index(store)
             candidate_top_k = (
-                max(top_k, len(store.chunks(self._index_id)))
-                if applicable_rule_ids
-                else top_k
+                max(top_k, len(store.chunks(self._index_id))) if applicable_rule_ids else top_k
             )
             result = AblationRagPipeline(store, self._embedding).retrieve_candidate(
                 self._index_id,
@@ -243,10 +241,7 @@ class AblationVectorInspector:
             raise VectorInspectorUnavailable("vector database schema is unavailable") from error
         if index is None:
             raise VectorInspectorUnavailable("ablation index does not exist")
-        if (
-            self._expected_version is not None
-            and str(index["version"]) != self._expected_version
-        ):
+        if self._expected_version is not None and str(index["version"]) != self._expected_version:
             raise VectorInspectorUnavailable(
                 "ablation index version mismatch: "
                 f"expected {self._expected_version}, found {index['version']}"

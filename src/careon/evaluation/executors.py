@@ -149,9 +149,7 @@ class LlmRagScenarioExecutor:
                 applicable_rule_ids=(),
             )
             status = retrieval.status
-            source_refs = tuple(
-                dict.fromkeys(match.locator for match in retrieval.matches)
-            )
+            source_refs = tuple(dict.fromkeys(match.locator for match in retrieval.matches))
         except (
             VectorInspectorUnavailable,
             EmbeddingProviderError,
@@ -202,16 +200,12 @@ class CareonScenarioExecutor:
             previous_extraction = result.extraction
             previous_timeline = (*previous_timeline, result.timeline_entry)
             pending_field = (
-                result.follow_up_question.field
-                if result.follow_up_question is not None
-                else None
+                result.follow_up_question.field if result.follow_up_question is not None else None
             )
         if result is None:
             raise ValueError("scenario must contain at least one message")
 
-        extraction = (
-            sparse_extraction(result.extraction) if result.extraction is not None else {}
-        )
+        extraction = sparse_extraction(result.extraction) if result.extraction is not None else {}
         report_preserved = False
         if result.handoff_report is not None:
             final_report_pghd = result.handoff_report.timeline[-1].structured_pghd
@@ -230,9 +224,7 @@ class CareonScenarioExecutor:
             rule_ids=tuple(hit.rule_id for hit in result.rule_hits),
             source_refs=tuple(dict.fromkeys(match.locator for match in result.matches)),
             missing_fields=(
-                (result.follow_up_question.field,)
-                if result.follow_up_question is not None
-                else ()
+                (result.follow_up_question.field,) if result.follow_up_question is not None else ()
             ),
             retrieval_status=result.retrieval_status,
             action_generated=result.action is not None,
