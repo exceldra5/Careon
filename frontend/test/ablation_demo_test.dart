@@ -459,6 +459,17 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
+  test('parses a zero-to-ten follow-up question', () {
+    final question = FollowUpQuestion.fromJson(<String, Object?>{
+      'field': 'fatigue_score',
+      'text': '현재 피로 정도를 0~10점으로 알려 주세요.',
+      'answer_type': 'scale_0_10',
+    });
+
+    expect(question.field, 'fatigue_score');
+    expect(question.answerType, 'scale_0_10');
+  });
+
   test('parses a persisted synthetic session snapshot', () async {
     final snapshot = await FakeRecoveryApi().readSyntheticSession(
       '00000000-0000-0000-0000-000000000001',

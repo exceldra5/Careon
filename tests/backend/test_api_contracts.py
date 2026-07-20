@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
+from careon.api.ablation_contracts import FollowUpQuestionContract
 from careon.api.contracts import (
     ActionContract,
     DecisionStatus,
@@ -15,6 +16,15 @@ from careon.api.contracts import (
 
 
 class ApiContractTests(unittest.TestCase):
+    def test_follow_up_contract_accepts_zero_to_ten_scale(self) -> None:
+        question = FollowUpQuestionContract(
+            field="fatigue_score",
+            text="현재 피로 정도를 0~10점으로 알려 주세요.",
+            answer_type="scale_0_10",
+        )
+
+        self.assertEqual("scale_0_10", question.answer_type)
+
     def test_session_contract_accepts_only_synthetic_profiles(self) -> None:
         request = SessionCreateRequest(
             synthetic=True,
