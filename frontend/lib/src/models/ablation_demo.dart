@@ -150,6 +150,31 @@ class AblationMatch {
   final double score;
 }
 
+class FollowUpQuestion {
+  const FollowUpQuestion({
+    required this.field,
+    required this.text,
+    required this.answerType,
+  });
+
+  factory FollowUpQuestion.fromJson(Map<String, Object?> json) {
+    _rejectUnexpected(json, const <String>{'field', 'text', 'answer_type'});
+    final answerType = _requiredString(json, 'answer_type');
+    if (answerType != 'yes_no') {
+      throw const FormatException('Unsupported follow-up answer type');
+    }
+    return FollowUpQuestion(
+      field: _requiredString(json, 'field'),
+      text: _requiredString(json, 'text'),
+      answerType: answerType,
+    );
+  }
+
+  final String field;
+  final String text;
+  final String answerType;
+}
+
 class AblationDemoResponse {
   const AblationDemoResponse({
     required this.traceId,
@@ -161,6 +186,8 @@ class AblationDemoResponse {
     required this.matches,
     required this.abstentionReason,
     required this.versions,
+    required this.assistantMessage,
+    required this.followUpQuestion,
     required this.notice,
   });
 
@@ -177,15 +204,30 @@ class AblationDemoResponse {
       'matches',
       'abstention_reason',
       'versions',
+      'assistant_message',
+      'follow_up_question',
       'notice',
     });
     if (json['execution_mode'] != 'ablation' || json['synthetic'] != true) {
       throw const FormatException('Ablation response boundary is invalid');
     }
     final rawExtraction = json['extraction'];
+    final status = DecisionStatus.fromJson(_requiredString(json, 'status'));
+    final rawFollowUpQuestion = json['follow_up_question'];
+    final followUpQuestion = rawFollowUpQuestion == null
+        ? null
+        : FollowUpQuestion.fromJson(
+            _objectMap(rawFollowUpQuestion, 'follow_up_question'),
+          );
+    if (status == DecisionStatus.needsInfo && followUpQuestion == null) {
+      throw const FormatException('needs_info requires a follow-up question');
+    }
+    if (status != DecisionStatus.needsInfo && followUpQuestion != null) {
+      throw const FormatException('follow-up question requires needs_info');
+    }
     return AblationDemoResponse(
       traceId: _requiredString(json, 'trace_id'),
-      status: DecisionStatus.fromJson(_requiredString(json, 'status')),
+      status: status,
       extraction: rawExtraction == null
           ? null
           : AblationExtraction.fromJson(
@@ -206,6 +248,8 @@ class AblationDemoResponse {
         'abstention_reason',
       ),
       versions: _stringMap(json['versions'], 'versions'),
+      assistantMessage: _requiredString(json, 'assistant_message'),
+      followUpQuestion: followUpQuestion,
       notice: _requiredString(json, 'notice'),
     );
   }
@@ -219,6 +263,8 @@ class AblationDemoResponse {
   final List<AblationMatch> matches;
   final String? abstentionReason;
   final Map<String, String> versions;
+  final String assistantMessage;
+  final FollowUpQuestion? followUpQuestion;
   final String notice;
 }
 

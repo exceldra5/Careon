@@ -140,9 +140,12 @@ void main() {
 
     expect(api.sentMessages, <String>['열이 39도예요', '네']);
     expect(api.sessionIds.toSet(), hasLength(1));
-    expect(find.text('열이 39도예요'), findsOneWidget);
     expect(find.text('네'), findsOneWidget);
     expect(find.textContaining('사전에 정의된 안전 규칙과 일치했습니다'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('열이 39도예요'), findsOneWidget);
   });
 
   testWidgets('keeps evidence and technical trace collapsed by default', (
@@ -166,6 +169,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('개발자 상세'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('개발자 상세'));
     await tester.pumpAndSettle();
     expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
