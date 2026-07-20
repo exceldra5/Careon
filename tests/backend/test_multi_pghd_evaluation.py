@@ -82,6 +82,20 @@ class MultiPghdEvaluationTests(unittest.TestCase):
         self.assertTrue(all(item.rule_status_exact_rate == 1.0 for item in report.variants))
         self.assertTrue(all(item.source_locator_recall == 1.0 for item in report.variants))
         self.assertTrue(all(len(executor.calls) == 2 for executor in executors.values()))
+        fever_report = next(
+            item
+            for item in report.variants[-1].evaluations
+            if item.scenario_id == "pghd-fever-infection"
+        )
+        self.assertEqual(
+            {"reported_temperature_celsius": 39.0, "fever_present": True,
+             "neutropenia_from_cancer_therapy": True},
+            fever_report.actual_extraction,
+        )
+        self.assertEqual(
+            ("ASCO-IDSA-FN-2018#REC-1.1",),
+            fever_report.actual_source_refs,
+        )
         self.assertIn("not clinical validation", report.disclaimer)
 
     def test_careon_urgent_downgrade_is_a_hard_gate_failure(self) -> None:
