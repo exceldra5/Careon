@@ -14,7 +14,7 @@ from urllib.request import urlopen
 
 from careon.rag.inspector import AblationVectorInspector, VectorInspectorUnavailable
 from careon.rag.pipeline import EmbeddingProvider, HashingEmbeddingProvider
-from careon.rag.providers import OllamaEmbeddingProvider
+from careon.rag.providers import OllamaEmbeddingProvider, OllamaEmbeddingSettings
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_DATABASE = ROOT / "data/vector-db/runtime-public-demo/multi-pghd-shareable-v0.1.sqlite3"
@@ -123,9 +123,11 @@ def run_preflight(mode: str, base_url: str) -> tuple[PreflightCheck, ...]:
         index_id = CLINICAL_INDEX_ID
         version = CLINICAL_INDEX_VERSION
         embedding = OllamaEmbeddingProvider(
-            model="qwen3-embedding:0.6b",
-            dimensions=384,
-            base_url=base_url,
+            OllamaEmbeddingSettings(
+                model="qwen3-embedding:0.6b",
+                dimensions=384,
+                base_url=base_url,
+            )
         )
         required_models = ("qwen3.5:4b", "qwen3-embedding:0.6b")
     checks.append(_ollama_models(base_url, required_models))

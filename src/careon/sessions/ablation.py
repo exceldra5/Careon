@@ -48,13 +48,16 @@ _FEVER_DOMAIN_PATTERN = re.compile(
 )
 _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
     r"(?:열(?:이|은)?\s*(?:없|아니)|발열(?:이|은)?\s*(?:없|아니)|"
-    r"열이\s*있다는\s*말은\s*하지\s*않|"
     r"\bno\s+fever\b|\bnot\s+(?:have|having)\s+(?:a\s+)?fever\b)",
+    re.IGNORECASE,
+)
+_META_FEVER_NONASSERTION_PATTERN = re.compile(
+    r"(?:열|발열)(?:이|은)?\s*있다는\s*말은\s*하지\s*않",
     re.IGNORECASE,
 )
 _EXPLICIT_FEVER_RULE_PATTERNS = {
     "fever_present": re.compile(
-        r"(?:발열(?!성\s*호중구)|고열|\bfever\b|"
+        r"(?:발열|고열|\bfever\b|"
         r"(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))",
         re.IGNORECASE,
     ),
@@ -277,11 +280,19 @@ class FeverInfectionExtraction(BaseModel):
     pruritus_present: bool | None = None
 
     def rule_observation(self) -> dict[str, bool]:
-        return {
+        observation = {
             field: value
             for field in _FEVER_RULE_FIELDS
             if isinstance((value := getattr(self, field)), bool)
         }
+        if (
+            self.outpatient_febrile_neutropenia_treatment is True
+            and self.neutropenia_from_cancer_therapy is None
+        ):
+            # Preserve the explicit febrile-neutropenia phrase as PGHD without
+            # opening the separate cancer-therapy neutropenia rule branch.
+            observation.pop("fever_present", None)
+        return observation
 
 
 class FollowUpAnswer(BaseModel):
@@ -732,6 +743,9 @@ def _normalize_explicit_facts(
             payload[field_name] = False
         else:
             payload[field_name] = True if anchored else None
+
+    if _META_FEVER_NONASSERTION_PATTERN.search(source_text):
+        payload["fever_present"] = None
 
     fatigue_match = _FATIGUE_SCORE_PATTERN.search(source_text)
     if fatigue_match is None:

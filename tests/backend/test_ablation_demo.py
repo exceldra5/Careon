@@ -140,6 +140,42 @@ def _patient_information_catalog(ruleset):  # type: ignore[no-untyped-def]
 
 
 class AblationDemoProcessorTests(unittest.TestCase):
+    def test_metalinguistic_fever_nonassertion_does_not_create_negative_pghd(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process(
+            "숨이 차고 코피가 났지만 열이 있다는 말은 하지 않았어요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("clinical_domain_not_configured", result.abstention_reason)
+        assert result.extraction is not None
+        self.assertIsNone(result.extraction.fever_present)
+        self.assertTrue(result.extraction.dyspnea_present)
+        self.assertTrue(result.extraction.epistaxis_present)
+        self.assertEqual([], searcher.queries)
+
+    def test_explicit_febrile_neutropenia_phrase_preserves_fever_fact(self) -> None:
+        processor, _ = _processor(
+            {
+                "outpatient_febrile_neutropenia_treatment": True,
+                "new_infection_signs_present": True,
+            }
+        )
+
+        result = processor.process(
+            "발열성 호중구감소증으로 외래 치료 중이고 새로운 감염 징후가 생겼어요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.fever_present)
+        self.assertIsNotNone(result.handoff_report)
+        assert result.handoff_report is not None
+        self.assertIn("발열이 있다고 입력함", result.handoff_report.confirmed_facts)
+
     def test_non_fever_pghd_is_captured_without_fever_question_or_retrieval(self) -> None:
         processor, searcher = _processor(
             {
