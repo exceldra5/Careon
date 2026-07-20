@@ -6,13 +6,14 @@ import 'package:careon_web/src/api/vector_inspector_api.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/design_system.dart';
 import 'package:careon_web/src/developer_mode_page.dart';
+import 'package:careon_web/src/handoff_report_page.dart';
 import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/pipeline_page.dart';
 import 'package:careon_web/src/records_page.dart';
-import 'package:careon_web/src/report_export.dart';
+import 'package:careon_web/src/submission_presentation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class CareonApp extends StatelessWidget {
   const CareonApp({
@@ -21,6 +22,9 @@ class CareonApp extends StatelessWidget {
     this.recoveryApi,
     this.checkpointStore,
     this.localDataStore,
+    this.enableDeveloperTools = const bool.fromEnvironment(
+      'CAREON_ENABLE_DEV_TOOLS',
+    ),
     super.key,
   });
 
@@ -29,6 +33,7 @@ class CareonApp extends StatelessWidget {
   final AblationSessionRecoveryApi? recoveryApi;
   final AblationSessionCheckpointStore? checkpointStore;
   final CareonLocalDataStore? localDataStore;
+  final bool enableDeveloperTools;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -41,6 +46,7 @@ class CareonApp extends StatelessWidget {
       recoveryApi: recoveryApi,
       checkpointStore: checkpointStore,
       localDataStore: localDataStore,
+      enableDeveloperTools: enableDeveloperTools,
     ),
   );
 }
@@ -52,6 +58,7 @@ class CareonHomePage extends StatefulWidget {
     this.recoveryApi,
     this.checkpointStore,
     this.localDataStore,
+    required this.enableDeveloperTools,
     super.key,
   });
 
@@ -60,6 +67,7 @@ class CareonHomePage extends StatefulWidget {
   final AblationSessionRecoveryApi? recoveryApi;
   final AblationSessionCheckpointStore? checkpointStore;
   final CareonLocalDataStore? localDataStore;
+  final bool enableDeveloperTools;
 
   @override
   State<CareonHomePage> createState() => _CareonHomePageState();
@@ -388,13 +396,14 @@ class _CareonHomePageState extends State<CareonHomePage> {
     });
   }
 
-  Future<void> _openRecords() async {
+  Future<void> _openRecords({int initialTab = 0}) async {
     final selection = await Navigator.of(context).push<CareonRecordsSelection>(
       MaterialPageRoute<CareonRecordsSelection>(
         builder: (_) => CareonRecordsPage(
           conversations: List.unmodifiable(_conversationSummaries),
           visitRecords: List.unmodifiable(_visitRecords),
           selectedVisitRecordId: _selectedVisitRecordId,
+          initialTab: initialTab,
         ),
       ),
     );
@@ -414,7 +423,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
           _syntheticProfile = record.profile;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('선택한 합성 내원 기록을 새 채팅에서 참고합니다.')),
+          const SnackBar(content: Text('선택한 내원 기록을 새 대화에서 참고합니다.')),
         );
       case UpsertVisitRecordSelection(:final record):
         final records = <SyntheticVisitRecord>[
@@ -432,12 +441,47 @@ class _CareonHomePageState extends State<CareonHomePage> {
         });
         _startNewConversation();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('합성 병원 기록을 저장하고 새 채팅에 적용했습니다.')),
+          const SnackBar(content: Text('내원 기록을 저장하고 새 대화에 적용했습니다.')),
         );
     }
   }
 
+  AblationHandoffReport? get _latestHandoffReport {
+    for (final response in _responses.reversed) {
+      if (response.handoffReport case final report?) return report;
+    }
+    return null;
+  }
+
+  void _openHandoffReport() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CareonHandoffReportPage(report: _latestHandoffReport),
+      ),
+    );
+  }
+
+  void _openPipeline() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CareonPipelinePage(
+          latestResponse: _responses.isEmpty ? null : _responses.last,
+        ),
+      ),
+    );
+  }
+
+  void _selectSuggestion(String suggestion) {
+    if (_loading) return;
+    setState(() {
+      _controller
+        ..text = suggestion
+        ..selection = TextSelection.collapsed(offset: suggestion.length);
+    });
+  }
+
   Future<void> _openScenarioPicker() async {
+    if (!widget.enableDeveloperTools) return;
     late final DemoScenarioSuite suite;
     try {
       suite = await widget.demoApi.listSyntheticScenarios();
@@ -531,6 +575,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
   }
 
   void _openDeveloperMode() {
+    if (!widget.enableDeveloperTools) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DeveloperModePage(
@@ -570,6 +615,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
         showRecordBanner: !isDesktop,
         onSubmit: _submit,
         onStartNewConversation: _startNewConversation,
+        onSuggestionSelected: _selectSuggestion,
       );
       if (isDesktop) {
         return Scaffold(
@@ -590,7 +636,11 @@ class _CareonHomePageState extends State<CareonHomePage> {
                             !_restoring,
                         scenarioEnabled: !_loading,
                         canStartNew: canStartNew,
-                        onOpenRecords: _openRecords,
+                        developerToolsEnabled: widget.enableDeveloperTools,
+                        onOpenRecords: () => _openRecords(),
+                        onOpenHistory: () => _openRecords(initialTab: 1),
+                        onOpenHandoffReport: _openHandoffReport,
+                        onOpenPipeline: _openPipeline,
                         onOpenScenarios: _openScenarioPicker,
                         onStartNewConversation: _startNewConversation,
                         onOpenDeveloperMode: _openDeveloperMode,
@@ -604,7 +654,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
                             widget.localDataStore != null &&
                             !_loading &&
                             !_restoring,
-                        onOpenRecords: _openRecords,
+                        onOpenRecords: () => _openRecords(),
+                        onOpenPipeline: _openPipeline,
                       ),
                     ],
                   ),
@@ -616,42 +667,34 @@ class _CareonHomePageState extends State<CareonHomePage> {
       }
       return Scaffold(
         key: const ValueKey('careon-compact-shell'),
+        drawer: _CompactNavigationDrawer(
+          recordsEnabled:
+              widget.localDataStore != null && !_loading && !_restoring,
+          developerToolsEnabled: widget.enableDeveloperTools,
+          onOpenRecords: () => _openRecords(),
+          onOpenHistory: () => _openRecords(initialTab: 1),
+          onOpenHandoffReport: _openHandoffReport,
+          onOpenPipeline: _openPipeline,
+          onOpenScenarios: _openScenarioPicker,
+          onOpenDeveloperMode: _openDeveloperMode,
+        ),
         appBar: AppBar(
           titleSpacing: 18,
           title: const _CareonWordmark(compact: true),
-          actions: [
-            if (widget.localDataStore != null)
-              if (constraints.maxWidth >= 700)
-                Tooltip(
-                  message: '내 기록',
-                  child: TextButton.icon(
-                    onPressed: _loading || _restoring ? null : _openRecords,
-                    icon: const Icon(Icons.folder_shared_outlined),
-                    label: const Text('내 기록'),
-                  ),
-                )
-              else
-                IconButton(
-                  tooltip: '내 기록',
-                  icon: const Icon(Icons.folder_shared_outlined),
-                  onPressed: _loading || _restoring ? null : _openRecords,
-                ),
-            IconButton(
-              tooltip: '테스트 시나리오',
-              icon: const Icon(Icons.fact_check_outlined),
-              onPressed: _loading ? null : _openScenarioPicker,
+          leading: Builder(
+            builder: (context) => IconButton(
+              tooltip: '메뉴 열기',
+              onPressed: () => Scaffold.of(context).openDrawer(),
+              icon: const Icon(Icons.menu_rounded),
             ),
+          ),
+          actions: [
             if (canStartNew)
               IconButton(
                 tooltip: '새 대화 시작',
                 icon: const Icon(Icons.edit_square),
                 onPressed: _startNewConversation,
               ),
-            IconButton(
-              tooltip: '개발자 모드',
-              icon: const Icon(Icons.developer_mode_outlined),
-              onPressed: _openDeveloperMode,
-            ),
             const SizedBox(width: 6),
           ],
         ),
@@ -713,7 +756,11 @@ class _CareonSidebar extends StatelessWidget {
     required this.recordsEnabled,
     required this.scenarioEnabled,
     required this.canStartNew,
+    required this.developerToolsEnabled,
     required this.onOpenRecords,
+    required this.onOpenHistory,
+    required this.onOpenHandoffReport,
+    required this.onOpenPipeline,
     required this.onOpenScenarios,
     required this.onStartNewConversation,
     required this.onOpenDeveloperMode,
@@ -722,7 +769,11 @@ class _CareonSidebar extends StatelessWidget {
   final bool recordsEnabled;
   final bool scenarioEnabled;
   final bool canStartNew;
+  final bool developerToolsEnabled;
   final VoidCallback onOpenRecords;
+  final VoidCallback onOpenHistory;
+  final VoidCallback onOpenHandoffReport;
+  final VoidCallback onOpenPipeline;
   final VoidCallback onOpenScenarios;
   final VoidCallback onStartNewConversation;
   final VoidCallback onOpenDeveloperMode;
@@ -758,10 +809,30 @@ class _CareonSidebar extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             _SidebarItem(
-              icon: Icons.fact_check_outlined,
-              label: '테스트 시나리오',
-              onPressed: scenarioEnabled ? onOpenScenarios : null,
+              icon: Icons.history_rounded,
+              label: '이전 대화',
+              onPressed: recordsEnabled ? onOpenHistory : null,
             ),
+            const SizedBox(height: 6),
+            _SidebarItem(
+              icon: Icons.description_outlined,
+              label: '의료진 전달',
+              onPressed: onOpenHandoffReport,
+            ),
+            const SizedBox(height: 6),
+            _SidebarItem(
+              icon: Icons.account_tree_outlined,
+              label: 'CareON 작동 방식',
+              onPressed: onOpenPipeline,
+            ),
+            if (developerToolsEnabled) ...[
+              const SizedBox(height: 6),
+              _SidebarItem(
+                icon: Icons.fact_check_outlined,
+                label: '테스트 시나리오',
+                onPressed: scenarioEnabled ? onOpenScenarios : null,
+              ),
+            ],
             const SizedBox(height: 18),
             const Divider(),
             const SizedBox(height: 12),
@@ -771,25 +842,137 @@ class _CareonSidebar extends StatelessWidget {
               label: const Text('새 대화'),
             ),
             const Spacer(),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
-              child: Text(
-                '합성 ablation 환경',
-                style: TextStyle(
-                  color: CareonColors.inkMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+            if (developerToolsEnabled) ...[
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
+                child: Text(
+                  '개발 도구 활성화됨',
+                  style: TextStyle(
+                    color: CareonColors.inkMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            _SidebarItem(
-              icon: Icons.developer_mode_outlined,
-              label: '개발자 모드',
-              tooltip: '개발자 모드',
-              onPressed: onOpenDeveloperMode,
-            ),
+              _SidebarItem(
+                icon: Icons.developer_mode_outlined,
+                label: '개발자 모드',
+                tooltip: '개발자 모드',
+                onPressed: onOpenDeveloperMode,
+              ),
+            ] else
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Text(
+                  '건강 변화를 안전하게 정리하고 필요한 다음 단계를 확인합니다.',
+                  style: TextStyle(
+                    color: CareonColors.inkMuted,
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+              ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class _CompactNavigationDrawer extends StatelessWidget {
+  const _CompactNavigationDrawer({
+    required this.recordsEnabled,
+    required this.developerToolsEnabled,
+    required this.onOpenRecords,
+    required this.onOpenHistory,
+    required this.onOpenHandoffReport,
+    required this.onOpenPipeline,
+    required this.onOpenScenarios,
+    required this.onOpenDeveloperMode,
+  });
+
+  final bool recordsEnabled;
+  final bool developerToolsEnabled;
+  final VoidCallback onOpenRecords;
+  final VoidCallback onOpenHistory;
+  final VoidCallback onOpenHandoffReport;
+  final VoidCallback onOpenPipeline;
+  final VoidCallback onOpenScenarios;
+  final VoidCallback onOpenDeveloperMode;
+
+  void _closeAndRun(BuildContext context, VoidCallback callback) {
+    Navigator.of(context).pop();
+    callback();
+  }
+
+  @override
+  Widget build(BuildContext context) => Drawer(
+    child: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 8, 8, 20),
+            child: _CareonWordmark(),
+          ),
+          ListTile(
+            selected: true,
+            leading: const Icon(Icons.chat_bubble_outline_rounded),
+            title: const Text('대화'),
+            onTap: () => Navigator.of(context).pop(),
+          ),
+          ListTile(
+            enabled: recordsEnabled,
+            leading: const Icon(Icons.folder_shared_outlined),
+            title: const Text('내 기록'),
+            onTap: recordsEnabled
+                ? () => _closeAndRun(context, onOpenRecords)
+                : null,
+          ),
+          ListTile(
+            enabled: recordsEnabled,
+            leading: const Icon(Icons.history_rounded),
+            title: const Text('이전 대화'),
+            onTap: recordsEnabled
+                ? () => _closeAndRun(context, onOpenHistory)
+                : null,
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('의료진 전달'),
+            onTap: () => _closeAndRun(context, onOpenHandoffReport),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: const Text('CareON 작동 방식'),
+            onTap: () => _closeAndRun(context, onOpenPipeline),
+          ),
+          if (developerToolsEnabled) ...[
+            const Divider(height: 28),
+            ListTile(
+              leading: const Icon(Icons.fact_check_outlined),
+              title: const Text('테스트 시나리오'),
+              onTap: () => _closeAndRun(context, onOpenScenarios),
+            ),
+            ListTile(
+              leading: const Icon(Icons.developer_mode_outlined),
+              title: const Text('개발자 모드'),
+              onTap: () => _closeAndRun(context, onOpenDeveloperMode),
+            ),
+          ],
+          const SizedBox(height: 18),
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              'CareON은 의료진의 진단이나 치료를 대신하지 않습니다.',
+              style: TextStyle(
+                color: CareonColors.inkMuted,
+                fontSize: 12,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -829,11 +1012,15 @@ class _SidebarItem extends StatelessWidget {
               children: [
                 Icon(icon, size: 20, color: foreground),
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: foreground,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -850,11 +1037,13 @@ class _CareonContextRail extends StatelessWidget {
     required this.record,
     required this.recordsEnabled,
     required this.onOpenRecords,
+    required this.onOpenPipeline,
   });
 
   final SyntheticVisitRecord? record;
   final bool recordsEnabled;
   final VoidCallback onOpenRecords;
+  final VoidCallback onOpenPipeline;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -873,7 +1062,7 @@ class _CareonContextRail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  record.title,
+                  visitRecordTitle(record),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 5),
@@ -901,16 +1090,20 @@ class _CareonContextRail extends StatelessWidget {
               ],
             ),
             null => const Text(
-              '선택된 합성 내원 기록이 없습니다.',
+              '선택된 내원 기록이 없습니다.',
               style: TextStyle(color: CareonColors.inkMuted),
             ),
           },
         ),
         const SizedBox(height: 14),
-        const _ContextCard(
+        _ContextCard(
           icon: Icons.shield_outlined,
           title: 'CareON이 확인하는 방식',
-          child: Column(
+          action: TextButton(
+            onPressed: onOpenPipeline,
+            child: const Text('전체 보기'),
+          ),
+          child: const Column(
             children: [
               _ProcessStep(index: '1', text: '대화에서 증상과 변화를 구조화해요.'),
               _ProcessStep(index: '2', text: '검토된 안전 규칙을 먼저 확인해요.'),
@@ -922,7 +1115,7 @@ class _CareonContextRail extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.all(8),
           child: Text(
-            '실제 진단이나 치료를 대신하지 않는 합성 검증 화면입니다.',
+            '필요한 경우 의료진에게 보여 줄 내용을 한곳에 정리할 수 있습니다.',
             style: TextStyle(
               color: CareonColors.inkMuted,
               fontSize: 12,
@@ -1033,6 +1226,7 @@ class _ChatWorkspace extends StatelessWidget {
     required this.showRecordBanner,
     required this.onSubmit,
     required this.onStartNewConversation,
+    required this.onSuggestionSelected,
   });
 
   final List<_ChatMessage> messages;
@@ -1046,6 +1240,7 @@ class _ChatWorkspace extends StatelessWidget {
   final bool showRecordBanner;
   final VoidCallback onSubmit;
   final VoidCallback onStartNewConversation;
+  final ValueChanged<String> onSuggestionSelected;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1065,8 +1260,8 @@ class _ChatWorkspace extends StatelessWidget {
       borderRadius: BorderRadius.circular(21),
       child: Column(
         children: [
-          const _ChatHeader(),
-          const _DemoNotice(),
+          _ChatHeader(hasRecord: selectedVisitRecord != null),
+          const _SafetyNotice(),
           if (showRecordBanner)
             if (selectedVisitRecord case final record?)
               _ActiveVisitRecordBanner(record: record),
@@ -1076,16 +1271,24 @@ class _ChatWorkspace extends StatelessWidget {
               child: ListView.separated(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-                itemCount: messages.length + (loading ? 1 : 0),
+                itemCount:
+                    messages.length +
+                    (messages.length == 1 && !loading ? 1 : 0) +
+                    (loading ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 16),
                 itemBuilder: (context, index) {
-                  if (loading && index == messages.length) {
-                    return const _TypingIndicator();
+                  if (index < messages.length) {
+                    return _ChatBubble(
+                      message: messages[index],
+                      onStartNewConversation: onStartNewConversation,
+                    );
                   }
-                  return _ChatBubble(
-                    message: messages[index],
-                    onStartNewConversation: onStartNewConversation,
-                  );
+                  if (messages.length == 1 && !loading) {
+                    return _WelcomeSuggestions(
+                      onSelected: onSuggestionSelected,
+                    );
+                  }
+                  return const _TypingIndicator();
                 },
               ),
             ),
@@ -1108,7 +1311,9 @@ class _ChatWorkspace extends StatelessWidget {
 }
 
 class _ChatHeader extends StatelessWidget {
-  const _ChatHeader();
+  const _ChatHeader({required this.hasRecord});
+
+  final bool hasRecord;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1142,11 +1347,12 @@ class _ChatHeader extends StatelessWidget {
             ],
           ),
         ),
-        const Chip(
-          avatar: Icon(Icons.lock_outline_rounded, size: 15),
-          label: Text('로컬 합성 데이터'),
-          visualDensity: VisualDensity.compact,
-        ),
+        if (hasRecord)
+          const Chip(
+            avatar: Icon(Icons.link_rounded, size: 15),
+            label: Text('내원 기록 연결됨'),
+            visualDensity: VisualDensity.compact,
+          ),
       ],
     ),
   );
@@ -1171,8 +1377,8 @@ class _ChatMessage {
   final AblationDemoResponse? response;
 }
 
-class _DemoNotice extends StatelessWidget {
-  const _DemoNotice();
+class _SafetyNotice extends StatelessWidget {
+  const _SafetyNotice();
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1186,26 +1392,50 @@ class _DemoNotice extends StatelessWidget {
     child: const Row(
       children: [
         Icon(
-          Icons.science_outlined,
+          Icons.health_and_safety_outlined,
           size: 17,
           color: CareonColors.primaryStrong,
         ),
         SizedBox(width: 8),
-        Text(
-          '합성 테스트 모드',
-          style: TextStyle(
-            color: CareonColors.primaryStrong,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        SizedBox(width: 8),
         Expanded(
           child: Text(
-            '실제 진단이나 치료를 대신하지 않는 검증 화면입니다.',
+            'CareON은 의료진의 진단이나 치료를 대신하지 않습니다.',
             style: TextStyle(fontSize: 13),
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _WelcomeSuggestions extends StatelessWidget {
+  const _WelcomeSuggestions({required this.onSelected});
+
+  final ValueChanged<String> onSelected;
+
+  static const _suggestions = <String>[
+    '열이 39도예요',
+    '열이 내렸다가 다시 났어요',
+    '열이 나고 기침이 있어요',
+  ];
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 42),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final suggestion in _suggestions)
+            ActionChip(
+              avatar: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+              label: Text(suggestion),
+              onPressed: () => onSelected(suggestion),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -1234,7 +1464,7 @@ class _ActiveVisitRecordBanner extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            '${record.title} 참고 중',
+            '${visitRecordTitle(record)} 참고 중',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -1414,7 +1644,7 @@ class _AssistantResponse extends StatelessWidget {
                         'neutropenia_from_cancer_therapy',
                       )
                       ? '내원 기록의 호중구 감소 상태를 이번 판정에 적용했어요.'
-                      : '저장된 합성 내원 기록을 참고했어요.',
+                      : '저장된 내원 기록을 참고했어요.',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -1471,6 +1701,7 @@ class _UserResult extends StatelessWidget {
                   response.profileContext?.appliedFields.toSet() ??
                   const <String>{},
             )
+            .map(patientFacingFact)
             .toList() ??
         const [];
     return Column(
@@ -1498,7 +1729,7 @@ class _UserResult extends StatelessWidget {
               ? '추가 증상 확인'
               : response.status == DecisionStatus.abstain
               ? '문진 종료'
-              : '테스트 결과',
+              : '안내 결과',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         if (response.action case final action?) ...[
@@ -1538,11 +1769,11 @@ class _UserResult extends StatelessWidget {
   }
 
   String _resultMessage(DecisionStatus status) => switch (status) {
-    DecisionStatus.urgentEvaluation => '입력한 합성 정보에서 안전 규칙이 작동했습니다.',
-    DecisionStatus.contactClinician => '입력한 합성 정보에서 검토 규칙이 작동했습니다.',
-    DecisionStatus.abstain => '현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.',
-    DecisionStatus.configurationBlocked => '합성 테스트 구성이 아직 준비되지 않았습니다.',
-    DecisionStatus.selfCare => '입력한 합성 정보 처리가 완료되었습니다.',
+    DecisionStatus.urgentEvaluation => '입력한 정보에 안전 규칙을 적용했습니다.',
+    DecisionStatus.contactClinician => '입력한 정보에 검토된 규칙을 적용했습니다.',
+    DecisionStatus.abstain => '현재 입력만으로는 안전하게 안내하기 어렵습니다.',
+    DecisionStatus.configurationBlocked => '현재 안내 기능을 준비하고 있습니다.',
+    DecisionStatus.selfCare => '입력한 건강 정보를 확인했습니다.',
     DecisionStatus.needsInfo => '추가 확인이 필요합니다.',
   };
 }
@@ -1582,7 +1813,7 @@ class _PatientInformationSection extends StatelessWidget {
             const Icon(Icons.menu_book_outlined, size: 20),
             const SizedBox(width: 8),
             Text(
-              '근거에서 확인한 정보',
+              '왜 이렇게 안내하나요?',
               style: Theme.of(
                 context,
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -1595,15 +1826,31 @@ class _PatientInformationSection extends StatelessWidget {
           const SizedBox(height: 4),
           Text(item.body),
           const SizedBox(height: 5),
-          Text(
-            '근거 문서: ${item.documentTitle}',
-            style: const TextStyle(color: Color(0xFF5F6368), fontSize: 12),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            title: const Text(
+              '검토된 의료 근거를 참고했습니다',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${item.documentTitle} · ${item.locator}',
+                  style: const TextStyle(
+                    color: Color(0xFF5F6368),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (item != items.last) const Divider(height: 22),
         ],
         const SizedBox(height: 3),
         const Text(
-          '현재 대화와 관련된 검색 근거가 있을 때만 합성 데모용 검토 초안을 표시합니다.',
+          '현재 대화와 관련된 검토 근거가 있을 때만 추가 정보를 표시합니다.',
           style: TextStyle(color: Color(0xFF5F6368), fontSize: 12),
         ),
       ],
@@ -1649,51 +1896,13 @@ class _HandoffReportCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         FilledButton.tonalIcon(
-          onPressed: () => _showReport(context),
-          icon: const Icon(Icons.open_in_new_rounded),
-          label: const Text('보고서 보기'),
-        ),
-      ],
-    ),
-  );
-
-  Future<void> _showReport(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(report.title),
-      content: SizedBox(
-        width: 650,
-        child: SingleChildScrollView(child: SelectableText(report.markdown)),
-      ),
-      actions: [
-        TextButton.icon(
-          onPressed: () => downloadReportMarkdown(
-            filename: 'careon-handoff-${report.reportId}.md',
-            markdown: report.markdown,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CareonHandoffReportPage(report: report),
+            ),
           ),
-          icon: const Icon(Icons.download_rounded),
-          label: const Text('Markdown 저장'),
-        ),
-        TextButton.icon(
-          onPressed: printReport,
-          icon: const Icon(Icons.print_rounded),
-          label: const Text('인쇄/PDF'),
-        ),
-        TextButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: report.markdown));
-            if (dialogContext.mounted) {
-              ScaffoldMessenger.of(dialogContext).showSnackBar(
-                const SnackBar(content: Text('보고서를 클립보드에 복사했습니다.')),
-              );
-            }
-          },
-          icon: const Icon(Icons.copy_rounded),
-          label: const Text('복사'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('닫기'),
+          icon: const Icon(Icons.open_in_new_rounded),
+          label: const Text('요약 보기'),
         ),
       ],
     ),

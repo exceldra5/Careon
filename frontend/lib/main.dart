@@ -6,6 +6,7 @@ import 'package:careon_web/src/local_cache.dart';
 import 'package:flutter/material.dart';
 
 void main() {
+  const enableDeveloperTools = bool.fromEnvironment('CAREON_ENABLE_DEV_TOOLS');
   const apiBaseUrl = String.fromEnvironment(
     'CAREON_API_BASE_URL',
     defaultValue: 'http://127.0.0.1:8000',
@@ -19,7 +20,10 @@ void main() {
       recoveryApi: demoApi,
       checkpointStore: const SharedPreferencesAblationSessionCheckpointStore(),
       localDataStore: localStore,
-      vectorInspectorApi: HttpVectorInspectorApi(baseUri: baseUri),
+      vectorInspectorApi: enableDeveloperTools
+          ? HttpVectorInspectorApi(baseUri: baseUri)
+          : null,
+      enableDeveloperTools: enableDeveloperTools,
     ),
   );
 }

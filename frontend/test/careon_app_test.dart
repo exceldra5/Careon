@@ -3,6 +3,7 @@ import 'package:careon_web/src/app.dart';
 import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
+import 'package:careon_web/src/models/message_response.dart';
 import 'package:careon_web/src/pipeline_page.dart';
 import 'package:careon_web/src/records_page.dart';
 import 'package:flutter/material.dart';
@@ -92,10 +93,7 @@ void main() {
     ]) {
       expect(find.textContaining(forbidden), findsNothing);
     }
-    expect(
-      find.text('CareON은 의료진의 진단이나 치료를 대신하지 않습니다.'),
-      findsOneWidget,
-    );
+    expect(find.text('CareON은 의료진의 진단이나 치료를 대신하지 않습니다.'), findsOneWidget);
     expect(find.text('열이 39도예요'), findsOneWidget);
   });
 
@@ -160,52 +158,54 @@ void main() {
     expect(find.text('AI가 임의로 위험도를 결정하지 않습니다.'), findsOneWidget);
   });
 
-  testWidgets('pipeline progress never marks free explanation for urgent flow', (
-    tester,
-  ) async {
-    final progress = CareonPipelineProgress.fromDecision(
-      status: DecisionStatus.urgentEvaluation,
-      retrievalStatus: 'grounded',
-      hasReport: true,
-    );
+  testWidgets(
+    'pipeline progress never marks free explanation for urgent flow',
+    (tester) async {
+      final progress = CareonPipelineProgress.fromDecision(
+        status: DecisionStatus.urgentEvaluation,
+        retrievalStatus: 'grounded',
+        hasReport: true,
+      );
 
-    expect(progress.activeBranch, CareonPipelineBranch.fixedGuidance);
-    expect(progress.completedStages, contains(CareonPipelineStage.ruleCheck));
-    expect(
-      progress.completedStages,
-      isNot(contains(CareonPipelineStage.explanation)),
-    );
-    expect(progress.reportReady, isTrue);
-  });
+      expect(progress.activeBranch, CareonPipelineBranch.fixedGuidance);
+      expect(progress.completedStages, contains(CareonPipelineStage.ruleCheck));
+      expect(
+        progress.completedStages,
+        isNot(contains(CareonPipelineStage.explanation)),
+      );
+      expect(progress.reportReady, isTrue);
+    },
+  );
 
-  testWidgets('records use patient-facing labels without changing stored data', (
-    tester,
-  ) async {
-    final record = SyntheticVisitRecord(
-      id: 'VISIT_TEST',
-      title: 'AML 퇴원 후 합성 내원 기록',
-      department: '혈액종양내과',
-      occurredAt: DateTime.utc(2026, 7, 21),
-      profile: const <String, Object?>{'fixture_id': 'VISIT_TEST'},
-    );
+  testWidgets(
+    'records use patient-facing labels without changing stored data',
+    (tester) async {
+      final record = SyntheticVisitRecord(
+        id: 'VISIT_TEST',
+        title: 'AML 퇴원 후 합성 내원 기록',
+        department: '혈액종양내과',
+        occurredAt: DateTime.utc(2026, 7, 21),
+        profile: const <String, Object?>{'fixture_id': 'VISIT_TEST'},
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: CareonRecordsPage(
-          conversations: const <CachedConversationSummary>[],
-          visitRecords: <SyntheticVisitRecord>[record],
-          selectedVisitRecordId: record.id,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CareonRecordsPage(
+            conversations: const <CachedConversationSummary>[],
+            visitRecords: <SyntheticVisitRecord>[record],
+            selectedVisitRecordId: record.id,
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(record.title, contains('합성'));
-    expect(find.text('AML 퇴원 후 내원 기록'), findsOneWidget);
-    expect(find.text('기록 추가'), findsOneWidget);
-    expect(find.textContaining('합성'), findsNothing);
-    expect(find.textContaining('데모'), findsNothing);
-    expect(find.text('개인 식별정보는 입력하지 마세요.'), findsOneWidget);
-  });
+      expect(record.title, contains('합성'));
+      expect(find.text('AML 퇴원 후 내원 기록'), findsOneWidget);
+      expect(find.text('기록 추가'), findsOneWidget);
+      expect(find.textContaining('합성'), findsNothing);
+      expect(find.textContaining('데모'), findsNothing);
+      expect(find.text('개인 식별정보는 입력하지 마세요.'), findsOneWidget);
+    },
+  );
 
   testWidgets('desktop layout keeps chat primary with a calm context rail', (
     tester,
@@ -236,8 +236,12 @@ void main() {
   testWidgets(
     'technical abstention ends the chat without exposing developer details',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final api = FakeCareonApi();
-      await tester.pumpWidget(CareonApp(demoApi: api));
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, enableDeveloperTools: true),
+      );
 
       expect(find.text('CareON'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);

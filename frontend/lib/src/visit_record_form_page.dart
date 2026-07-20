@@ -157,7 +157,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.initialRecord == null ? '합성 병원 기록 추가' : '합성 병원 기록 수정'),
+      title: Text(widget.initialRecord == null ? '기록 추가' : '기록 수정'),
     ),
     bottomNavigationBar: SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -180,8 +180,8 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
             child: const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                '제출용 합성 데모 기록만 입력해 주세요. 이 브라우저 저장소는 '
-                '암호화된 의료정보 저장소가 아니며 실제 환자정보를 저장할 수 없습니다.',
+                '개인 식별정보는 입력하지 마세요. 이 브라우저 저장소는 '
+                '암호화된 의료정보 저장소가 아닙니다.',
               ),
             ),
           ),
