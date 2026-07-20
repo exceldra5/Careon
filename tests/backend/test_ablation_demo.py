@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
+from careon.actions.ablation import AblationActionCatalogLoader
 from careon.api.app import AppServices, create_app
 from careon.api.contracts import DecisionStatus
 from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
@@ -24,6 +25,7 @@ from careon.sessions.storage import SessionStorage
 ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / "_workspace/fever-infection-clinical-rules-v0.1-ablation.json"
 MANIFEST = ROOT / "data/evidence/manifest/ablation/fever-infection-v0.1.json"
+ACTIONS = ROOT / "_workspace/fever-infection-fixed-actions-v0.1-ablation.json"
 
 
 class _AlwaysBlockedGate:
@@ -67,6 +69,18 @@ class _RecordingSearcher:
         )
 
 
+class _UnavailableSearcher:
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 3,
+        min_score: float = 0.1,
+    ) -> VectorSearchView:
+        del query, top_k, min_score
+        raise OSError("fixture retrieval unavailable")
+
+
 _EXTRACTION_FIELDS = tuple(FeverInfectionExtraction.model_fields)
 
 
@@ -87,6 +101,11 @@ def _processor_sequence(
     processor = AblationDemoProcessor(
         provider=provider,
         ruleset=AblationRuleSetLoader().load(RULES, MANIFEST),
+        action_catalog=AblationActionCatalogLoader().load(
+            ACTIONS,
+            AblationRuleSetLoader().load(RULES, MANIFEST),
+            MANIFEST,
+        ),
         searcher=searcher,
         llm_model="qwen3.5:4b",
         embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -156,7 +175,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             result.follow_up_question.field,
         )
         self.assertNotIn("neutropenia_from_cancer_therapy", result.follow_up_question.text)
-        self.assertNotIn("action", result.__dict__)
+        self.assertIsNone(result.action)
         self.assertNotIn("fixed_message", result.__dict__)
 
     def test_affirmative_follow_up_merges_prior_facts_and_reaches_rule(self) -> None:
@@ -203,6 +222,11 @@ class AblationDemoProcessorTests(unittest.TestCase):
         processor = AblationDemoProcessor(
             provider=provider,
             ruleset=AblationRuleSetLoader().load(RULES, MANIFEST),
+            action_catalog=AblationActionCatalogLoader().load(
+                ACTIONS,
+                AblationRuleSetLoader().load(RULES, MANIFEST),
+                MANIFEST,
+            ),
             searcher=searcher,
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -239,15 +263,91 @@ class AblationDemoProcessorTests(unittest.TestCase):
 
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
         self.assertEqual("FN_FEVER_NEUTROPENIA_EVALUATION", result.rule_hits[0].rule_id)
+        self.assertIsNotNone(result.action)
+        assert result.action is not None
+        self.assertEqual("FN_URGENT_EVALUATION_ABLATION", result.action.message_id)
+        self.assertEqual("immediate", result.action.urgency)
+        self.assertEqual("지금 의료진의 평가를 받으세요", result.action.title)
+        self.assertIn("ASCO-IDSA-FN-2018#REC-1.1", result.action.source_refs)
         self.assertEqual("fever-infection-v0.1-ablation", result.versions["rules"])
         self.assertEqual("qwen3.5:4b", result.versions["llm"])
         self.assertEqual("ollama/qwen3-embedding:0.6b:384", result.versions["embedding"])
+
+    def test_retrieval_failure_never_removes_rule_selected_fixed_action(self) -> None:
+        ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)
+        processor = AblationDemoProcessor(
+            provider=FakeStructuredProvider(
+                {
+                    "fever-infection-ablation-v0.1": [
+                        _extraction_payload(
+                            {
+                                "fever_present": True,
+                                "neutropenia_from_cancer_therapy": True,
+                            }
+                        )
+                    ]
+                }
+            ),
+            ruleset=ruleset,
+            action_catalog=AblationActionCatalogLoader().load(
+                ACTIONS,
+                ruleset,
+                MANIFEST,
+            ),
+            searcher=_UnavailableSearcher(),
+            llm_model="qwen3.5:4b",
+            embedding_model="ollama/qwen3-embedding:0.6b:384",
+        )
+
+        result = processor.process(
+            "항암치료 관련 호중구 감소가 있고 열이 있어요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual("unavailable", result.retrieval_status)
+        self.assertEqual((), result.matches)
+        self.assertIsNotNone(result.action)
+        assert result.action is not None
+        self.assertEqual("FN_URGENT_EVALUATION_ABLATION", result.action.message_id)
+
+    def test_specific_induction_outpatient_rule_wins_over_general_urgent_rule(self) -> None:
+        processor, _ = _processor(
+            {
+                "fever_present": True,
+                "neutropenia_from_cancer_therapy": True,
+                "induction_therapy_for_acute_leukemia": True,
+                "outpatient_management_planned": True,
+            }
+        )
+
+        result = processor.process(
+            "열과 항암치료 관련 호중구 감소가 있고 관해유도치료 중 외래 계획이 있어요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual(
+            "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
+            result.rule_hits[0].rule_id,
+        )
+        self.assertIsNotNone(result.action)
+        assert result.action is not None
+        self.assertEqual(
+            "FN_OUTPATIENT_SUITABILITY_REVIEW_ABLATION",
+            result.action.message_id,
+        )
 
     def test_model_unavailable_abstains_without_searching(self) -> None:
         searcher = _RecordingSearcher()
         processor = AblationDemoProcessor(
             provider=FakeStructuredProvider({}),
             ruleset=AblationRuleSetLoader().load(RULES, MANIFEST),
+            action_catalog=AblationActionCatalogLoader().load(
+                ACTIONS,
+                AblationRuleSetLoader().load(RULES, MANIFEST),
+                MANIFEST,
+            ),
             searcher=searcher,
             llm_model="qwen3.5:4b",
             embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -257,6 +357,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
 
         self.assertEqual(DecisionStatus.ABSTAIN, result.status)
         self.assertEqual("model_unavailable", result.abstention_reason)
+        self.assertIsNone(result.action)
         self.assertEqual([], searcher.queries)
 
 
@@ -314,6 +415,11 @@ class AblationDemoApiTests(unittest.TestCase):
         self.assertEqual(200, ablation.status_code)
         self.assertEqual("ablation", ablation.json()["execution_mode"])
         self.assertEqual("urgent_evaluation", ablation.json()["status"])
+        self.assertEqual(
+            "FN_URGENT_EVALUATION_ABLATION",
+            ablation.json()["action"]["message_id"],
+        )
+        self.assertEqual("immediate", ablation.json()["action"]["urgency"])
         self.assertEqual("grounded", ablation.json()["retrieval_status"])
         self.assertEqual("configuration_blocked", product.json()["status"])
         self.assertEqual(["activation_manifest_missing"], product.json()["configuration_blockers"])

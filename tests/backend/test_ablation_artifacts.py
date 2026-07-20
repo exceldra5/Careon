@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from careon.actions.ablation import AblationActionCatalogLoader
 from careon.api.contracts import DecisionStatus
 from careon.rag.ablation import AblationArtifactError, AblationCorpusLoader
 from careon.rules.ablation import AblationRuleSetLoader
@@ -69,15 +70,34 @@ def _rules() -> dict[str, object]:
     }
 
 
+def _actions() -> dict[str, object]:
+    return {
+        "action_catalog_version": "fixture-actions-v1-ablation",
+        "review": {"status": "approved", "reviewer": None, "reviewed_at": None},
+        "actions": [
+            {
+                "message_id": "FIXTURE_URGENT_MESSAGE",
+                "status": "urgent_evaluation",
+                "urgency": "immediate",
+                "title": "지금 의료진의 평가를 받으세요",
+                "steps": ["담당 의료진에게 지금 연락하세요."],
+                "source_refs": ["FIXTURE_DOC_001#section-a"],
+            }
+        ],
+    }
+
+
 class AblationArtifactLoaderTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary_directory.name)
         self.manifest_path = self.root / "manifest.json"
         self.rules_path = self.root / "rules.json"
+        self.actions_path = self.root / "actions.json"
         self.sections_path = self.root / "sections.json"
         self._write(self.manifest_path, _manifest())
         self._write(self.rules_path, _rules())
+        self._write(self.actions_path, _actions())
         self._write(
             self.sections_path,
             {
@@ -107,6 +127,33 @@ class AblationArtifactLoaderTests(unittest.TestCase):
 
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
         self.assertEqual(("FIXTURE_RULE_001",), tuple(hit.rule_id for hit in result.hits))
+
+    def test_reviewerless_fixed_actions_are_traceable_to_rules_and_manifest(self) -> None:
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        catalog = AblationActionCatalogLoader().load(
+            self.actions_path,
+            ruleset,
+            self.manifest_path,
+        )
+
+        action = catalog.require("FIXTURE_URGENT_MESSAGE")
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, action.status)
+        self.assertEqual("immediate", action.urgency)
+        self.assertEqual(("FIXTURE_DOC_001#section-a",), action.source_refs)
+
+    def test_action_loader_rejects_source_not_declared_by_linked_rule(self) -> None:
+        actions = _actions()
+        actions["actions"][0]["source_refs"] = ["FIXTURE_DOC_001#unknown"]  # type: ignore[index]
+        self._write(self.actions_path, actions)
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        with self.assertRaisesRegex(AblationArtifactError, "source reference"):
+            AblationActionCatalogLoader().load(
+                self.actions_path,
+                ruleset,
+                self.manifest_path,
+            )
 
     def test_rule_loader_rejects_unknown_source_reference(self) -> None:
         payload = _rules()

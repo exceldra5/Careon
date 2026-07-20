@@ -25,6 +25,7 @@ class FakeCareonApi implements AblationDemoApi {
       'extraction': null,
       'missing_fields': <Object?>[],
       'rule_hits': <Object?>[],
+      'action': null,
       'retrieval_status': 'not_run',
       'matches': <Object?>[],
       'abstention_reason': 'model_unavailable',
@@ -54,10 +55,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sendCount, 1);
-    expect(
-      find.text('현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.'),
-      findsOneWidget,
-    );
+    expect(find.text('현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.'), findsOneWidget);
     expect(find.textContaining('model_unavailable'), findsNothing);
 
     await tester.tap(find.byTooltip('개발자 모드'));

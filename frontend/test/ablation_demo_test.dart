@@ -35,6 +35,7 @@ Map<String, Object?> _baseJson({
   required String assistantMessage,
   required Object? followUpQuestion,
   required List<Object?> ruleHits,
+  required Object? action,
 }) => <String, Object?>{
   'execution_mode': 'ablation',
   'synthetic': true,
@@ -57,6 +58,7 @@ Map<String, Object?> _baseJson({
       ? <Object?>['neutropenia_from_cancer_therapy']
       : <Object?>[],
   'rule_hits': ruleHits,
+  'action': action,
   'retrieval_status': status == 'urgent_evaluation' ? 'grounded' : 'not_run',
   'matches': status == 'urgent_evaluation'
       ? <Object?>[
@@ -93,6 +95,7 @@ Map<String, Object?> _needsInfoJson() => _baseJson(
     'answer_type': 'yes_no',
   },
   ruleHits: <Object?>[],
+  action: null,
 );
 
 Map<String, Object?> _ruleHitJson() => _baseJson(
@@ -106,6 +109,19 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
       'rule_version': '0.1-ablation',
     },
   ],
+  action: <String, Object?>{
+    'message_id': 'FN_URGENT_EVALUATION_ABLATION',
+    'urgency': 'immediate',
+    'title': '지금 의료진의 평가를 받으세요',
+    'steps': <Object?>[
+      '담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.',
+      '치료기관의 안내에 따라 진료실·응급실·병원 부서에서 평가를 받으세요.',
+    ],
+    'source_refs': <Object?>[
+      'ASCO-IDSA-FN-2018#REC-1.1',
+      'ASCO-IDSA-FN-2018#REC-4.1',
+    ],
+  },
 );
 
 void main() {
@@ -142,8 +158,11 @@ void main() {
 
     expect(api.sentMessages, <String>['열이 39도예요', '네']);
     expect(api.sessionIds.toSet(), hasLength(1));
-    expect(find.text('네'), findsOneWidget);
-    expect(find.text('입력한 합성 정보에서 안전 규칙이 작동했습니다.'), findsOneWidget);
+    expect(find.text('네', skipOffstage: false), findsOneWidget);
+    expect(find.text('지금 해야 할 일'), findsOneWidget);
+    expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
+    expect(find.text('담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.'), findsOneWidget);
+    expect(find.text('치료기관의 안내에 따라 진료실·응급실·병원 부서에서 평가를 받으세요.'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
@@ -170,13 +189,14 @@ void main() {
     expect(find.text('체온 39.0°C'), findsOneWidget);
     expect(find.text('발열이 있다고 입력함'), findsOneWidget);
     expect(find.text('항암치료 관련 호중구 감소가 있다고 응답함'), findsOneWidget);
-    expect(find.text('테스트 결과'), findsOneWidget);
-    expect(find.text('입력한 합성 정보에서 안전 규칙이 작동했습니다.'), findsOneWidget);
+    expect(find.text('지금 해야 할 일'), findsOneWidget);
+    expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
     expect(find.text('판단 근거 1건'), findsNothing);
     expect(find.text('개발자 상세'), findsNothing);
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsNothing);
     expect(find.textContaining('qwen3.5:4b'), findsNothing);
     expect(find.textContaining('urgent_evaluation'), findsNothing);
+    expect(find.textContaining('FN_URGENT_EVALUATION_ABLATION'), findsNothing);
 
     await tester.tap(find.byTooltip('개발자 모드'));
     await tester.pumpAndSettle();
@@ -186,10 +206,14 @@ void main() {
     expect(find.text('status: urgent_evaluation'), findsOneWidget);
     expect(find.text('retrieval: grounded'), findsOneWidget);
     expect(
+      find.text('action: FN_URGENT_EVALUATION_ABLATION · immediate'),
+      findsOneWidget,
+    );
+    expect(
       find.text('rule: FN_FEVER_NEUTROPENIA_EVALUATION · 0.1-ablation'),
       findsOneWidget,
     );
-    expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
+    expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsWidgets);
     expect(find.textContaining('qwen3.5:4b'), findsNWidgets(2));
     expect(find.text('score: 0.910'), findsOneWidget);
   });
