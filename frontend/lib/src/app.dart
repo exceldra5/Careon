@@ -535,10 +535,9 @@ class _CareonHomePageState extends State<CareonHomePage> {
       centerTitle: false,
       actions: [
         if (widget.localDataStore != null)
-          IconButton(
-            tooltip: '내 기록',
-            icon: const Icon(Icons.folder_shared_outlined),
-            onPressed: _loading || _restoring ? null : _openRecords,
+          _RecordsAction(
+            enabled: !_loading && !_restoring,
+            onPressed: _openRecords,
           ),
         IconButton(
           tooltip: '테스트 시나리오',
@@ -601,6 +600,33 @@ class _CareonHomePageState extends State<CareonHomePage> {
       ),
     ),
   );
+}
+
+class _RecordsAction extends StatelessWidget {
+  const _RecordsAction({required this.enabled, required this.onPressed});
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final callback = enabled ? onPressed : null;
+    if (MediaQuery.sizeOf(context).width < 700) {
+      return IconButton(
+        tooltip: '내 기록',
+        icon: const Icon(Icons.folder_shared_outlined),
+        onPressed: callback,
+      );
+    }
+    return Tooltip(
+      message: '내 기록',
+      child: TextButton.icon(
+        onPressed: callback,
+        icon: const Icon(Icons.folder_shared_outlined),
+        label: const Text('내 기록'),
+      ),
+    );
+  }
 }
 
 enum _ChatRole { assistant, user, error }
