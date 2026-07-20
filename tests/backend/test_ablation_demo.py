@@ -798,7 +798,7 @@ class AblationDemoApiTests(unittest.TestCase):
         self.session_storage.initialize()
         self.audit_storage = AuditStorage(database_url)
         self.audit_storage.initialize()
-        self.processor, _ = _processor(
+        self.processor, self.searcher = _processor(
             {
                 "symptom_onset_text": "오늘 아침부터",
                 "symptom_duration_text": "약 3시간",
@@ -917,6 +917,44 @@ class AblationDemoApiTests(unittest.TestCase):
         )
         self.assertEqual("configuration_blocked", product.json()["status"])
         self.assertEqual(["activation_manifest_missing"], product.json()["configuration_blockers"])
+
+    def test_ablation_message_references_stored_visit_profile_in_response_and_rag(self) -> None:
+        session = self.client.post(
+            "/api/v1/ablation/sessions",
+            json={
+                "synthetic": True,
+                "profile": {
+                    "fixture_id": "VISIT_AML_20260718",
+                    "age_years": 54,
+                    "latest_blood_test_date": "2026-07-18",
+                    "anc": {"value": 0.3, "unit": "10^9/L"},
+                    "discharge_date": "2026-07-17",
+                    "next_outpatient_date": "2026-07-22",
+                },
+            },
+        )
+
+        response = self.client.post(
+            f"/api/v1/ablation/sessions/{session.json()['session_id']}/messages",
+            json={
+                "synthetic": True,
+                "message": "항암치료 관련 호중구 감소가 있고 열이 39도예요",
+            },
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual("VISIT_AML_20260718", response.json()["profile_context"]["fixture_id"])
+        self.assertIn(
+            "latest_blood_test_date",
+            response.json()["profile_context"]["referenced_fields"],
+        )
+        self.assertIn("latest_blood_test_date=2026-07-18", self.searcher.queries[-1])
+        self.assertIn("anc=0.3 10^9/L", self.searcher.queries[-1])
+
+        restored = self.client.get(
+            f"/api/v1/ablation/sessions/{session.json()['session_id']}"
+        )
+        self.assertEqual("VISIT_AML_20260718", restored.json()["profile"]["fixture_id"])
 
     def test_ablation_message_requires_configured_processor(self) -> None:
         root = Path(self.temporary_directory.name)
