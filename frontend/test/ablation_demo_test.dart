@@ -57,18 +57,20 @@ Map<String, Object?> _baseJson({
       ? <Object?>['neutropenia_from_cancer_therapy']
       : <Object?>[],
   'rule_hits': ruleHits,
-  'retrieval_status': 'grounded',
-  'matches': <Object?>[
-    <String, Object?>{
-      'chunk_id': 'CHUNK_FIXTURE_001',
-      'document_id': 'ASCO-IDSA-FN-2018',
-      'document_version': 'JOP-14-4-2018',
-      'document_title': 'Fixture evidence',
-      'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
-      'text_preview': 'fixture evidence preview',
-      'score': 0.91,
-    },
-  ],
+  'retrieval_status': status == 'urgent_evaluation' ? 'grounded' : 'not_run',
+  'matches': status == 'urgent_evaluation'
+      ? <Object?>[
+          <String, Object?>{
+            'chunk_id': 'CHUNK_FIXTURE_001',
+            'document_id': 'ASCO-IDSA-FN-2018',
+            'document_version': 'JOP-14-4-2018',
+            'document_title': 'Fixture evidence',
+            'locator': 'ASCO-IDSA-FN-2018#REC-1.1',
+            'text_preview': 'fixture evidence preview',
+            'score': 0.91,
+          },
+        ]
+      : <Object?>[],
   'abstention_reason': null,
   'versions': <String, Object?>{
     'extraction': 'fever-infection-extraction-v0.1-ablation',
@@ -160,8 +162,12 @@ void main() {
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
+    await tester.enterText(find.byKey(const ValueKey('message-input')), '네');
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
     expect(find.text('판단 근거 1건'), findsOneWidget);
-    expect(find.text('개발자 상세'), findsOneWidget);
+    expect(find.text('개발자 상세'), findsNWidgets(2));
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsNothing);
     expect(find.textContaining('qwen3.5:4b'), findsNothing);
 
@@ -169,9 +175,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ASCO-IDSA-FN-2018#REC-1.1'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('개발자 상세'));
+    final developerDetails = find.text('개발자 상세');
+    await tester.ensureVisible(developerDetails.last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('개발자 상세'));
+    await tester.tap(developerDetails.last);
     await tester.pumpAndSettle();
     expect(find.textContaining('qwen3.5:4b'), findsOneWidget);
   });
