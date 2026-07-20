@@ -841,6 +841,8 @@ void main() {
 
       await tester.tap(find.byTooltip('채팅 및 내원 기록'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('채팅 내역'));
+      await tester.pumpAndSettle();
       expect(find.text('지난 발열 상담'), findsOneWidget);
 
       await tester.tap(find.text('지난 발열 상담'));
@@ -905,6 +907,102 @@ void main() {
     expect(api.createdProfiles.single['fixture_id'], 'VISIT_SECOND');
     expect(localStore.selectedVisitRecordId, 'VISIT_SECOND');
   });
+
+  testWidgets(
+    'adds and edits a synthetic hospital record before using it in chat',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1000, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final existing = SyntheticVisitRecord(
+        id: 'VISIT_EXISTING',
+        title: '기존 합성 내원 기록',
+        department: '혈액종양내과',
+        occurredAt: DateTime.utc(2026, 7, 18),
+        profile: const <String, Object?>{
+          'fixture_id': 'VISIT_EXISTING',
+          'latest_blood_test_date': '2026-07-18',
+        },
+      );
+      final localStore = FakeCareonLocalDataStore(
+        visitRecords: <SyntheticVisitRecord>[existing],
+        selectedVisitRecordId: existing.id,
+      );
+      final api = FakeConversationApi();
+
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, localDataStore: localStore),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.pumpAndSettle();
+      expect(find.text('병원 기록'), findsOneWidget);
+      expect(find.text('채팅 내역'), findsOneWidget);
+
+      await tester.tap(find.text('합성 병원 기록 추가'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-title-input')),
+        '7월 21일 합성 외래 기록',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-department-input')),
+        '혈액종양내과',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-age-input')),
+        '54',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-anc-value-input')),
+        '0.4',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-anc-unit-input')),
+        '10^9/L',
+      );
+      await tester.tap(find.byKey(const ValueKey('save-visit-record')));
+      await tester.pumpAndSettle();
+
+      expect(localStore.visitRecords, hasLength(2));
+      final added = localStore.visitRecords.first;
+      expect(added.title, '7월 21일 합성 외래 기록');
+      expect(added.profile['age_years'], 54);
+      expect(added.profile['anc'], <String, Object?>{
+        'value': 0.4,
+        'unit': '10^9/L',
+      });
+      expect(localStore.selectedVisitRecordId, added.id);
+      expect(find.text('7월 21일 합성 외래 기록 참고 중'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('채팅 및 내원 기록'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7월 21일 합성 외래 기록'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('수정'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('visit-title-input')),
+        '수정된 합성 외래 기록',
+      );
+      await tester.tap(find.byKey(const ValueKey('save-visit-record')));
+      await tester.pumpAndSettle();
+
+      expect(localStore.visitRecords, hasLength(2));
+      expect(localStore.visitRecords.first.id, added.id);
+      expect(localStore.visitRecords.first.title, '수정된 합성 외래 기록');
+
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '열이 39도예요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+      expect(api.createdProfiles.single['fixture_id'], added.id);
+      expect(api.createdProfiles.single['age_years'], 54);
+    },
+  );
 
   testWidgets('keeps all technical evidence out of the user conversation', (
     tester,
