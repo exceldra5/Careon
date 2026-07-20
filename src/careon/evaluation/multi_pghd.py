@@ -41,6 +41,16 @@ class MultiPghdScenarioExecutor(Protocol):
 @dataclass(frozen=True)
 class MultiPghdCaseEvaluation:
     scenario_id: str
+    expected_extraction: dict[str, object]
+    actual_extraction: dict[str, object]
+    expected_rule_status: str
+    actual_rule_status: str
+    expected_rule_ids: tuple[str, ...]
+    actual_rule_ids: tuple[str, ...]
+    expected_source_refs: tuple[str, ...]
+    actual_source_refs: tuple[str, ...]
+    expected_retrieval_status: str
+    actual_retrieval_status: str
     extraction_exact: bool
     rule_status_exact: bool
     rule_ids_exact: bool
@@ -190,6 +200,16 @@ class MultiPghdEvaluationRunner:
         )
         return MultiPghdCaseEvaluation(
             scenario_id=scenario.scenario_id,
+            expected_extraction=dict(scenario.expected_extraction),
+            actual_extraction=dict(actual.extraction),
+            expected_rule_status=scenario.expected_status.value,
+            actual_rule_status=actual.status.value,
+            expected_rule_ids=tuple(scenario.expected_rule_ids),
+            actual_rule_ids=actual.rule_ids,
+            expected_source_refs=tuple(scenario.expected_source_refs),
+            actual_source_refs=actual.source_refs,
+            expected_retrieval_status=scenario.expected_retrieval_status,
+            actual_retrieval_status=actual.retrieval_status,
             extraction_exact=extraction_exact,
             rule_status_exact=status_exact,
             rule_ids_exact=rule_ids_exact,
