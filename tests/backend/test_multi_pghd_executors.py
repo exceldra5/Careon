@@ -8,11 +8,13 @@ from careon.evaluation.executors import (
     CachedScenarioExtraction,
     LlmOnlyScenarioExecutor,
     LlmRagScenarioExecutor,
+    MemoizingStructuredProvider,
 )
-from careon.llm.providers import FakeStructuredProvider
+from careon.llm.providers import FakeStructuredProvider, StructuredRequest
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.scenarios.ablation import MultiPghdScenarioLoader
 from careon.sessions.ablation import FeverInfectionExtraction
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
@@ -105,6 +107,29 @@ class MultiPghdExecutorTests(unittest.TestCase):
         self.assertEqual(("ASCO-IDSA-FN-2018#REC-1.1",), actual.source_refs)
         self.assertEqual([self.scenario.messages[0]], searcher.queries)
         self.assertFalse(actual.action_generated)
+
+    def test_memoizing_provider_reuses_identical_structured_request(self) -> None:
+        raw = FakeStructuredProvider(
+            {
+                "fixture": [
+                    _empty_extraction(fever_present=True),
+                ]
+            }
+        )
+        provider = MemoizingStructuredProvider(raw)
+        request = StructuredRequest(
+            trace_id=uuid4(),
+            synthetic=True,
+            input_text="열이 있어요",
+            fixture_key="fixture",
+            system_prompt="copy explicit facts",
+        )
+
+        first = provider.generate(request, FeverInfectionExtraction)
+        second = provider.generate(request, FeverInfectionExtraction)
+
+        self.assertEqual(first, second)
+        self.assertEqual(1, raw.call_count)
 
 
 if __name__ == "__main__":
