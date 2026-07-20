@@ -25,6 +25,7 @@ class SyntheticPatientProfileTests(unittest.TestCase):
             mrd_status="positive",
             stem_cell_transplant_received=True,
             central_venous_catheter_present=True,
+            neutropenia_from_cancer_therapy=True,
             latest_blood_test_date=date(2026, 7, 18),
             anc=QuantifiedLabValue(value=0.3, unit="10^9/L"),
             platelet=QuantifiedLabValue(value=42, unit="10^9/L"),
@@ -35,6 +36,7 @@ class SyntheticPatientProfileTests(unittest.TestCase):
         request = SessionCreateRequest(synthetic=True, profile=profile)
 
         self.assertEqual("adverse", request.profile.eln_risk_group)
+        self.assertTrue(request.profile.neutropenia_from_cancer_therapy)
         self.assertEqual("10^9/L", request.profile.anc.unit)
         self.assertEqual(date(2026, 7, 22), request.profile.next_outpatient_date)
 

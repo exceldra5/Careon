@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from careon.actions.ablation import AblationActionCatalogLoader
 from careon.api.app import AppServices, create_app
-from careon.api.contracts import DecisionStatus
+from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
 from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
 from careon.audit.storage import AuditStorage
 from careon.information.ablation import AblationPatientInformationCatalogLoader
@@ -423,6 +423,38 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertNotIn("neutropenia_from_cancer_therapy", result.follow_up_question.text)
         self.assertIsNone(result.action)
         self.assertNotIn("fixed_message", result.__dict__)
+
+    def test_explicit_visit_neutropenia_context_changes_the_first_turn_result(self) -> None:
+        processor, searcher = _processor_sequence(
+            [
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+                {"reported_temperature_celsius": 39.0, "fever_present": True},
+            ]
+        )
+
+        without_visit_context = processor.process("열이 39도예요", trace_id=uuid4())
+        with_visit_context = processor.process(
+            "열이 39도예요",
+            trace_id=uuid4(),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_NEUTROPENIA_TRUE",
+                neutropenia_from_cancer_therapy=True,
+            ),
+        )
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, without_visit_context.status)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, with_visit_context.status)
+        self.assertIsNone(with_visit_context.follow_up_question)
+        self.assertEqual(
+            ("neutropenia_from_cancer_therapy",),
+            with_visit_context.profile_applied_fields,
+        )
+        self.assertEqual(["열이 39도예요"], searcher.queries)
+        assert with_visit_context.handoff_report is not None
+        self.assertIn(
+            "합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨",
+            with_visit_context.handoff_report.confirmed_facts,
+        )
 
     def test_affirmative_follow_up_merges_prior_facts_and_reaches_rule(self) -> None:
         processor, searcher = _processor_sequence(

@@ -250,6 +250,7 @@ DemoScenarioSuite _scenarioSuite() =>
         'mrd_status': 'positive',
         'stem_cell_transplant_received': false,
         'central_venous_catheter_present': true,
+        'neutropenia_from_cancer_therapy': true,
         'latest_blood_test_date': '2026-07-18',
         'anc': <String, Object?>{'value': 0.3, 'unit': '10^9/L'},
         'platelet': <String, Object?>{'value': 42.0, 'unit': '10^9/L'},
@@ -528,12 +529,16 @@ void main() {
       'profile_context': <String, Object?>{
         'fixture_id': 'VISIT_AML_20260718',
         'referenced_fields': <Object?>['latest_blood_test_date', 'anc'],
+        'applied_fields': <Object?>['neutropenia_from_cancer_therapy'],
         'notice': '합성 병원 내원 기록을 대화 문맥으로 참고했습니다.',
       },
     });
 
     expect(response.profileContext?.fixtureId, 'VISIT_AML_20260718');
     expect(response.profileContext?.referencedFields, contains('anc'));
+    expect(response.profileContext?.appliedFields, <String>[
+      'neutropenia_from_cancer_therapy',
+    ]);
   });
 
   test('parses the versioned shared scenario API contract', () {
@@ -799,6 +804,13 @@ void main() {
 
       expect(localStore.visitRecords, hasLength(1));
       expect(localStore.visitRecords.single.id, 'PROFILE_MULTI_PGHD_001');
+      expect(
+        localStore
+            .visitRecords
+            .single
+            .profile['neutropenia_from_cancer_therapy'],
+        isTrue,
+      );
       expect(localStore.selectedVisitRecordId, 'PROFILE_MULTI_PGHD_001');
       expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
 
@@ -955,6 +967,17 @@ void main() {
         find.byKey(const ValueKey('visit-age-input')),
         '54',
       );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('visit-neutropenia-status-input')),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('visit-neutropenia-status-input')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('예').last);
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('visit-anc-value-input')),
         '0.4',
@@ -970,6 +993,7 @@ void main() {
       final added = localStore.visitRecords.first;
       expect(added.title, '7월 21일 합성 외래 기록');
       expect(added.profile['age_years'], 54);
+      expect(added.profile['neutropenia_from_cancer_therapy'], isTrue);
       expect(added.profile['anc'], <String, Object?>{
         'value': 0.4,
         'unit': '10^9/L',
