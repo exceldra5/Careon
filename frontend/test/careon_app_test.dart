@@ -31,6 +31,8 @@ class FakeCareonApi implements AblationDemoApi {
       'extraction': null,
       'missing_fields': <Object?>[],
       'rule_hits': <Object?>[],
+      'candidate_rule_ids': <Object?>[],
+      'excluded_rule_ids': <Object?>[],
       'timeline_entry': <String, Object?>{
         'observed_at': '2026-07-20T09:00:00Z',
         'original_text': message,
@@ -58,7 +60,7 @@ class FakeCareonApi implements AblationDemoApi {
 }
 
 void main() {
-  testWidgets('configuration blocked state never renders clinical output', (
+  testWidgets('technical abstention ends the chat without exposing developer details', (
     tester,
   ) async {
     final api = FakeCareonApi();
@@ -75,7 +77,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sendCount, 1);
-    expect(find.text('현재 입력으로는 합성 테스트 결과를 구성하지 못했습니다.'), findsOneWidget);
+    expect(find.text('현재 입력을 안전하게 처리하지 못했습니다.'), findsOneWidget);
+    expect(find.text('문진 종료'), findsOneWidget);
+    expect(find.text('새 증상 입력'), findsOneWidget);
     expect(find.textContaining('model_unavailable'), findsNothing);
 
     await tester.tap(find.byTooltip('개발자 모드'));

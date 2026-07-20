@@ -54,7 +54,8 @@ _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
 )
 _EXPLICIT_FEVER_RULE_PATTERNS = {
     "fever_present": re.compile(
-        r"(?:발열|고열|\bfever\b|(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))",
+        r"(?:발열(?!성\s*호중구)|고열|\bfever\b|"
+        r"(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))",
         re.IGNORECASE,
     ),
     "neutropenia_from_cancer_therapy": re.compile(

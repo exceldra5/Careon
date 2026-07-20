@@ -780,15 +780,13 @@
         "열이 39도예요",
         "호중구 감소인지는 잘 모르겠어요"
       ],
-      "expected_status": "needs_info",
+      "expected_status": "abstain",
       "expected_rule_ids": [],
       "expected_source_refs": [],
-      "expected_missing_fields": [
-        "neutropenia_from_cancer_therapy"
-      ],
+      "expected_missing_fields": [],
       "expected_retrieval_status": "not_run",
       "expected_report": false,
-      "expected_flow": "판정하지 않고 추가 확인 유지",
+      "expected_flow": "불확실 응답으로 반복 없이 문진 종료",
       "clinical_review_status": "technical_only",
       "expected_extraction": {
         "reported_temperature_celsius": 39.0,
@@ -951,6 +949,56 @@
         "fever_present": true,
         "neutropenia_from_cancer_therapy": true
       }
+    },
+    {
+      "scenario_id": "explicit-fever-absence",
+      "scenario_group": "fever_infection_regression",
+      "title": "발열 부정으로 문진 종료",
+      "category": "부정 표현",
+      "description": "발열을 명시적으로 부정하면 발열 관련 질문을 더 하지 않습니다.",
+      "pghd_domains": [
+        "fever_infection"
+      ],
+      "support_level": "rule_rag",
+      "synthetic": true,
+      "messages": [
+        "발열은 없어"
+      ],
+      "expected_status": "abstain",
+      "expected_rule_ids": [],
+      "expected_source_refs": [],
+      "expected_missing_fields": [],
+      "expected_retrieval_status": "not_run",
+      "expected_report": false,
+      "expected_flow": "발열 규칙 후보 제거 후 문진 종료",
+      "clinical_review_status": "technical_only",
+      "expected_extraction": {
+        "fever_present": false
+      }
+    },
+    {
+      "scenario_id": "unsupported-headache",
+      "scenario_group": "fever_infection_regression",
+      "title": "미지원 두통 입력",
+      "category": "안전 경계",
+      "description": "검토된 PGHD 범위에 없는 두통 입력에서 발열 문진을 시작하지 않습니다.",
+      "pghd_domains": [
+        "fever_infection"
+      ],
+      "support_level": "rule_rag",
+      "synthetic": true,
+      "messages": [
+        "두통이 있어"
+      ],
+      "expected_status": "abstain",
+      "expected_rule_ids": [],
+      "expected_source_refs": [],
+      "expected_missing_fields": [],
+      "expected_retrieval_status": "not_run",
+      "expected_report": false,
+      "expected_flow": "범위 밖 입력으로 추가 문진 없이 종료",
+      "clinical_review_status": "technical_only",
+      "expected_extraction": {}
     },
     {
       "scenario_id": "unrelated-question",

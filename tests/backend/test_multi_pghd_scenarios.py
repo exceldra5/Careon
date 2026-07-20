@@ -35,7 +35,7 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
         self.assertEqual(54, snapshot.synthetic_profile.age_years)
         self.assertEqual("10^9/L", snapshot.synthetic_profile.anc.unit)
         self.assertEqual("10^9/L", snapshot.synthetic_profile.platelet.unit)
-        self.assertEqual(32, len(snapshot.scenarios))
+        self.assertEqual(34, len(snapshot.scenarios))
         self.assertEqual(
             {"multi_pghd", "fever_infection_regression"},
             {scenario.scenario_group for scenario in snapshot.scenarios},
@@ -85,6 +85,23 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
         self.assertEqual(
             "부정 응답으로 관련 규칙 분기 종료",
             negative_neutropenia.expected_flow,
+        )
+        terminal_scenarios = {
+            scenario.scenario_id: scenario
+            for scenario in snapshot.scenarios
+            if scenario.scenario_id
+            in {
+                "explicit-fever-absence",
+                "unsupported-headache",
+                "uncertain-neutropenia",
+            }
+        }
+        self.assertEqual(3, len(terminal_scenarios))
+        self.assertTrue(
+            all(
+                scenario.expected_status.value == "abstain" and not scenario.expected_missing_fields
+                for scenario in terminal_scenarios.values()
+            )
         )
 
     def test_snapshot_hash_is_stable_for_the_same_canonical_content(self) -> None:
@@ -174,7 +191,7 @@ class MultiPghdScenarioApiTests(unittest.TestCase):
                     snapshot.synthetic_profile.model_dump(mode="json"),
                     response.json()["synthetic_profile"],
                 )
-                self.assertEqual(32, len(response.json()["scenarios"]))
+                self.assertEqual(34, len(response.json()["scenarios"]))
                 self.assertEqual(
                     "pghd-fever-infection",
                     response.json()["scenarios"][0]["scenario_id"],

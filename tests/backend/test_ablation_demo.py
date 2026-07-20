@@ -430,6 +430,48 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNone(second.follow_up_question)
         self.assertEqual([], searcher.queries)
 
+    def test_outpatient_branch_asks_each_relevant_question_at_most_once(self) -> None:
+        processor, searcher = _processor_sequence([{}, {}, {}, {}])
+        messages = (
+            "발열성 호중구감소증으로 외래 치료 중이에요",
+            "아니요",
+            "아니요",
+            "아니요",
+        )
+        extraction = None
+        pending_field = None
+        asked_fields: list[str] = []
+        final = None
+
+        for message in messages:
+            final = processor.process(
+                message,
+                trace_id=uuid4(),
+                previous_extraction=extraction,
+                pending_field=pending_field,
+            )
+            extraction = final.extraction
+            pending_field = (
+                final.follow_up_question.field if final.follow_up_question is not None else None
+            )
+            if pending_field is not None:
+                asked_fields.append(pending_field)
+
+        assert final is not None
+        self.assertEqual(
+            [
+                "no_defervescence_after_2_to_3_days",
+                "fever_recurrence_after_defervescence",
+                "new_infection_signs_present",
+            ],
+            asked_fields,
+        )
+        self.assertEqual(len(asked_fields), len(set(asked_fields)))
+        self.assertEqual(DecisionStatus.ABSTAIN, final.status)
+        self.assertEqual("no_rule_match", final.abstention_reason)
+        self.assertIsNone(final.follow_up_question)
+        self.assertEqual([], searcher.queries)
+
     def test_natural_language_follow_up_is_interpreted_in_question_context(self) -> None:
         provider = FakeStructuredProvider(
             {
