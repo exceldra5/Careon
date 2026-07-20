@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -114,11 +115,7 @@ def _processor_sequence(
             ruleset,
             MANIFEST,
         ),
-        patient_information_catalog=AblationPatientInformationCatalogLoader().load(
-            PATIENT_INFORMATION,
-            ruleset,
-            MANIFEST,
-        ),
+        patient_information_catalog=_patient_information_catalog(ruleset),
         searcher=searcher,
         llm_model="qwen3.5:4b",
         embedding_model="ollama/qwen3-embedding:0.6b:384",
@@ -132,10 +129,13 @@ def _processor(fields: dict[str, object]) -> tuple[AblationDemoProcessor, _Recor
 
 
 def _patient_information_catalog(ruleset):  # type: ignore[no-untyped-def]
-    return AblationPatientInformationCatalogLoader().load(
-        PATIENT_INFORMATION,
-        ruleset,
-        MANIFEST,
+    return replace(
+        AblationPatientInformationCatalogLoader().load(
+            PATIENT_INFORMATION,
+            ruleset,
+            MANIFEST,
+        ),
+        review_status="approved",
     )
 
 
@@ -614,6 +614,47 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNotNone(result.handoff_report)
         assert result.handoff_report is not None
         self.assertEqual((), result.handoff_report.evidence)
+
+    def test_draft_patient_information_is_hidden_without_removing_urgent_action(self) -> None:
+        ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)
+        draft_catalog = AblationPatientInformationCatalogLoader().load(
+            PATIENT_INFORMATION,
+            ruleset,
+            MANIFEST,
+        )
+        processor = AblationDemoProcessor(
+            provider=FakeStructuredProvider(
+                {
+                    "fever-infection-ablation-v0.1": [
+                        _extraction_payload(
+                            {
+                                "fever_present": True,
+                                "neutropenia_from_cancer_therapy": True,
+                            }
+                        )
+                    ]
+                }
+            ),
+            ruleset=ruleset,
+            action_catalog=AblationActionCatalogLoader().load(ACTIONS, ruleset, MANIFEST),
+            patient_information_catalog=draft_catalog,
+            searcher=_RecordingSearcher(),
+            llm_model="qwen3.5:4b",
+            embedding_model="ollama/qwen3-embedding:0.6b:384",
+            vector_index_version="multi-pghd-v0.1-ablation",
+        )
+
+        result = processor.process(
+            "항암치료 관련 호중구 감소가 있고 열이 있어요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertIsNotNone(result.action)
+        self.assertEqual("grounded", result.retrieval_status)
+        self.assertEqual((), result.patient_information)
+        self.assertEqual("draft", result.versions["patient_information_review"])
+        self.assertIsNotNone(result.handoff_report)
 
     def test_specific_induction_outpatient_rule_wins_over_general_urgent_rule(self) -> None:
         processor, _ = _processor(

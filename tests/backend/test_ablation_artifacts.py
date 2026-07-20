@@ -9,6 +9,7 @@ from careon.actions.ablation import AblationActionCatalogLoader
 from careon.api.contracts import DecisionStatus
 from careon.information.ablation import AblationPatientInformationCatalogLoader
 from careon.rag.ablation import AblationArtifactError, AblationCorpusLoader
+from careon.rag.inspector import VectorSearchMatchView
 from careon.rules.ablation import AblationRuleSetLoader
 from careon.rules.engine import DeterministicRuleEngine
 
@@ -188,6 +189,42 @@ class AblationArtifactLoaderTests(unittest.TestCase):
         entry = catalog.require("FIXTURE_DOC_001#section-a")
         self.assertEqual("FIXTURE_INFORMATION_001", entry.information_id)
         self.assertEqual("왜 빠른 평가가 필요한가요?", entry.title)
+        self.assertEqual("approved", catalog.review_status)
+
+    def test_draft_patient_information_is_loaded_for_review_but_never_selected(self) -> None:
+        payload = _patient_information()
+        payload["review"]["status"] = "draft"  # type: ignore[index]
+        self._write(self.patient_information_path, payload)
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        catalog = AblationPatientInformationCatalogLoader().load(
+            self.patient_information_path,
+            ruleset,
+            self.manifest_path,
+        )
+        matches = (
+            VectorSearchMatchView(
+                chunk_id="CHUNK_FIXTURE_001",
+                document_id="FIXTURE_DOC_001",
+                document_version="fixture-v1",
+                document_title="Synthetic Fixture Document",
+                locator="FIXTURE_DOC_001#section-a",
+                clinical_domain="fever_infection",
+                applicable_rule_ids=("FIXTURE_RULE_001",),
+                review_status="approved",
+                text_preview="synthetic fixture evidence",
+                score=0.9,
+            ),
+        )
+
+        self.assertEqual("draft", catalog.review_status)
+        self.assertEqual(
+            (),
+            catalog.select(
+                matches,
+                allowed_source_refs=("FIXTURE_DOC_001#section-a",),
+            ),
+        )
 
     def test_patient_information_rejects_unlinked_source(self) -> None:
         payload = _patient_information()

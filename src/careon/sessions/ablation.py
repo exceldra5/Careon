@@ -361,6 +361,8 @@ class AblationDemoProcessor:
             "conversation_policy": CONVERSATION_POLICY_VERSION,
             "extraction": EXTRACTION_VERSION,
             "rules": ruleset.version,
+            "patient_information": patient_information_catalog.version,
+            "patient_information_review": patient_information_catalog.review_status,
             "llm": llm_model,
             "embedding": embedding_model,
             "vector_index": vector_index_version,

@@ -42,6 +42,7 @@ class AblationPatientInformationView:
 @dataclass(frozen=True)
 class AblationPatientInformationCatalog:
     version: str
+    review_status: str
     entries: tuple[AblationPatientInformation, ...]
 
     def require(self, source_ref: str) -> AblationPatientInformation:
@@ -61,6 +62,8 @@ class AblationPatientInformationCatalog:
     ) -> tuple[AblationPatientInformationView, ...]:
         if max_items < 1:
             raise ValueError("max_items must be positive")
+        if self.review_status != "approved":
+            return ()
         allowed = set(allowed_source_refs)
         entries_by_ref = {entry.source_ref: entry for entry in self.entries}
         selected: list[AblationPatientInformationView] = []
@@ -134,7 +137,11 @@ class AblationPatientInformationCatalogLoader:
             raise AblationArtifactError("patient information IDs must be unique")
         if len(set(source_refs)) != len(source_refs):
             raise AblationArtifactError("patient information source references must be unique")
-        return AblationPatientInformationCatalog(version=version, entries=entries)
+        return AblationPatientInformationCatalog(
+            version=version,
+            review_status=str(review["status"]),
+            entries=entries,
+        )
 
     @staticmethod
     def _parse_entry(
