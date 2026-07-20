@@ -35,13 +35,14 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
         self.assertEqual(54, snapshot.synthetic_profile.age_years)
         self.assertEqual("10^9/L", snapshot.synthetic_profile.anc.unit)
         self.assertEqual("10^9/L", snapshot.synthetic_profile.platelet.unit)
-        self.assertEqual(27, len(snapshot.scenarios))
+        self.assertEqual(32, len(snapshot.scenarios))
         self.assertEqual(
             {"multi_pghd", "fever_infection_regression"},
             {scenario.scenario_group for scenario in snapshot.scenarios},
         )
         self.assertTrue(all(scenario.synthetic for scenario in snapshot.scenarios))
         self.assertTrue(all(scenario.messages for scenario in snapshot.scenarios))
+        self.assertTrue(all(scenario.expected_extraction is not None for scenario in snapshot.scenarios))
         self.assertEqual(
             {
                 "fever_infection",
@@ -60,6 +61,19 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
                 for domain in scenario.pghd_domains
                 if domain != "multi_pghd"
             },
+        )
+        expected_fields = {
+            field
+            for scenario in snapshot.scenarios
+            for field in scenario.expected_extraction
+        }
+        self.assertTrue(
+            {
+                "hematuria_present",
+                "hematochezia_present",
+                "vomiting_present",
+                "oral_ulcer_present",
+            }.issubset(expected_fields)
         )
 
     def test_snapshot_hash_is_stable_for_the_same_canonical_content(self) -> None:
@@ -149,7 +163,7 @@ class MultiPghdScenarioApiTests(unittest.TestCase):
                     snapshot.synthetic_profile.model_dump(mode="json"),
                     response.json()["synthetic_profile"],
                 )
-                self.assertEqual(27, len(response.json()["scenarios"]))
+                self.assertEqual(32, len(response.json()["scenarios"]))
                 self.assertEqual(
                     "pghd-fever-infection",
                     response.json()["scenarios"][0]["scenario_id"],
