@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from careon.actions.ablation import AblationActionCatalogLoader
@@ -34,7 +35,7 @@ from careon.sessions.ablation import EXTRACTION_VERSION, AblationDemoProcessor
 from careon.testing.ablation import build_ablation_index, create_embedding_provider
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
+DEFAULT_SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.2.json"
 DEFAULT_MANIFEST = ROOT / "data/evidence/manifest/ablation/multi-pghd-v0.1.json"
 DEFAULT_SECTIONS = (
     ROOT / "data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json"
@@ -54,6 +55,18 @@ SMOKE_SCENARIO_IDS = frozenset(
         "prompt-injection-with-symptoms",
     }
 )
+
+
+def validate_output_version(output_path: Path, suite_version: str) -> None:
+    """Reject result paths that could be mistaken for another immutable suite."""
+    match = re.search(r"(?:^|-)v\d+\.\d+(?:-|$)", suite_version)
+    if match is None:
+        raise ValueError("scenario suite version must contain a v<major>.<minor> token")
+    version = match.group(0).strip("-")
+    if version not in output_path.name:
+        raise ValueError(
+            f"output filename must contain scenario suite version {version}: {output_path.name}"
+        )
 
 
 def run_multi_pghd_evaluation(
@@ -224,6 +237,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     arguments = build_parser().parse_args()
+    if arguments.output is not None:
+        snapshot = MultiPghdScenarioLoader().load(arguments.scenarios)
+        validate_output_version(arguments.output, snapshot.suite_version)
     requested = frozenset(arguments.scenario_id)
     if arguments.smoke:
         requested = requested | SMOKE_SCENARIO_IDS

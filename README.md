@@ -258,16 +258,16 @@ curl http://127.0.0.1:8000/health
 ### 다중 PGHD 비교 평가 재현
 
 Flutter와 평가기가 함께 읽는 단일 원본은
-`data/ablation/scenarios/multi-pghd-v0.1.json`입니다. Ollama가 실행 중인 상태에서
+`data/ablation/scenarios/multi-pghd-v0.2.json`입니다. Ollama가 실행 중인 상태에서
 빠른 4개 smoke와 전체 34개 평가를 실행합니다.
 
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
   --smoke \
-  --output data/ablation/results/multi-pghd-ollama-smoke-v0.1.json
+  --output data/ablation/results/multi-pghd-ollama-smoke-v0.2.json
 
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
-  --output data/ablation/results/multi-pghd-ollama-full-v0.1.json
+  --output data/ablation/results/multi-pghd-ollama-full-v0.2.json
 ```
 
 평가는 같은 입력으로 `LLM only`, `LLM + RAG`, `LLM + Rule Engine + RAG 안전 통제`를

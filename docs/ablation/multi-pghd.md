@@ -27,14 +27,14 @@ LLM은 자연어에서 명시된 사실을 구조화한다. 위험 상태, 행�
 
 | 산출물 | 경로 |
 |---|---|
-| 34개 합성 시나리오와 합성 프로파일 | `data/ablation/scenarios/multi-pghd-v0.1.json` |
+| 34개 합성 시나리오와 합성 프로파일 | `data/ablation/scenarios/multi-pghd-v0.2.json` |
 | Flutter 시나리오 API | `GET /api/v1/ablation/scenarios` |
 | 다중 PGHD manifest | `data/evidence/manifest/ablation/multi-pghd-v0.1.json` |
 | 재배포 가능한 검토 section | `data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json` |
 | 재배포 보류 로컬 corpus | `data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json` |
 | 로컬 Vector DB | `data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3` |
-| 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-full-v0.1.json` |
-| smoke 결과 | `data/ablation/results/multi-pghd-ollama-smoke-v0.1.json` |
+| 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-full-v0.2.json` |
+| smoke 결과 | `data/ablation/results/multi-pghd-ollama-smoke-v0.2.json` |
 
 Flutter는 시나리오를 자체 복사하지 않고 backend의 버전·snapshot hash가 있는 JSON을
 읽는다. 평가기도 같은 파일을 사용하므로 UI 데모와 자동 평가가 서로 다른 문장을
@@ -163,10 +163,10 @@ Rule, 고정 행동, 근거 locator와 artifact 버전을 결정론적으로 조
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
   --smoke \
-  --output data/ablation/results/multi-pghd-ollama-smoke-v0.1.json
+  --output data/ablation/results/multi-pghd-ollama-smoke-v0.2.json
 
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
-  --output data/ablation/results/multi-pghd-ollama-full-v0.1.json
+  --output data/ablation/results/multi-pghd-ollama-full-v0.2.json
 ```
 
 아래 표는 2026-07-20에 32개 snapshot으로 저장한 기존 Ollama 결과다. 유한 종료

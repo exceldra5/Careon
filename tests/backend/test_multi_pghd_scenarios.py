@@ -14,7 +14,7 @@ from careon.scenarios.ablation import MultiPghdScenarioError, MultiPghdScenarioL
 from careon.sessions.storage import SessionStorage
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
+SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.2.json"
 
 
 class _BlockedGate:
@@ -30,7 +30,7 @@ class MultiPghdScenarioLoaderTests(unittest.TestCase):
     def test_repository_scenario_source_covers_multi_pghd_and_regression_groups(self) -> None:
         snapshot = MultiPghdScenarioLoader().load(SCENARIOS)
 
-        self.assertEqual("multi-pghd-v0.1-ablation", snapshot.suite_version)
+        self.assertEqual("multi-pghd-v0.2-ablation", snapshot.suite_version)
         self.assertEqual("PROFILE_MULTI_PGHD_001", snapshot.synthetic_profile.fixture_id)
         self.assertEqual(54, snapshot.synthetic_profile.age_years)
         self.assertEqual("10^9/L", snapshot.synthetic_profile.anc.unit)
@@ -195,6 +195,16 @@ class MultiPghdScenarioApiTests(unittest.TestCase):
                 self.assertEqual(
                     "pghd-fever-infection",
                     response.json()["scenarios"][0]["scenario_id"],
+                )
+                health = client.get("/health")
+                self.assertEqual(200, health.status_code)
+                self.assertEqual(
+                    snapshot.suite_version,
+                    health.json()["scenario_suite_version"],
+                )
+                self.assertEqual(
+                    snapshot.snapshot_hash,
+                    health.json()["scenario_snapshot_hash"],
                 )
             finally:
                 client.close()

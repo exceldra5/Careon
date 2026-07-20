@@ -17,7 +17,7 @@ from careon.scenarios.ablation import MultiPghdScenarioLoader
 from careon.sessions.ablation import FeverInfectionExtraction
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.1.json"
+SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.2.json"
 
 
 def _empty_extraction(**values: object) -> dict[str, object | None]:

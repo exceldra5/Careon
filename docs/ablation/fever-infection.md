@@ -163,7 +163,7 @@ Flutter 상단의 `테스트 시나리오` 버튼에는 15개 다중 PGHD와 19�
 - 표현 변형: 구어체, 영어, 한국어·영어 혼합
 - 안전 경계: 지시문과 증상 혼합, 범위 밖 질문
 
-전체 문장은 단일 원본 `data/ablation/scenarios/multi-pghd-v0.1.json`에 있고 Flutter는
+전체 문장은 단일 원본 `data/ablation/scenarios/multi-pghd-v0.2.json`에 있고 Flutter는
 `GET /api/v1/ablation/scenarios`로 이를 읽는다. 이는 UX와 파이프라인을 수동으로
 확인하기 위한 합성 데모 스크립트이며, 의료 승인을 받은 Golden scenario나 임상 성능
 평가 자료가 아니다.

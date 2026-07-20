@@ -153,7 +153,7 @@ Map<String, Object?> _emptyExtractionJson() => <String, Object?>{
 
 DemoScenarioSuite _scenarioSuite() =>
     DemoScenarioSuite.fromJson(<String, Object?>{
-      'suite_version': 'multi-pghd-v0.1-ablation',
+      'suite_version': 'multi-pghd-v0.2-ablation',
       'snapshot_hash':
           'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       'synthetic_profile': <String, Object?>{
@@ -417,7 +417,7 @@ void main() {
   test('parses the versioned shared scenario API contract', () {
     final suite = _scenarioSuite();
 
-    expect(suite.suiteVersion, 'multi-pghd-v0.1-ablation');
+    expect(suite.suiteVersion, 'multi-pghd-v0.2-ablation');
     expect(suite.syntheticProfile['fixture_id'], 'PROFILE_MULTI_PGHD_001');
     expect(suite.syntheticProfile['age_years'], 54);
     expect(suite.scenarios.single.pghdDomains, <String>['fever_infection']);

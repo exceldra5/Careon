@@ -124,7 +124,11 @@ def create_app(services: AppServices) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return asdict(build_health_status(__version__))
+        payload = asdict(build_health_status(__version__))
+        if services.scenario_snapshot is not None:
+            payload["scenario_suite_version"] = services.scenario_snapshot.suite_version
+            payload["scenario_snapshot_hash"] = services.scenario_snapshot.snapshot_hash
+        return payload
 
     @app.get(
         "/api/v1/ablation/scenarios",
@@ -529,7 +533,7 @@ def create_default_app() -> FastAPI:
     vector_inspector = None
     ablation_processor = None
     scenario_snapshot = MultiPghdScenarioLoader().load(
-        Path("data/ablation/scenarios/multi-pghd-v0.1.json")
+        Path("data/ablation/scenarios/multi-pghd-v0.2.json")
     )
     if settings.ablation_inspector_enabled or settings.ablation_demo_enabled:
         embedding = create_embedding_provider(

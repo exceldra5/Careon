@@ -1,5 +1,5 @@
 {
-  "suite_version": "multi-pghd-v0.1-ablation",
+  "suite_version": "multi-pghd-v0.2-ablation",
   "synthetic_profile": {
     "fixture_id": "PROFILE_MULTI_PGHD_001",
     "age_years": 54,
