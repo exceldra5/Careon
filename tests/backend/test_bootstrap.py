@@ -17,6 +17,7 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual("sqlite:///./careon.db", settings.database_url)
         self.assertFalse(settings.external_llm_enabled)
         self.assertFalse(settings.ablation_inspector_enabled)
+        self.assertFalse(settings.ablation_demo_enabled)
         self.assertEqual("configuration_blocked", settings.clinical_readiness)
 
     def test_ablation_inspector_requires_explicit_local_configuration(self) -> None:
@@ -34,6 +35,23 @@ class AppSettingsTests(unittest.TestCase):
         self.assertTrue(settings.ablation_inspector_enabled)
         self.assertEqual("ollama", settings.ablation_embedding_provider)
         self.assertEqual(384, settings.ablation_embedding_dimensions)
+        self.assertEqual("configuration_blocked", settings.clinical_readiness)
+
+    def test_ablation_demo_uses_explicit_local_ollama_configuration(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "CAREON_ABLATION_DEMO_ENABLED": "true",
+                "CAREON_ABLATION_LLM_MODEL": "qwen3.5:4b",
+                "CAREON_ABLATION_LLM_BASE_URL": "http://127.0.0.1:11434",
+            },
+            clear=True,
+        ):
+            settings = AppSettings.from_environment()
+
+        self.assertTrue(settings.ablation_demo_enabled)
+        self.assertEqual("qwen3.5:4b", settings.ablation_llm_model)
+        self.assertEqual("http://127.0.0.1:11434", settings.ablation_llm_base_url)
         self.assertEqual("configuration_blocked", settings.clinical_readiness)
 
     def test_invalid_boolean_environment_value_is_rejected(self) -> None:
