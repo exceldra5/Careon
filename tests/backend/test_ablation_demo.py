@@ -184,6 +184,45 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNone(second.follow_up_question)
         self.assertEqual(["열이 39도예요\n네"], searcher.queries)
 
+    def test_natural_language_follow_up_is_interpreted_in_question_context(self) -> None:
+        provider = FakeStructuredProvider(
+            {
+                "fever-infection-ablation-v0.1": [
+                    _extraction_payload(
+                        {
+                            "reported_temperature_celsius": 39.0,
+                            "fever_present": True,
+                        }
+                    ),
+                    _extraction_payload({}),
+                ],
+                "fever-infection-follow-up-v0.1": [{"answer": True}],
+            }
+        )
+        searcher = _RecordingSearcher()
+        processor = AblationDemoProcessor(
+            provider=provider,
+            ruleset=AblationRuleSetLoader().load(RULES, MANIFEST),
+            searcher=searcher,
+            llm_model="qwen3.5:4b",
+            embedding_model="ollama/qwen3-embedding:0.6b:384",
+        )
+        first = processor.process("고열 39도야ㅠ", trace_id=uuid4())
+
+        second = processor.process(
+            "호중구 감소가 있었어",
+            trace_id=uuid4(),
+            previous_extraction=first.extraction,
+            pending_field=first.follow_up_question.field,
+            retrieval_query="고열 39도야ㅠ\n호중구 감소가 있었어",
+        )
+
+        assert second.extraction is not None
+        self.assertTrue(second.extraction.neutropenia_from_cancer_therapy)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, second.status)
+        self.assertIsNone(second.follow_up_question)
+        self.assertEqual(3, provider.call_count)
+
     def test_explicit_fever_and_therapy_related_neutropenia_hits_existing_rule(self) -> None:
         processor, _ = _processor(
             {
