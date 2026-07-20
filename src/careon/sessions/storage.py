@@ -10,6 +10,7 @@ from sqlalchemy import Boolean, String, Text, create_engine, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
+from careon.api.ablation_contracts import AblationMessageRequest, AblationMessageResponse
 from careon.api.contracts import (
     MessageRequest,
     MessageResponse,
@@ -42,6 +43,17 @@ class MessageRow(Base):
     created_at: Mapped[str] = mapped_column(String(40), nullable=False)
 
 
+class AblationMessageRow(Base):
+    __tablename__ = "ablation_session_messages"
+
+    message_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    trace_id: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
+    request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    response_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
 @dataclass(frozen=True)
 class StoredMessage:
     message_id: UUID
@@ -49,6 +61,16 @@ class StoredMessage:
     trace_id: UUID
     request: MessageRequest
     response: MessageResponse
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class StoredAblationMessage:
+    message_id: UUID
+    session_id: UUID
+    trace_id: UUID
+    request: AblationMessageRequest
+    response: AblationMessageResponse
     created_at: datetime
 
 
@@ -120,6 +142,46 @@ class SessionStorage:
             ).all()
         return tuple(self._from_row(row) for row in rows)
 
+    def append_ablation_message(
+        self,
+        session_id: UUID,
+        request: AblationMessageRequest,
+        response: AblationMessageResponse,
+    ) -> StoredAblationMessage:
+        message_id = uuid4()
+        created_at = datetime.now(UTC)
+        row = AblationMessageRow(
+            message_id=str(message_id),
+            session_id=str(session_id),
+            trace_id=str(response.trace_id),
+            request_json=request.model_dump_json(),
+            response_json=response.model_dump_json(),
+            created_at=created_at.isoformat(),
+        )
+        with Session(self._engine) as session:
+            session.add(row)
+            session.commit()
+        return StoredAblationMessage(
+            message_id=message_id,
+            session_id=session_id,
+            trace_id=response.trace_id,
+            request=request,
+            response=response,
+            created_at=created_at,
+        )
+
+    def read_ablation_messages(
+        self,
+        session_id: UUID,
+    ) -> tuple[StoredAblationMessage, ...]:
+        with Session(self._engine) as session:
+            rows = session.scalars(
+                select(AblationMessageRow)
+                .where(AblationMessageRow.session_id == str(session_id))
+                .order_by(AblationMessageRow.created_at, AblationMessageRow.message_id)
+            ).all()
+        return tuple(self._ablation_from_row(row) for row in rows)
+
     def close(self) -> None:
         self._engine.dispose()
 
@@ -131,5 +193,16 @@ class SessionStorage:
             trace_id=UUID(row.trace_id),
             request=MessageRequest.model_validate_json(row.request_json),
             response=MessageResponse.model_validate_json(row.response_json),
+            created_at=datetime.fromisoformat(row.created_at),
+        )
+
+    @staticmethod
+    def _ablation_from_row(row: AblationMessageRow) -> StoredAblationMessage:
+        return StoredAblationMessage(
+            message_id=UUID(row.message_id),
+            session_id=UUID(row.session_id),
+            trace_id=UUID(row.trace_id),
+            request=AblationMessageRequest.model_validate_json(row.request_json),
+            response=AblationMessageResponse.model_validate_json(row.response_json),
             created_at=datetime.fromisoformat(row.created_at),
         )

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from careon.api.contracts import DecisionStatus, RuleHitContract, StrictContract
 
@@ -44,6 +44,12 @@ class AblationMatchContract(StrictContract):
     score: float = Field(ge=-1.0, le=1.0)
 
 
+class FollowUpQuestionContract(StrictContract):
+    field: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=500)
+    answer_type: Literal["yes_no"]
+
+
 class AblationMessageResponse(StrictContract):
     execution_mode: Literal["ablation"]
     synthetic: Literal[True]
@@ -58,7 +64,17 @@ class AblationMessageResponse(StrictContract):
     matches: list[AblationMatchContract]
     abstention_reason: str | None
     versions: dict[str, str]
+    assistant_message: str = Field(min_length=1, max_length=1000)
+    follow_up_question: FollowUpQuestionContract | None
     notice: str
+
+    @model_validator(mode="after")
+    def require_question_only_for_needs_info(self) -> AblationMessageResponse:
+        if self.status == DecisionStatus.NEEDS_INFO and self.follow_up_question is None:
+            raise ValueError("needs_info requires a follow-up question")
+        if self.status != DecisionStatus.NEEDS_INFO and self.follow_up_question is not None:
+            raise ValueError("follow-up question requires needs_info")
+        return self
 
 
 __all__ = [
@@ -66,4 +82,5 @@ __all__ = [
     "AblationMessageRequest",
     "AblationMessageResponse",
     "FeverInfectionExtractionContract",
+    "FollowUpQuestionContract",
 ]

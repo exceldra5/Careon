@@ -19,6 +19,7 @@ from careon.api.ablation_contracts import (
     AblationMessageRequest,
     AblationMessageResponse,
     FeverInfectionExtractionContract,
+    FollowUpQuestionContract,
 )
 from careon.api.contracts import (
     ApiErrorContract,
@@ -48,7 +49,7 @@ from careon.rag.inspector import (
 )
 from careon.rag.providers import EmbeddingProviderError, create_embedding_provider
 from careon.rules.ablation import AblationRuleSetLoader
-from careon.sessions.ablation import AblationDemoProcessor
+from careon.sessions.ablation import AblationDemoProcessor, FeverInfectionExtraction
 from careon.sessions.storage import SessionStorage
 
 
@@ -137,8 +138,25 @@ def create_app(services: AppServices) -> FastAPI:
                 "Local ablation demo processor is unavailable",
             )
 
+        previous_turns = services.session_storage.read_ablation_messages(session_id)
+        previous_extraction = None
+        pending_field = None
+        if previous_turns:
+            previous_response = previous_turns[-1].response
+            if previous_response.extraction is not None:
+                previous_extraction = FeverInfectionExtraction.model_validate(
+                    previous_response.extraction.model_dump()
+                )
+            if previous_response.follow_up_question is not None:
+                pending_field = previous_response.follow_up_question.field
+
         trace_id = uuid4()
-        result = services.ablation_processor.process(request.message, trace_id=trace_id)
+        result = services.ablation_processor.process(
+            request.message,
+            trace_id=trace_id,
+            previous_extraction=previous_extraction,
+            pending_field=pending_field,
+        )
         response = AblationMessageResponse(
             execution_mode="ablation",
             synthetic=True,
@@ -155,6 +173,12 @@ def create_app(services: AppServices) -> FastAPI:
             matches=[AblationMatchContract(**asdict(match)) for match in result.matches],
             abstention_reason=result.abstention_reason,
             versions=result.versions,
+            assistant_message=result.assistant_message,
+            follow_up_question=(
+                FollowUpQuestionContract(**asdict(result.follow_up_question))
+                if result.follow_up_question is not None
+                else None
+            ),
             notice=result.notice,
         )
         audit_event = AuditEventContract(
@@ -176,9 +200,15 @@ def create_app(services: AppServices) -> FastAPI:
                 "retrieval_status": result.retrieval_status,
                 "matches": [asdict(match) for match in result.matches],
                 "abstention_reason": result.abstention_reason,
+                "follow_up_field": (
+                    result.follow_up_question.field
+                    if result.follow_up_question is not None
+                    else None
+                ),
             },
             versions=result.versions,
         )
+        services.session_storage.append_ablation_message(session_id, request, response)
         services.audit_storage.append(session_id, audit_event)
         return response
 

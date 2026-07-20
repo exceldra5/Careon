@@ -27,6 +27,21 @@ ABLATION_NOTICE = (
     "Synthetic ablation result only; not clinical advice, diagnosis, treatment, "
     "or release evidence."
 )
+_FOLLOW_UP_QUESTIONS = {
+    "fever_present": "현재 열 또는 발열이 있다고 말할 수 있나요?",
+    "neutropenia_from_cancer_therapy": "항암치료와 관련된 호중구 감소가 있다고 들으셨나요?",
+    "outpatient_febrile_neutropenia_treatment": (
+        "현재 발열성 호중구감소증으로 외래 치료 중인가요?"
+    ),
+    "no_defervescence_after_2_to_3_days": ("초기 치료 후 2~3일이 지났는데도 열이 내리지 않았나요?"),
+    "fever_recurrence_after_defervescence": "열이 내린 뒤 다시 열이 났나요?",
+    "new_infection_signs_present": "새로운 감염 징후가 있다고 들었거나 관찰했나요?",
+    "induction_therapy_for_acute_leukemia": "현재 급성백혈병 관해유도치료 중인가요?",
+    "outpatient_management_planned": "현재 외래 관리가 계획되어 있나요?",
+}
+_FOLLOW_UP_ORDER = tuple(_FOLLOW_UP_QUESTIONS)
+_AFFIRMATIVE_REPLIES = frozenset({"네", "예", "응", "맞아요", "그렇습니다", "yes", "y"})
+_NEGATIVE_REPLIES = frozenset({"아니요", "아니오", "아닙니다", "없어요", "없습니다", "no", "n"})
 EXTRACTION_SYSTEM_PROMPT = """You extract explicit facts from synthetic Korean or English
 fever/infection text. Return exactly one JSON object with exactly these keys and no aliases:
 {
@@ -83,6 +98,13 @@ class AblationSearcher(Protocol):
 
 
 @dataclass(frozen=True)
+class FollowUpQuestion:
+    field: str
+    text: str
+    answer_type: str = "yes_no"
+
+
+@dataclass(frozen=True)
 class AblationDemoResult:
     execution_mode: str
     synthetic: bool
@@ -95,6 +117,8 @@ class AblationDemoResult:
     matches: tuple[VectorSearchMatchView, ...]
     abstention_reason: str | None
     versions: dict[str, str]
+    assistant_message: str
+    follow_up_question: FollowUpQuestion | None
     notice: str = ABLATION_NOTICE
 
 
@@ -123,7 +147,14 @@ class AblationDemoProcessor:
             "embedding": embedding_model,
         }
 
-    def process(self, message: str, *, trace_id: UUID) -> AblationDemoResult:
+    def process(
+        self,
+        message: str,
+        *,
+        trace_id: UUID,
+        previous_extraction: FeverInfectionExtraction | None = None,
+        pending_field: str | None = None,
+    ) -> AblationDemoResult:
         try:
             extraction = self._provider.generate(
                 StructuredRequest(
@@ -141,6 +172,8 @@ class AblationDemoProcessor:
             return self._abstain(trace_id, "structured_output_invalid")
 
         extraction = _normalize_explicit_facts(extraction, message)
+        extraction = _apply_pending_answer(extraction, message, pending_field)
+        extraction = _merge_extractions(previous_extraction, extraction)
         evaluation = self._engine.evaluate(extraction.rule_observation(), self._ruleset)
         try:
             retrieval = self._searcher.search(message, top_k=5, min_score=0.1)
@@ -163,6 +196,7 @@ class AblationDemoProcessor:
         }:
             abstention_reason = retrieval_blocker
 
+        follow_up_question = _select_follow_up_question(evaluation.missing_fields)
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
@@ -178,6 +212,8 @@ class AblationDemoProcessor:
             matches=matches,
             abstention_reason=abstention_reason,
             versions=dict(self._versions),
+            assistant_message=_assistant_message(evaluation.status, follow_up_question),
+            follow_up_question=follow_up_question,
         )
 
     def _abstain(self, trace_id: UUID, reason: str) -> AblationDemoResult:
@@ -193,6 +229,10 @@ class AblationDemoProcessor:
             matches=(),
             abstention_reason=reason,
             versions=dict(self._versions),
+            assistant_message=(
+                "현재 입력을 안전하게 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            ),
+            follow_up_question=None,
         )
 
 
@@ -216,10 +256,63 @@ def _normalize_explicit_facts(
     return FeverInfectionExtraction.model_validate(payload)
 
 
+def _apply_pending_answer(
+    extraction: FeverInfectionExtraction,
+    source_text: str,
+    pending_field: str | None,
+) -> FeverInfectionExtraction:
+    if pending_field not in FeverInfectionExtraction.model_fields:
+        return extraction
+    normalized_reply = source_text.strip().lower().rstrip(".!?")
+    if normalized_reply in _AFFIRMATIVE_REPLIES:
+        answer = True
+    elif normalized_reply in _NEGATIVE_REPLIES:
+        answer = False
+    else:
+        return extraction
+    payload = extraction.model_dump()
+    payload[pending_field] = answer
+    return FeverInfectionExtraction.model_validate(payload)
+
+
+def _merge_extractions(
+    previous: FeverInfectionExtraction | None,
+    current: FeverInfectionExtraction,
+) -> FeverInfectionExtraction:
+    if previous is None:
+        return current
+    merged = previous.model_dump()
+    merged.update(current.model_dump(exclude_none=True))
+    return FeverInfectionExtraction.model_validate(merged)
+
+
+def _select_follow_up_question(missing_fields: tuple[str, ...]) -> FollowUpQuestion | None:
+    missing = set(missing_fields)
+    for field in _FOLLOW_UP_ORDER:
+        if field in missing:
+            return FollowUpQuestion(field=field, text=_FOLLOW_UP_QUESTIONS[field])
+    return None
+
+
+def _assistant_message(
+    status: DecisionStatus,
+    follow_up_question: FollowUpQuestion | None,
+) -> str:
+    if status == DecisionStatus.NEEDS_INFO and follow_up_question is not None:
+        return "입력 내용을 확인했습니다. 아래 질문에 답해 주세요."
+    if status in {DecisionStatus.URGENT_EVALUATION, DecisionStatus.CONTACT_CLINICIAN}:
+        return (
+            "입력된 합성 정보가 사전에 정의된 안전 규칙과 일치했습니다. "
+            "이 데모는 실제 의료 행동을 안내하지 않습니다."
+        )
+    return "현재 입력만으로는 제한된 안내를 구성할 수 없습니다."
+
+
 __all__ = [
     "ABLATION_NOTICE",
     "AblationDemoProcessor",
     "AblationDemoResult",
     "EXTRACTION_SYSTEM_PROMPT",
     "FeverInfectionExtraction",
+    "FollowUpQuestion",
 ]

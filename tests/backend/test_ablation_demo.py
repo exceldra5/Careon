@@ -81,11 +81,7 @@ def _processor_sequence(
     responses: list[dict[str, object]],
 ) -> tuple[AblationDemoProcessor, _RecordingSearcher]:
     provider = FakeStructuredProvider(
-        {
-            "fever-infection-ablation-v0.1": [
-                _extraction_payload(fields) for fields in responses
-            ]
-        }
+        {"fever-infection-ablation-v0.1": [_extraction_payload(fields) for fields in responses]}
     )
     searcher = _RecordingSearcher()
     processor = AblationDemoProcessor(
