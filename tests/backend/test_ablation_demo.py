@@ -148,9 +148,9 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
         self.assertEqual(39.0, result.extraction.reported_temperature_celsius)
         self.assertIn("neutropenia_from_cancer_therapy", result.missing_fields)
-        self.assertEqual("grounded", result.retrieval_status)
-        self.assertEqual("ASCO-IDSA-FN-2018#REC-1.1", result.matches[0].locator)
-        self.assertEqual(["열이 39도예요"], searcher.queries)
+        self.assertEqual("not_run", result.retrieval_status)
+        self.assertEqual((), result.matches)
+        self.assertEqual([], searcher.queries)
         self.assertEqual(
             "neutropenia_from_cancer_therapy",
             result.follow_up_question.field,
@@ -160,7 +160,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertNotIn("fixed_message", result.__dict__)
 
     def test_affirmative_follow_up_merges_prior_facts_and_reaches_rule(self) -> None:
-        processor, _ = _processor_sequence(
+        processor, searcher = _processor_sequence(
             [
                 {"reported_temperature_celsius": 39.0, "fever_present": True},
                 {},
@@ -173,6 +173,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
             trace_id=uuid4(),
             previous_extraction=first.extraction,
             pending_field=first.follow_up_question.field,
+            retrieval_query="열이 39도예요\n네",
         )
 
         assert second.extraction is not None
@@ -181,6 +182,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertTrue(second.extraction.neutropenia_from_cancer_therapy)
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, second.status)
         self.assertIsNone(second.follow_up_question)
+        self.assertEqual(["열이 39도예요\n네"], searcher.queries)
 
     def test_explicit_fever_and_therapy_related_neutropenia_hits_existing_rule(self) -> None:
         processor, _ = _processor(
@@ -338,6 +340,7 @@ class AblationDemoApiTests(unittest.TestCase):
         )
 
         self.assertEqual("needs_info", first.json()["status"])
+        self.assertEqual("not_run", first.json()["retrieval_status"])
         self.assertEqual(
             "neutropenia_from_cancer_therapy",
             first.json()["follow_up_question"]["field"],
