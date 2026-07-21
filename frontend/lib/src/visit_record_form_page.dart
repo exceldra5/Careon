@@ -1,4 +1,5 @@
 import 'package:careon_web/src/local_cache.dart';
+import 'package:careon_web/src/submission_presentation.dart';
 import 'package:flutter/material.dart';
 
 class VisitRecordFormPage extends StatefulWidget {
@@ -37,7 +38,9 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
     super.initState();
     final profile = _initialProfile;
     _titleController = TextEditingController(
-      text: widget.initialRecord?.title ?? '',
+      text: widget.initialRecord == null
+          ? ''
+          : visitRecordTitle(widget.initialRecord!),
     );
     _departmentController = TextEditingController(
       text: widget.initialRecord?.department ?? '혈액종양내과',
@@ -302,6 +305,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
           const SizedBox(height: 12),
           _MeasurementFields(
             label: '절대호중구수(ANC)',
+            helperText: '감염 위험을 살피는 데 참고하는 혈액검사 수치입니다.',
             valueKey: const ValueKey('visit-anc-value-input'),
             unitKey: const ValueKey('visit-anc-unit-input'),
             valueController: _ancValueController,
@@ -309,7 +313,8 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
           ),
           const SizedBox(height: 12),
           _MeasurementFields(
-            label: 'Platelet',
+            label: '혈소판(Platelet)',
+            helperText: '출혈 위험을 살피는 데 참고하는 혈액검사 수치입니다.',
             valueKey: const ValueKey('visit-platelet-value-input'),
             unitKey: const ValueKey('visit-platelet-unit-input'),
             valueController: _plateletValueController,
@@ -376,6 +381,7 @@ class _MeasurementFields extends StatelessWidget {
     required this.unitKey,
     required this.valueController,
     required this.unitController,
+    required this.helperText,
   });
 
   final String label;
@@ -383,6 +389,7 @@ class _MeasurementFields extends StatelessWidget {
   final Key unitKey;
   final TextEditingController valueController;
   final TextEditingController unitController;
+  final String helperText;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -395,6 +402,8 @@ class _MeasurementFields extends StatelessWidget {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: '$label 값',
+            helperText: helperText,
+            helperMaxLines: 2,
             border: const OutlineInputBorder(),
           ),
           validator: (value) =>
@@ -408,7 +417,7 @@ class _MeasurementFields extends StatelessWidget {
           controller: unitController,
           decoration: InputDecoration(
             labelText: '$label 단위',
-            hintText: label == 'ANC' ? '10^9/L' : '10^9/L',
+            hintText: '10^9/L',
             border: const OutlineInputBorder(),
           ),
           validator: (unit) =>
