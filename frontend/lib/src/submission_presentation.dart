@@ -20,6 +20,49 @@ String visitRecordTitle(SyntheticVisitRecord record) =>
 String patientFacingFact(String value) =>
     patientFacingLabel(value, fallback: '내원 기록에서 확인한 정보');
 
+List<String> additionalSymptomExamples(
+  AblationExtraction? extraction, {
+  int limit = 5,
+}) {
+  if (limit <= 0) return const <String>[];
+  final bleedingWasChecked =
+      extraction != null &&
+      <bool?>[
+        extraction.epistaxisPresent,
+        extraction.gingivalBleedingPresent,
+        extraction.increasedBruisingPresent,
+        extraction.hematuriaPresent,
+        extraction.hematocheziaPresent,
+        extraction.petechiaePresent,
+      ].any((value) => value != null);
+  final candidates = <(String, bool)>[
+    (
+      '평소보다 높은 체온 또는 측정한 체온',
+      extraction?.reportedTemperatureCelsius != null ||
+          extraction?.feverPresent != null,
+    ),
+    ('숨이 참', extraction?.dyspneaPresent != null),
+    ('코피·잇몸 출혈·혈뇨·혈변', bleedingWasChecked),
+    ('반복되는 구토', extraction?.vomitingPresent != null),
+    ('가슴 두근거림', extraction?.palpitationsPresent != null),
+    (
+      '입안 통증이나 구강 궤양',
+      extraction?.oralPainPresent != null ||
+          extraction?.oralUlcerPresent != null,
+    ),
+    ('새로 생긴 발진', extraction?.rashPresent != null),
+    ('심한 피로', extraction?.fatigueScore != null),
+    ('설사', extraction?.diarrheaPresent != null),
+    ('구역감', extraction?.nauseaPresent != null),
+  ];
+  final examples = candidates
+      .where((candidate) => !candidate.$2)
+      .map((candidate) => candidate.$1)
+      .take(limit)
+      .toList(growable: false);
+  return examples.isEmpty ? const <String>['새로 생기거나 이전보다 심해진 변화'] : examples;
+}
+
 String buildPatientHandoffMarkdown(AblationHandoffReport report) {
   final buffer = StringBuffer()
     ..writeln('# 의료진 전달용 요약')

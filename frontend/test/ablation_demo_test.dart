@@ -540,6 +540,28 @@ void main() {
     },
   );
 
+  test(
+    'additional symptom examples also exclude symptoms answered as absent',
+    () {
+      final extraction = AblationExtraction.fromJson(<String, Object?>{
+        ..._emptyExtractionJson(),
+        'fever_present': false,
+        'dyspnea_present': false,
+        'epistaxis_present': false,
+        'vomiting_present': false,
+        'palpitations_present': false,
+      });
+
+      expect(additionalSymptomExamples(extraction), <String>[
+        '입안 통증이나 구강 궤양',
+        '새로 생긴 발진',
+        '심한 피로',
+        '설사',
+        '구역감',
+      ]);
+    },
+  );
+
   test('parses a zero-to-ten follow-up question', () {
     final question = FollowUpQuestion.fromJson(<String, Object?>{
       'field': 'fatigue_score',

@@ -1792,11 +1792,11 @@ class _UserResult extends StatelessWidget {
             const SizedBox(height: 6),
             Text(response.assistantMessage),
             const SizedBox(height: 10),
-            const _AdditionalSymptomsPrompt(),
+            _AdditionalSymptomsPrompt(extraction: response.extraction),
           ] else if (response.status == DecisionStatus.abstain) ...[
             Text(response.assistantMessage),
             const SizedBox(height: 10),
-            const _AdditionalSymptomsPrompt(),
+            _AdditionalSymptomsPrompt(extraction: response.extraction),
           ] else
             Text(_resultMessage(response.status)),
         ],
@@ -1815,35 +1815,40 @@ class _UserResult extends StatelessWidget {
 }
 
 class _AdditionalSymptomsPrompt extends StatelessWidget {
-  const _AdditionalSymptomsPrompt();
+  const _AdditionalSymptomsPrompt({required this.extraction});
+
+  final AblationExtraction? extraction;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      color: CareonColors.primarySoft,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.',
-          style: TextStyle(fontWeight: FontWeight.w700, height: 1.45),
-        ),
-        SizedBox(height: 5),
-        Text(
-          '예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로',
-          style: TextStyle(
-            color: CareonColors.inkMuted,
-            fontSize: 13,
-            height: 1.4,
+  Widget build(BuildContext context) {
+    final examples = additionalSymptomExamples(extraction);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: CareonColors.primarySoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.',
+            style: TextStyle(fontWeight: FontWeight.w700, height: 1.45),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 5),
+          Text(
+            '아직 확인하지 않은 변화 예: ${examples.join(', ')}',
+            style: const TextStyle(
+              color: CareonColors.inkMuted,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PatientInformationSection extends StatelessWidget {
