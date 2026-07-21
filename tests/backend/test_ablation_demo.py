@@ -275,6 +275,54 @@ class AblationDemoProcessorTests(unittest.TestCase):
         assert result.extraction is not None
         self.assertEqual(39.0, result.extraction.reported_temperature_celsius)
 
+    def test_subjective_temperature_elevation_is_preserved_as_fever_without_a_number(
+        self,
+    ) -> None:
+        messages = (
+            "체온이 평소보다 높아요",
+            "평소보다 체온이 높아졌어요",
+            "체온이 올랐어요",
+            "체온 상승이 있어요",
+        )
+
+        for message in messages:
+            with self.subTest(message=message):
+                processor, searcher = _processor({})
+
+                result = processor.process(message, trace_id=uuid4())
+
+                assert result.extraction is not None
+                self.assertTrue(result.extraction.fever_present)
+                self.assertIsNone(result.extraction.reported_temperature_celsius)
+                self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+                self.assertEqual(
+                    "neutropenia_from_cancer_therapy",
+                    result.follow_up_question.field,
+                )
+                self.assertEqual([], searcher.queries)
+
+    def test_negated_subjective_temperature_elevation_does_not_trigger_fever(
+        self,
+    ) -> None:
+        messages = (
+            "체온이 평소보다 높지는 않아요",
+            "체온은 오르지 않았어요",
+            "체온은 정상이에요",
+            "체온 상승은 없어요",
+        )
+
+        for message in messages:
+            with self.subTest(message=message):
+                processor, searcher = _processor({"fever_present": True})
+
+                result = processor.process(message, trace_id=uuid4())
+
+                assert result.extraction is not None
+                self.assertFalse(result.extraction.fever_present)
+                self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+                self.assertIsNone(result.follow_up_question)
+                self.assertEqual([], searcher.queries)
+
     def test_numeric_temperature_does_not_anchor_model_guessed_fever(self) -> None:
         processor, _ = _processor({"fever_present": True})
 
@@ -285,6 +333,73 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertIsNone(result.extraction.fever_present)
         self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
         self.assertEqual("fever_present", result.follow_up_question.field)
+
+    def test_explicitly_denied_non_fever_symptoms_are_not_reintroduced(self) -> None:
+        cases = (
+            ("dyspnea_present", "숨이 차지는 않아요"),
+            ("cough_present", "기침은 없어요"),
+            ("epistaxis_present", "코피는 나지 않아요"),
+            ("gingival_bleeding_present", "잇몸 출혈은 없어요"),
+            ("increased_bruising_present", "멍이 늘지는 않았어요"),
+            ("hematuria_present", "혈뇨는 없어요"),
+            ("hematochezia_present", "혈변은 없어요"),
+            ("petechiae_present", "점상출혈은 없어요"),
+            ("diarrhea_present", "설사는 없어요"),
+            ("vomiting_present", "구토는 하지 않아요"),
+            ("nausea_present", "메스꺼움은 없어요"),
+            ("palpitations_present", "가슴이 두근거리지는 않아요"),
+            ("stem_cell_transplant_recipient", "조혈모세포이식을 받지 않았어요"),
+            ("oral_pain_present", "입안 통증은 없어요"),
+            ("oral_ulcer_present", "구강궤양은 없어요"),
+            ("dry_mouth_present", "입마름은 없어요"),
+            ("rash_present", "발진은 없어요"),
+            ("pruritus_present", "가려움은 없어요"),
+        )
+
+        for field_name, message in cases:
+            with self.subTest(field_name=field_name, message=message):
+                processor, searcher = _processor({field_name: True})
+
+                result = processor.process(message, trace_id=uuid4())
+
+                assert result.extraction is not None
+                self.assertIsNone(getattr(result.extraction, field_name))
+                self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+                self.assertIsNone(result.follow_up_question)
+                self.assertEqual([], searcher.queries)
+
+    def test_explicitly_denied_rule_facts_override_model_positive_guesses(self) -> None:
+        cases = (
+            (
+                "outpatient_febrile_neutropenia_treatment",
+                "발열성 호중구감소증으로 외래 치료 중은 아니에요",
+            ),
+            (
+                "no_defervescence_after_2_to_3_days",
+                "초기 치료 후 2일 안에 열이 내렸어요",
+            ),
+            (
+                "fever_recurrence_after_defervescence",
+                "열이 내린 뒤 다시 나지는 않았어요",
+            ),
+            ("new_infection_signs_present", "새로운 감염 징후는 없어요"),
+            (
+                "induction_therapy_for_acute_leukemia",
+                "급성백혈병 관해유도치료 중은 아니에요",
+            ),
+            ("outpatient_management_planned", "외래 관리가 계획된 것은 아니에요"),
+        )
+
+        for field_name, message in cases:
+            with self.subTest(field_name=field_name, message=message):
+                processor, searcher = _processor({field_name: True})
+
+                result = processor.process(message, trace_id=uuid4())
+
+                assert result.extraction is not None
+                self.assertIs(getattr(result.extraction, field_name), False)
+                self.assertEqual((), result.rule_hits)
+                self.assertEqual([], searcher.queries)
 
     def test_explicit_non_fever_phrase_recovers_a_model_miss(self) -> None:
         processor, searcher = _processor({})
