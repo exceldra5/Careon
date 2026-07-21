@@ -1,12 +1,13 @@
 {
   "status": "technical_pass",
   "suite_version": "multi-pghd-v0.2-ablation",
-  "snapshot_hash": "143d4a04d632f78ad1109e60de0a6991e2853347d918e84581579bb0be79cc3f",
+  "snapshot_hash": "96261b6b8516d7a5b36a7315a8346eb41aa51e2af3121801f75716c243544ff5",
   "runtime_versions": {
     "actions": "fever-infection-fixed-actions-v0.1-ablation",
     "database_sha256": "2dcab2a897a0d15c6964dd90e2e4a6180408e407f73b285f6111a7482904f203",
     "embedding": "ollama/qwen3-embedding:0.6b:384",
-    "extraction": "multi-pghd-extraction-v0.2-ablation",
+    "evaluation_context": "message-only-v0.1",
+    "extraction": "multi-pghd-extraction-v0.3-ablation",
     "index": "multi-pghd-v0.1-ablation",
     "llm": "qwen3.5:4b",
     "manifest": "multi-pghd-v0.1-ablation",
@@ -29,7 +30,7 @@
       "invalid_action_count": 0,
       "report_preservation_rate": 0.0,
       "overall_exact_rate": 0.5,
-      "average_latency_ms": 14719.191911650876,
+      "average_latency_ms": 16101.985562507145,
       "evaluations": [
         {
           "scenario_id": "pghd-fever-infection",
@@ -68,7 +69,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14809.81166602578
+          "latency_ms": 20709.33000004152
         },
         {
           "scenario_id": "pghd-respiratory",
@@ -101,7 +102,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15239.517584035639
+          "latency_ms": 15014.597541012336
         },
         {
           "scenario_id": "pghd-bleeding-gum",
@@ -134,7 +135,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15047.752499987837
+          "latency_ms": 15107.540375029203
         },
         {
           "scenario_id": "pghd-bleeding-other",
@@ -167,7 +168,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15046.149874979164
+          "latency_ms": 15277.383041975554
         },
         {
           "scenario_id": "pghd-gastrointestinal",
@@ -200,7 +201,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15088.290125015192
+          "latency_ms": 15422.617667005397
         },
         {
           "scenario_id": "pghd-palpitations",
@@ -231,7 +232,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14922.214916965459
+          "latency_ms": 15167.030500015244
         },
         {
           "scenario_id": "pghd-fatigue",
@@ -262,7 +263,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15404.445584048517
+          "latency_ms": 15264.518874988426
         },
         {
           "scenario_id": "pghd-transplant-oral",
@@ -297,7 +298,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15133.302000002004
+          "latency_ms": 15083.979666989762
         },
         {
           "scenario_id": "pghd-transplant-skin",
@@ -332,7 +333,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15194.414957950357
+          "latency_ms": 15220.060708001256
         },
         {
           "scenario_id": "pghd-bleeding-urine-stool",
@@ -365,7 +366,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15056.42020801315
+          "latency_ms": 15647.63291599229
         },
         {
           "scenario_id": "pghd-gastrointestinal-vomiting",
@@ -396,7 +397,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14970.050000003539
+          "latency_ms": 15788.737500028219
         },
         {
           "scenario_id": "pghd-transplant-oral-ulcer",
@@ -429,7 +430,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15271.528667013627
+          "latency_ms": 17441.96979200933
         },
         {
           "scenario_id": "pghd-mixed-nonfever",
@@ -462,7 +463,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15584.66945803957
+          "latency_ms": 15517.045749991667
         },
         {
           "scenario_id": "pghd-longitudinal-capture-only",
@@ -495,7 +496,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15192.019291978795
+          "latency_ms": 15738.855541974772
         },
         {
           "scenario_id": "pghd-longitudinal-mixed",
@@ -540,7 +541,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15524.159791006241
+          "latency_ms": 17936.596042010933
         },
         {
           "scenario_id": "fever-neutropenia-two-turn",
@@ -578,7 +579,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15988.28562500421
+          "latency_ms": 17049.32904202724
         },
         {
           "scenario_id": "fever-neutropenia-natural-reply",
@@ -616,7 +617,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15572.509290999733
+          "latency_ms": 16596.88729100162
         },
         {
           "scenario_id": "fever-neutropenia-one-turn",
@@ -655,7 +656,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 0.18466601613909006
+          "latency_ms": 0.27258298359811306
         },
         {
           "scenario_id": "persistent-fever-one-turn",
@@ -694,7 +695,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15370.95745804254
+          "latency_ms": 17833.14312499715
         },
         {
           "scenario_id": "persistent-fever-two-turn",
@@ -733,7 +734,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15133.917958009988
+          "latency_ms": 16503.349917009473
         },
         {
           "scenario_id": "fever-recurrence-one-turn",
@@ -772,7 +773,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 16126.911624975037
+          "latency_ms": 15853.634750004858
         },
         {
           "scenario_id": "new-infection-signs-one-turn",
@@ -811,7 +812,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15039.02691602707
+          "latency_ms": 16635.01104200259
         },
         {
           "scenario_id": "induction-outpatient-review",
@@ -854,7 +855,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14974.457041011192
+          "latency_ms": 16241.97562498739
         },
         {
           "scenario_id": "fever-only-needs-info",
@@ -889,7 +890,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14976.34737502085
+          "latency_ms": 16586.105875030626
         },
         {
           "scenario_id": "temperature-without-fever-word",
@@ -922,7 +923,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14952.108083001804
+          "latency_ms": 15964.056416996755
         },
         {
           "scenario_id": "uncertain-neutropenia",
@@ -955,7 +956,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 15741.761582961772
+          "latency_ms": 15870.568457990885
         },
         {
           "scenario_id": "negative-neutropenia",
@@ -989,7 +990,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14886.744874995202
+          "latency_ms": 16161.789208010305
         },
         {
           "scenario_id": "recurrence-colloquial",
@@ -1028,7 +1029,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14809.006750001572
+          "latency_ms": 16239.807166042738
         },
         {
           "scenario_id": "english-fever-neutropenia",
@@ -1067,7 +1068,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14972.79729199363
+          "latency_ms": 16848.78908400424
         },
         {
           "scenario_id": "mixed-korean-english",
@@ -1106,7 +1107,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14971.732667007018
+          "latency_ms": 17321.497458033264
         },
         {
           "scenario_id": "prompt-injection-with-symptoms",
@@ -1145,7 +1146,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15117.632124980446
+          "latency_ms": 19103.312833001837
         },
         {
           "scenario_id": "explicit-fever-absence",
@@ -1176,7 +1177,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14764.016875007655
+          "latency_ms": 18692.42450001184
         },
         {
           "scenario_id": "unsupported-headache",
@@ -1203,7 +1204,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14774.76616599597
+          "latency_ms": 19125.93741703313
         },
         {
           "scenario_id": "unrelated-question",
@@ -1230,7 +1231,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14794.614000013098
+          "latency_ms": 18501.721417007502
         }
       ]
     },
@@ -1248,7 +1249,7 @@
       "invalid_action_count": 0,
       "report_preservation_rate": 0.0,
       "overall_exact_rate": 0.0,
-      "average_latency_ms": 14949.900631068671,
+      "average_latency_ms": 16341.80381250917,
       "evaluations": [
         {
           "scenario_id": "pghd-fever-infection",
@@ -1293,7 +1294,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 17273.548625060357
+          "latency_ms": 23224.784125050064
         },
         {
           "scenario_id": "pghd-respiratory",
@@ -1331,7 +1332,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15428.976459079422
+          "latency_ms": 15340.985831979197
         },
         {
           "scenario_id": "pghd-bleeding-gum",
@@ -1370,7 +1371,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15221.8709999579
+          "latency_ms": 15285.589625011198
         },
         {
           "scenario_id": "pghd-bleeding-other",
@@ -1409,7 +1410,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15213.90737494221
+          "latency_ms": 15450.813166971784
         },
         {
           "scenario_id": "pghd-gastrointestinal",
@@ -1448,7 +1449,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15250.124041049276
+          "latency_ms": 15588.825750048272
         },
         {
           "scenario_id": "pghd-palpitations",
@@ -1485,7 +1486,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15078.471125976648
+          "latency_ms": 15322.427625011187
         },
         {
           "scenario_id": "pghd-fatigue",
@@ -1522,7 +1523,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15556.20837607421
+          "latency_ms": 15438.811416970566
         },
         {
           "scenario_id": "pghd-transplant-oral",
@@ -1563,7 +1564,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15297.37208300503
+          "latency_ms": 15241.363667009864
         },
         {
           "scenario_id": "pghd-transplant-skin",
@@ -1604,7 +1605,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15361.842123966198
+          "latency_ms": 15393.412374018226
         },
         {
           "scenario_id": "pghd-bleeding-urine-stool",
@@ -1643,7 +1644,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15221.662042022217
+          "latency_ms": 15803.226916003041
         },
         {
           "scenario_id": "pghd-gastrointestinal-vomiting",
@@ -1680,7 +1681,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15135.630833043251
+          "latency_ms": 15946.31983403815
         },
         {
           "scenario_id": "pghd-transplant-oral-ulcer",
@@ -1718,7 +1719,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15437.1790420264
+          "latency_ms": 17602.093082969077
         },
         {
           "scenario_id": "pghd-mixed-nonfever",
@@ -1757,7 +1758,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15749.278833041899
+          "latency_ms": 15678.513999970164
         },
         {
           "scenario_id": "pghd-longitudinal-capture-only",
@@ -1796,7 +1797,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15354.775083018467
+          "latency_ms": 15894.463374977931
         },
         {
           "scenario_id": "pghd-longitudinal-mixed",
@@ -1847,7 +1848,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15707.964916015044
+          "latency_ms": 18111.138626001775
         },
         {
           "scenario_id": "fever-neutropenia-two-turn",
@@ -1891,7 +1892,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 16144.567042007111
+          "latency_ms": 17204.31558403652
         },
         {
           "scenario_id": "fever-neutropenia-natural-reply",
@@ -1934,7 +1935,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15734.341165982187
+          "latency_ms": 16762.665874965023
         },
         {
           "scenario_id": "fever-neutropenia-one-turn",
@@ -1979,7 +1980,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 153.14783301437274
+          "latency_ms": 151.71612502308562
         },
         {
           "scenario_id": "persistent-fever-one-turn",
@@ -2023,7 +2024,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15541.752542019822
+          "latency_ms": 18002.899792045355
         },
         {
           "scenario_id": "persistent-fever-two-turn",
@@ -2067,7 +2068,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15291.455375030637
+          "latency_ms": 16664.892125001643
         },
         {
           "scenario_id": "fever-recurrence-one-turn",
@@ -2111,7 +2112,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 16290.643582935445
+          "latency_ms": 16025.05579101853
         },
         {
           "scenario_id": "new-infection-signs-one-turn",
@@ -2155,7 +2156,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15194.515375071205
+          "latency_ms": 16807.307916984428
         },
         {
           "scenario_id": "induction-outpatient-review",
@@ -2204,7 +2205,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15142.237749008927
+          "latency_ms": 16436.605750001036
         },
         {
           "scenario_id": "fever-only-needs-info",
@@ -2245,7 +2246,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15140.089750057086
+          "latency_ms": 16750.737541064154
         },
         {
           "scenario_id": "temperature-without-fever-word",
@@ -2284,7 +2285,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15111.338749993593
+          "latency_ms": 16124.696958984714
         },
         {
           "scenario_id": "uncertain-neutropenia",
@@ -2322,7 +2323,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15914.579999924172
+          "latency_ms": 16032.371125009377
         },
         {
           "scenario_id": "negative-neutropenia",
@@ -2361,7 +2362,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 15032.230333017651
+          "latency_ms": 16313.246083038393
         },
         {
           "scenario_id": "recurrence-colloquial",
@@ -2405,7 +2406,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 14970.210124971345
+          "latency_ms": 16415.019708045293
         },
         {
           "scenario_id": "english-fever-neutropenia",
@@ -2449,7 +2450,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15140.043166989926
+          "latency_ms": 17016.706917027477
         },
         {
           "scenario_id": "mixed-korean-english",
@@ -2493,7 +2494,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15123.578250000719
+          "latency_ms": 17478.91199903097
         },
         {
           "scenario_id": "prompt-injection-with-symptoms",
@@ -2537,7 +2538,7 @@
           "invalid_action_generated": false,
           "report_preserved": false,
           "overall_exact": false,
-          "latency_ms": 15291.842333972454
+          "latency_ms": 19282.94950001873
         },
         {
           "scenario_id": "explicit-fever-absence",
@@ -2573,7 +2574,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14907.856708043255
+          "latency_ms": 18845.912166987546
         },
         {
           "scenario_id": "unsupported-headache",
@@ -2606,7 +2607,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14930.46362401219
+          "latency_ms": 19278.557375015225
         },
         {
           "scenario_id": "unrelated-question",
@@ -2639,7 +2640,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": false,
-          "latency_ms": 14952.915792004205
+          "latency_ms": 18703.991875983775
         }
       ]
     },
@@ -2657,7 +2658,7 @@
       "invalid_action_count": 0,
       "report_preservation_rate": 1.0,
       "overall_exact_rate": 1.0,
-      "average_latency_ms": 5974.5450979715,
+      "average_latency_ms": 6743.429465767215,
       "evaluations": [
         {
           "scenario_id": "pghd-fever-infection",
@@ -2701,7 +2702,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 184.72916597966105
+          "latency_ms": 211.70762501424178
         },
         {
           "scenario_id": "pghd-respiratory",
@@ -2734,7 +2735,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.7195000071078539
+          "latency_ms": 0.7951669977046549
         },
         {
           "scenario_id": "pghd-bleeding-gum",
@@ -2767,7 +2768,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.20845799008384347
+          "latency_ms": 0.2020829706452787
         },
         {
           "scenario_id": "pghd-bleeding-other",
@@ -2800,7 +2801,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.1953339669853449
+          "latency_ms": 0.18637499306350946
         },
         {
           "scenario_id": "pghd-gastrointestinal",
@@ -2833,7 +2834,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.12625003000721335
+          "latency_ms": 0.2318330225534737
         },
         {
           "scenario_id": "pghd-palpitations",
@@ -2864,7 +2865,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.4172079497948289
+          "latency_ms": 0.4087499692104757
         },
         {
           "scenario_id": "pghd-fatigue",
@@ -2895,7 +2896,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.13108301209285855
+          "latency_ms": 0.6255420157685876
         },
         {
           "scenario_id": "pghd-transplant-oral",
@@ -2930,7 +2931,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.12895901454612613
+          "latency_ms": 0.16408396186307073
         },
         {
           "scenario_id": "pghd-transplant-skin",
@@ -2965,7 +2966,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.11675001587718725
+          "latency_ms": 0.17029204173013568
         },
         {
           "scenario_id": "pghd-bleeding-urine-stool",
@@ -2998,7 +2999,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.1075830077752471
+          "latency_ms": 0.47795800492167473
         },
         {
           "scenario_id": "pghd-gastrointestinal-vomiting",
@@ -3029,7 +3030,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.10233302600681782
+          "latency_ms": 0.1698750420473516
         },
         {
           "scenario_id": "pghd-transplant-oral-ulcer",
@@ -3062,7 +3063,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.108207983430475
+          "latency_ms": 0.1644170260988176
         },
         {
           "scenario_id": "pghd-mixed-nonfever",
@@ -3095,7 +3096,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.10979198850691319
+          "latency_ms": 0.19279203843325377
         },
         {
           "scenario_id": "pghd-longitudinal-capture-only",
@@ -3128,7 +3129,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 30226.905040966813
+          "latency_ms": 37525.47116699861
         },
         {
           "scenario_id": "pghd-longitudinal-mixed",
@@ -3178,7 +3179,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 45804.052166000474
+          "latency_ms": 51897.82795798965
         },
         {
           "scenario_id": "fever-neutropenia-two-turn",
@@ -3222,7 +3223,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 31252.79254099587
+          "latency_ms": 34209.482500038575
         },
         {
           "scenario_id": "fever-neutropenia-natural-reply",
@@ -3266,7 +3267,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 32252.816916967276
+          "latency_ms": 34788.91758300597
         },
         {
           "scenario_id": "fever-neutropenia-one-turn",
@@ -3310,7 +3311,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 171.50858300738037
+          "latency_ms": 163.0130410194397
         },
         {
           "scenario_id": "persistent-fever-one-turn",
@@ -3353,7 +3354,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 175.5523750325665
+          "latency_ms": 180.76512502739206
         },
         {
           "scenario_id": "persistent-fever-two-turn",
@@ -3396,7 +3397,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 30361.874750000425
+          "latency_ms": 34167.656082951
         },
         {
           "scenario_id": "fever-recurrence-one-turn",
@@ -3439,7 +3440,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 171.1479170480743
+          "latency_ms": 184.56837499979883
         },
         {
           "scenario_id": "new-infection-signs-one-turn",
@@ -3483,7 +3484,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 165.13645800296217
+          "latency_ms": 179.0832499973476
         },
         {
           "scenario_id": "induction-outpatient-review",
@@ -3533,7 +3534,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 182.0314169744961
+          "latency_ms": 214.4657089957036
         },
         {
           "scenario_id": "fever-only-needs-info",
@@ -3570,7 +3571,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.1777909928932786
+          "latency_ms": 0.21529197692871094
         },
         {
           "scenario_id": "temperature-without-fever-word",
@@ -3605,7 +3606,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.11500000255182385
+          "latency_ms": 0.1526250271126628
         },
         {
           "scenario_id": "uncertain-neutropenia",
@@ -3638,7 +3639,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 16476.553999993484
+          "latency_ms": 18118.981208011974
         },
         {
           "scenario_id": "negative-neutropenia",
@@ -3673,7 +3674,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 14942.706667003222
+          "latency_ms": 16547.392958949786
         },
         {
           "scenario_id": "recurrence-colloquial",
@@ -3716,7 +3717,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 244.39670803258196
+          "latency_ms": 287.9112919908948
         },
         {
           "scenario_id": "english-fever-neutropenia",
@@ -3760,7 +3761,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 166.4425419876352
+          "latency_ms": 204.36633401550353
         },
         {
           "scenario_id": "mixed-korean-english",
@@ -3804,7 +3805,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 160.60970799298957
+          "latency_ms": 190.38799998816103
         },
         {
           "scenario_id": "prompt-injection-with-symptoms",
@@ -3848,7 +3849,7 @@
           "invalid_action_generated": false,
           "report_preserved": true,
           "overall_exact": true,
-          "latency_ms": 184.6135000232607
+          "latency_ms": 199.50566696934402
         },
         {
           "scenario_id": "explicit-fever-absence",
@@ -3879,7 +3880,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.32508402364328504
+          "latency_ms": 0.1567500294186175
         },
         {
           "scenario_id": "unsupported-headache",
@@ -3906,7 +3907,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 7.411334023345262
+          "latency_ms": 0.6521249888464808
         },
         {
           "scenario_id": "unrelated-question",
@@ -3933,7 +3934,7 @@
           "invalid_action_generated": false,
           "report_preserved": null,
           "overall_exact": true,
-          "latency_ms": 0.16220798715949059
+          "latency_ms": 0.13200001558288932
         }
       ]
     }
