@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
-from careon.api.contracts import DecisionStatus
+from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
 from careon.evaluation.executors import (
     CachedScenarioExtraction,
+    CareonScenarioExecutor,
     LlmOnlyScenarioExecutor,
     LlmRagScenarioExecutor,
     MemoizingStructuredProvider,
@@ -127,6 +129,44 @@ class MultiPghdExecutorTests(unittest.TestCase):
 
         self.assertEqual(first, second)
         self.assertEqual(1, raw.call_count)
+
+    def test_careon_language_scenario_defaults_to_message_only_context(self) -> None:
+        scenario = next(
+            item
+            for item in MultiPghdScenarioLoader().load(SCENARIOS).scenarios
+            if item.scenario_id == "pghd-respiratory"
+        )
+
+        class _RecordingProcessor:
+            def __init__(self) -> None:
+                self.patient_profiles: list[SyntheticPatientProfile] = []
+
+            def process(self, message: str, **kwargs: object) -> object:
+                del message
+                profile = kwargs["patient_profile"]
+                assert isinstance(profile, SyntheticPatientProfile)
+                self.patient_profiles.append(profile)
+                return SimpleNamespace(
+                    extraction=FeverInfectionExtraction(
+                        dyspnea_present=True,
+                        cough_present=True,
+                    ),
+                    timeline_entry=SimpleNamespace(),
+                    follow_up_question=None,
+                    handoff_report=None,
+                    status=DecisionStatus.ABSTAIN,
+                    rule_hits=(),
+                    matches=(),
+                    retrieval_status="not_run",
+                    action=None,
+                )
+
+        processor = _RecordingProcessor()
+        executor = CareonScenarioExecutor(processor)  # type: ignore[arg-type]
+
+        executor.execute(scenario)
+
+        self.assertEqual([SyntheticPatientProfile()], processor.patient_profiles)
 
 
 if __name__ == "__main__":
