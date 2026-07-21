@@ -26,6 +26,7 @@ void main() {
         createdAt: DateTime.utc(2026, 7, 21, 9),
         updatedAt: DateTime.utc(2026, 7, 21, 9, 1),
         visitRecordId: visit.id,
+        finalStatus: 'needs_info',
       );
 
       await store.writeVisitRecords(<SyntheticVisitRecord>[visit]);
@@ -38,6 +39,10 @@ void main() {
       expect(
         (await store.readConversationSummaries()).single.title,
         '열이 39도예요',
+      );
+      expect(
+        (await store.readConversationSummaries()).single.finalStatus,
+        'needs_info',
       );
     },
   );

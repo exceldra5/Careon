@@ -207,6 +207,34 @@ void main() {
     },
   );
 
+  testWidgets('conversation history shows a readable final status', (
+    tester,
+  ) async {
+    final summary = CachedConversationSummary(
+      sessionId: '00000000-0000-0000-0000-000000000001',
+      title: '지난 발열 상담',
+      createdAt: DateTime.utc(2026, 7, 21, 9),
+      updatedAt: DateTime.utc(2026, 7, 21, 9, 1),
+      visitRecordId: null,
+      finalStatus: 'urgent_evaluation',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CareonRecordsPage(
+          conversations: <CachedConversationSummary>[summary],
+          visitRecords: const <SyntheticVisitRecord>[],
+          selectedVisitRecordId: null,
+          initialTab: 1,
+        ),
+      ),
+    );
+
+    expect(find.text('지난 발열 상담'), findsOneWidget);
+    expect(find.textContaining('의료진 확인 필요'), findsOneWidget);
+    expect(find.textContaining('urgent_evaluation'), findsNothing);
+  });
+
   testWidgets('desktop layout keeps chat primary with a calm context rail', (
     tester,
   ) async {
