@@ -53,9 +53,13 @@ _SUBJECTIVE_TEMPERATURE_NEGATION_PATTERN = re.compile(
     r"체온\s*상승(?:이|은|도)?.{0,8}(?:없|아니|않))",
     re.IGNORECASE,
 )
+_EXPLICIT_FEVER_MENTION_SOURCE = (
+    r"(?:발열|고열|\bfever\b|"
+    r"(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))"
+)
 _FEVER_DOMAIN_PATTERN = re.compile(
-    r"(?:발열|고열|호중구|neutropen|fever|해열|감염\s*징후|infection\s+sign|"
-    r"관해유도|induction|(?:^|\s)열(?:\s|이|은|을|도|감|나요|남|있|없|오|내|잡|재발))",
+    rf"(?:{_EXPLICIT_FEVER_MENTION_SOURCE}|호중구|neutropen|해열|"
+    r"감염\s*징후|infection\s+sign|관해유도|induction)",
     re.IGNORECASE,
 )
 _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
@@ -75,11 +79,7 @@ _META_FEVER_NONASSERTION_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _EXPLICIT_FEVER_RULE_PATTERNS = {
-    "fever_present": re.compile(
-        r"(?:발열|고열|\bfever\b|"
-        r"(?:^|\s)열(?:\s|이|은|을|도|과|과는|가|감|나요|남|있|없|오|내|잡|재발))",
-        re.IGNORECASE,
-    ),
+    "fever_present": re.compile(_EXPLICIT_FEVER_MENTION_SOURCE, re.IGNORECASE),
     "neutropenia_from_cancer_therapy": re.compile(
         r"(?=.*(?:항암|암\s*치료|cancer\s+therapy))(?=.*(?:호중구.{0,8}감소|neutropen))",
         re.IGNORECASE | re.DOTALL,
