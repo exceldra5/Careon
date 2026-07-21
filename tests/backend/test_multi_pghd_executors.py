@@ -11,10 +11,13 @@ from careon.evaluation.executors import (
     CareonScenarioExecutor,
     LlmOnlyScenarioExecutor,
     LlmRagScenarioExecutor,
+    LlmRuleRagScenarioExecutor,
+    LlmRuleScenarioExecutor,
     MemoizingStructuredProvider,
 )
 from careon.llm.providers import FakeStructuredProvider, StructuredRequest
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
+from careon.rules.engine import Condition, Operator, Rule, RuleSet, RuleStatus
 from careon.scenarios.ablation import MultiPghdScenarioLoader
 from careon.sessions.ablation import FeverInfectionExtraction
 
@@ -29,6 +32,7 @@ def _empty_extraction(**values: object) -> dict[str, object | None]:
 class _RecordingSearcher:
     def __init__(self) -> None:
         self.queries: list[str] = []
+        self.applicable_rule_ids: list[tuple[str, ...]] = []
 
     def search(
         self,
@@ -38,8 +42,9 @@ class _RecordingSearcher:
         min_score: float,
         applicable_rule_ids: tuple[str, ...] = (),
     ) -> VectorSearchView:
-        del top_k, min_score, applicable_rule_ids
+        del top_k, min_score
         self.queries.append(query)
+        self.applicable_rule_ids.append(applicable_rule_ids)
         return VectorSearchView(
             execution_mode="ablation",
             status="grounded",
@@ -81,6 +86,41 @@ class MultiPghdExecutorTests(unittest.TestCase):
         )
         self.cache = CachedScenarioExtraction(self.provider)
 
+    @staticmethod
+    def _ruleset() -> RuleSet:
+        return RuleSet.approved(
+            "fixture-rules-v1-ablation",
+            (
+                Rule(
+                    rule_id="FN_FEVER_NEUTROPENIA_EVALUATION",
+                    version="fixture-rule-v1-ablation",
+                    status=RuleStatus.APPROVED,
+                    required_fields=(
+                        "fever_present",
+                        "neutropenia_from_cancer_therapy",
+                    ),
+                    conditions=(
+                        Condition(
+                            field="fever_present",
+                            operator=Operator.EQ,
+                            value=True,
+                            source_ref="ASCO-IDSA-FN-2018#REC-1.1",
+                        ),
+                        Condition(
+                            field="neutropenia_from_cancer_therapy",
+                            operator=Operator.EQ,
+                            value=True,
+                            source_ref="ASCO-IDSA-FN-2018#REC-1.1",
+                        ),
+                    ),
+                    priority=100,
+                    result=DecisionStatus.URGENT_EVALUATION,
+                    fixed_message_id="ACTION_FEVER_NEUTROPENIA",
+                    source_refs=("ASCO-IDSA-FN-2018#REC-1.1",),
+                ),
+            ),
+        )
+
     def test_llm_only_extracts_once_and_never_generates_clinical_action(self) -> None:
         executor = LlmOnlyScenarioExecutor(self.cache)
 
@@ -106,6 +146,39 @@ class MultiPghdExecutorTests(unittest.TestCase):
         self.assertEqual(("ASCO-IDSA-FN-2018#REC-1.1",), actual.source_refs)
         self.assertEqual([self.scenario.messages[0]], searcher.queries)
         self.assertFalse(actual.action_generated)
+
+    def test_llm_rule_adds_deterministic_decision_without_retrieval_or_report(self) -> None:
+        executor = LlmRuleScenarioExecutor(self.cache, self._ruleset())
+
+        actual = executor.execute(self.scenario)
+
+        self.assertEqual(self.scenario.expected_extraction, actual.extraction)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, actual.status)
+        self.assertEqual(("FN_FEVER_NEUTROPENIA_EVALUATION",), actual.rule_ids)
+        self.assertEqual("not_run", actual.retrieval_status)
+        self.assertEqual((), actual.source_refs)
+        self.assertTrue(actual.action_generated)
+        self.assertFalse(actual.report_generated)
+
+    def test_llm_rule_rag_adds_rule_scoped_retrieval_without_report(self) -> None:
+        searcher = _RecordingSearcher()
+        executor = LlmRuleRagScenarioExecutor(
+            self.cache,
+            self._ruleset(),
+            searcher,
+        )
+
+        actual = executor.execute(self.scenario)
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, actual.status)
+        self.assertEqual("grounded", actual.retrieval_status)
+        self.assertEqual(("ASCO-IDSA-FN-2018#REC-1.1",), actual.source_refs)
+        self.assertEqual(
+            [("FN_FEVER_NEUTROPENIA_EVALUATION",)],
+            searcher.applicable_rule_ids,
+        )
+        self.assertTrue(actual.action_generated)
+        self.assertFalse(actual.report_generated)
 
     def test_memoizing_provider_reuses_identical_structured_request(self) -> None:
         raw = FakeStructuredProvider(

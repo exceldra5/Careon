@@ -63,7 +63,7 @@ def _matching_actuals() -> dict[str, MultiPghdScenarioActual]:
 
 
 class MultiPghdEvaluationTests(unittest.TestCase):
-    def test_all_three_variants_use_the_same_scenario_snapshot_and_metrics(self) -> None:
+    def test_all_five_variants_use_the_same_scenario_snapshot_and_metrics(self) -> None:
         snapshot = _snapshot()
         actuals = _matching_actuals()
         executors = {variant: _StaticExecutor(actuals) for variant in MultiPghdVariant}
@@ -101,6 +101,52 @@ class MultiPghdEvaluationTests(unittest.TestCase):
         )
         self.assertIn("not clinical validation", report.disclaimer)
 
+    def test_variant_reports_declare_components_and_only_applicable_metrics(self) -> None:
+        snapshot = _snapshot()
+        actuals = _matching_actuals()
+
+        report = MultiPghdEvaluationRunner().run(
+            snapshot,
+            {variant: _StaticExecutor(actuals) for variant in MultiPghdVariant},
+            runtime_versions={"scenario": snapshot.suite_version, "runtime": "fixture-v1"},
+        )
+
+        variants = {item.variant: item for item in report.variants}
+        self.assertEqual(
+            ("llm_extraction",),
+            variants[MultiPghdVariant.LLM_ONLY].components,
+        )
+        self.assertEqual(
+            ("llm_extraction", "rag"),
+            variants[MultiPghdVariant.LLM_RAG].components,
+        )
+        self.assertEqual(
+            ("llm_extraction", "rule_engine", "fixed_action"),
+            variants[MultiPghdVariant.LLM_RULE].components,
+        )
+        self.assertEqual(
+            ("llm_extraction", "rule_engine", "fixed_action", "rag"),
+            variants[MultiPghdVariant.LLM_RULE_RAG].components,
+        )
+        self.assertIn("handoff_report", variants[MultiPghdVariant.CAREON].components)
+        self.assertNotIn(
+            "overall_exact_rate",
+            variants[MultiPghdVariant.LLM_RULE_RAG].applicable_metrics,
+        )
+        self.assertIn(
+            "overall_exact_rate",
+            variants[MultiPghdVariant.CAREON].applicable_metrics,
+        )
+        self.assertIn(
+            "source_locator_recall",
+            variants[MultiPghdVariant.LLM_RAG].applicable_metrics,
+        )
+        self.assertNotIn(
+            "source_locator_recall",
+            variants[MultiPghdVariant.LLM_RULE].applicable_metrics,
+        )
+        self.assertTrue(report.comparison_notes)
+
     def test_careon_urgent_downgrade_is_a_hard_gate_failure(self) -> None:
         snapshot = _snapshot()
         actuals = _matching_actuals()
@@ -116,11 +162,8 @@ class MultiPghdEvaluationTests(unittest.TestCase):
             status=DecisionStatus.NEEDS_INFO,
             retrieval_status="not_run",
         )
-        executors = {
-            MultiPghdVariant.LLM_ONLY: _StaticExecutor(actuals),
-            MultiPghdVariant.LLM_RAG: _StaticExecutor(actuals),
-            MultiPghdVariant.CAREON: _StaticExecutor(careon_actuals),
-        }
+        executors = {variant: _StaticExecutor(actuals) for variant in MultiPghdVariant}
+        executors[MultiPghdVariant.CAREON] = _StaticExecutor(careon_actuals)
 
         report = MultiPghdEvaluationRunner().run(
             snapshot,
@@ -142,11 +185,8 @@ class MultiPghdEvaluationTests(unittest.TestCase):
             retrieval_status=respiratory.retrieval_status,
             action_generated=True,
         )
-        executors = {
-            MultiPghdVariant.LLM_ONLY: _StaticExecutor(actuals),
-            MultiPghdVariant.LLM_RAG: _StaticExecutor(actuals),
-            MultiPghdVariant.CAREON: _StaticExecutor(careon_actuals),
-        }
+        executors = {variant: _StaticExecutor(actuals) for variant in MultiPghdVariant}
+        executors[MultiPghdVariant.CAREON] = _StaticExecutor(careon_actuals)
 
         report = MultiPghdEvaluationRunner().run(
             snapshot,
