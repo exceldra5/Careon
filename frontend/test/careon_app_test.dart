@@ -64,6 +64,69 @@ class FakeCareonApi implements AblationDemoApi {
 }
 
 void main() {
+  testWidgets('start page introduces CareON before opening the conversation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      CareonApp(
+        demoApi: FakeCareonApi(),
+        enableDeveloperTools: false,
+        showStartPage: true,
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('careon-start-page')), findsOneWidget);
+    expect(find.text('퇴원 후 건강 변화, 혼자 정리하지 마세요'), findsOneWidget);
+    expect(find.text('내원 기록을 참고해요'), findsOneWidget);
+    expect(find.text('건강 변화를 대화로 남겨요'), findsOneWidget);
+    expect(find.text('필요한 다음 단계를 확인해요'), findsOneWidget);
+    expect(find.text('CareON 시작하기'), findsOneWidget);
+    for (final forbidden in <String>['ablation', '합성', '테스트', '데모', 'Vector DB']) {
+      expect(find.textContaining(forbidden), findsNothing);
+    }
+
+    await tester.tap(find.text('CareON 시작하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('careon-start-page')), findsNothing);
+    expect(find.byKey(const ValueKey('careon-desktop-shell')), findsOneWidget);
+    expect(
+      find.text('안녕하세요. 어떤 증상이나 변화가 있었는지 편하게 말씀해 주세요.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('compact start page supports 200 percent text scaling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: CareonApp(
+          demoApi: FakeCareonApi(),
+          enableDeveloperTools: false,
+          showStartPage: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('careon-start-page')), findsOneWidget);
+    expect(find.text('CareON 시작하기'), findsOneWidget);
+  });
+
   testWidgets('submission mode exposes only patient-facing navigation', (
     tester,
   ) async {
