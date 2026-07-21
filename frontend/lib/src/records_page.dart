@@ -25,6 +25,10 @@ class UpsertVisitRecordSelection extends CareonRecordsSelection {
   final SyntheticVisitRecord record;
 }
 
+class StartConversationSelection extends CareonRecordsSelection {
+  const StartConversationSelection();
+}
+
 class CareonRecordsPage extends StatelessWidget {
   const CareonRecordsPage({
     required this.conversations,
@@ -78,7 +82,19 @@ class _ConversationRecords extends StatelessWidget {
       const Text('이전 대화를 선택하면 대화 내용과 의료진 전달용 요약을 다시 확인할 수 있습니다.'),
       const SizedBox(height: 8),
       if (conversations.isEmpty)
-        const _EmptyRecord(text: '아직 저장된 대화가 없습니다.')
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _EmptyRecord(text: '아직 저장된 대화가 없습니다.'),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () =>
+                  Navigator.of(context).pop(const StartConversationSelection()),
+              icon: const Icon(Icons.add_comment_outlined),
+              label: const Text('새 대화 시작'),
+            ),
+          ],
+        )
       else
         for (final summary in conversations)
           Card(

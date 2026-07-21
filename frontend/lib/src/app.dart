@@ -450,6 +450,8 @@ class _CareonHomePageState extends State<CareonHomePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('내원 기록을 저장하고 새 대화에 적용했습니다.')),
         );
+      case StartConversationSelection():
+        _startNewConversation();
     }
   }
 
