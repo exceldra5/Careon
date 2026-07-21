@@ -22,6 +22,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
   late final TextEditingController _ancUnitController;
   late final TextEditingController _plateletValueController;
   late final TextEditingController _plateletUnitController;
+  late final TextEditingController _latestChemotherapyDateController;
   late final TextEditingController _dischargeDateController;
   late final TextEditingController _nextOutpatientDateController;
   String? _elnRiskGroup;
@@ -29,6 +30,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
   bool? _stemCellTransplantReceived;
   bool? _centralVenousCatheterPresent;
   bool? _neutropeniaFromCancerTherapy;
+  bool? _ancExpectedBelow500Within48h;
 
   Map<String, Object?> get _initialProfile =>
       widget.initialRecord?.profile ?? const <String, Object?>{};
@@ -62,6 +64,9 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
     _plateletUnitController = TextEditingController(
       text: _text(platelet?['unit']),
     );
+    _latestChemotherapyDateController = TextEditingController(
+      text: _text(profile['latest_chemotherapy_date']),
+    );
     _dischargeDateController = TextEditingController(
       text: _text(profile['discharge_date']),
     );
@@ -76,6 +81,8 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
         profile['central_venous_catheter_present'] as bool?;
     _neutropeniaFromCancerTherapy =
         profile['neutropenia_from_cancer_therapy'] as bool?;
+    _ancExpectedBelow500Within48h =
+        profile['anc_expected_below_500_within_48h'] as bool?;
   }
 
   @override
@@ -90,6 +97,7 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
       _ancUnitController,
       _plateletValueController,
       _plateletUnitController,
+      _latestChemotherapyDateController,
       _dischargeDateController,
       _nextOutpatientDateController,
     ]) {
@@ -133,11 +141,21 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
       _ancValueController.text,
       _ancUnitController.text,
     );
+    _putBool(
+      profile,
+      'anc_expected_below_500_within_48h',
+      _ancExpectedBelow500Within48h,
+    );
     _putMeasurement(
       profile,
       'platelet',
       _plateletValueController.text,
       _plateletUnitController.text,
+    );
+    _putText(
+      profile,
+      'latest_chemotherapy_date',
+      _latestChemotherapyDateController.text,
     );
     _putText(profile, 'discharge_date', _dischargeDateController.text);
     _putText(
@@ -292,8 +310,8 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'ANC 수치에서 자동 계산하지 않습니다. 치료팀이 호중구 감소 상태라고 '
-            '명시적으로 안내한 경우에만 선택해 주세요.',
+            '명시적 상태가 없으면 최근 72시간 이내의 ANC를 검토 기준에 따라 '
+            '판정에 사용할 수 있습니다. 단위가 불명확하거나 오래된 값은 적용하지 않습니다.',
           ),
           const SizedBox(height: 24),
           Text('검사 및 일정', style: Theme.of(context).textTheme.titleLarge),
@@ -312,6 +330,14 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
             unitController: _ancUnitController,
           ),
           const SizedBox(height: 12),
+          _NullableBooleanField(
+            label: '48시간 이내 ANC 500/µL 미만 감소 예상',
+            value: _ancExpectedBelow500Within48h,
+            onChanged: (value) {
+              setState(() => _ancExpectedBelow500Within48h = value);
+            },
+          ),
+          const SizedBox(height: 12),
           _MeasurementFields(
             label: '혈소판(Platelet)',
             helperText: '출혈 위험을 살피는 데 참고하는 혈액검사 수치입니다.',
@@ -319,6 +345,11 @@ class _VisitRecordFormPageState extends State<VisitRecordFormPage> {
             unitKey: const ValueKey('visit-platelet-unit-input'),
             valueController: _plateletValueController,
             unitController: _plateletUnitController,
+          ),
+          const SizedBox(height: 12),
+          _DateField(
+            controller: _latestChemotherapyDateController,
+            label: '최근 항암치료일',
           ),
           const SizedBox(height: 12),
           _DateField(controller: _dischargeDateController, label: '퇴원일'),

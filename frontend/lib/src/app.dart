@@ -415,7 +415,11 @@ class _CareonHomePageState extends State<CareonHomePage> {
       setState(() {
         _developerEvents.add(error.code);
         _messages.add(
-          const _ChatMessage.error('메시지를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
+          _ChatMessage.error(
+            error.code == 'request_timeout'
+                ? '응답 시간이 길어 연결을 종료했습니다. 다시 시도해 주세요.'
+                : '메시지를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+          ),
         );
       });
     } on FormatException {
@@ -1770,7 +1774,7 @@ class _UserResult extends StatelessWidget {
         ),
         if (response.action case final action?) ...[
           const SizedBox(height: 10),
-          _ActionGuidance(action: action),
+          _ActionGuidance(action: action, status: response.status),
           if (response.patientInformation.isNotEmpty) ...[
             const SizedBox(height: 14),
             _PatientInformationSection(items: response.patientInformation),
@@ -1778,6 +1782,10 @@ class _UserResult extends StatelessWidget {
           if (response.handoffReport case final report?) ...[
             const SizedBox(height: 14),
             _HandoffReportCard(report: report),
+          ],
+          if (response.status == DecisionStatus.selfCare) ...[
+            const SizedBox(height: 14),
+            _AdditionalSymptomsPrompt(extraction: response.extraction),
           ],
         ] else ...[
           const SizedBox(height: 8),
@@ -1873,7 +1881,7 @@ class _PatientInformationSection extends StatelessWidget {
             const Icon(Icons.menu_book_outlined, size: 20),
             const SizedBox(width: 8),
             Text(
-              '왜 이렇게 안내하나요?',
+              '근거에서 확인한 정보',
               style: Theme.of(
                 context,
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -1973,32 +1981,40 @@ class _HandoffReportCard extends StatelessWidget {
 }
 
 class _ActionGuidance extends StatelessWidget {
-  const _ActionGuidance({required this.action});
+  const _ActionGuidance({required this.action, required this.status});
 
   final AblationAction action;
+  final DecisionStatus status;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isSelfCare = status == DecisionStatus.selfCare;
+    final accent = isSelfCare ? CareonColors.primary : colors.error;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: CareonColors.dangerSoft,
+        color: isSelfCare ? CareonColors.primarySoft : CareonColors.dangerSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: CareonColors.danger.withValues(alpha: 0.25)),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.priority_high_rounded, color: colors.error),
+              Icon(
+                isSelfCare
+                    ? Icons.health_and_safety_outlined
+                    : Icons.priority_high_rounded,
+                color: accent,
+              ),
               const SizedBox(width: 8),
               Text(
-                '지금 해야 할 일',
+                isSelfCare ? '근거에 따른 대처 방법' : '지금 해야 할 일',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: colors.error,
+                  color: accent,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2021,13 +2037,13 @@ class _ActionGuidance extends StatelessWidget {
                     height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.error,
+                      color: accent,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: colors.onError,
+                        color: isSelfCare ? Colors.white : colors.onError,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),

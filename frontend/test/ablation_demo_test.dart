@@ -178,6 +178,84 @@ class CaptureOnlyConversationApi implements AblationDemoApi {
   });
 }
 
+class TimeoutConversationApi implements AblationDemoApi {
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
+
+  @override
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async => '00000000-0000-0000-0000-000000000031';
+
+  @override
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  }) async => throw const AblationDemoApiException('request_timeout');
+}
+
+class SelfCareConversationApi implements AblationDemoApi {
+  @override
+  Future<DemoScenarioSuite> listSyntheticScenarios() async => _scenarioSuite();
+
+  @override
+  Future<String> createSyntheticSession({
+    Map<String, Object?> profile = const <String, Object?>{},
+  }) async => '00000000-0000-0000-0000-000000000021';
+
+  @override
+  Future<AblationDemoResponse> sendSyntheticMessage({
+    required String sessionId,
+    required String message,
+  }) async {
+    const ruleHits = <Object?>[
+      <String, Object?>{
+        'rule_id': 'FIXTURE_FATIGUE_SELF_CARE',
+        'rule_version': 'fixture-v1-ablation',
+      },
+    ];
+    return AblationDemoResponse.fromJson(<String, Object?>{
+      ..._baseJson(
+        traceId: '00000000-0000-0000-0000-000000000022',
+        status: 'self_care',
+        assistantMessage: '근거에 따라 증상을 관찰해 주세요',
+        followUpQuestion: null,
+        ruleHits: ruleHits,
+        action: <String, Object?>{
+          'message_id': 'FIXTURE_FATIGUE_SELF_CARE_ACTION',
+          'urgency': 'routine',
+          'title': '근거에 따라 증상을 관찰해 주세요',
+          'steps': <Object?>['증상 변화를 기록해 주세요.'],
+          'source_refs': <Object?>[
+            'GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE',
+          ],
+        },
+      ),
+      'extraction': <String, Object?>{
+        ..._emptyExtractionJson(),
+        'fatigue_score': 3,
+      },
+      'timeline_entry': _timelineEntryJson(
+        status: 'self_care',
+        ruleHits: ruleHits,
+        originalText: message,
+      ),
+      'patient_information': <Object?>[
+        <String, Object?>{
+          'information_id': 'FIXTURE_FATIGUE_INFORMATION',
+          'title': '피로 변화를 살펴보는 이유',
+          'body': '검토된 합성 근거에 연결된 환자 안내입니다.',
+          'source_ref': 'GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE',
+          'document_title': 'Synthetic reviewed fatigue evidence',
+          'locator': 'GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE',
+        },
+      ],
+      'retrieval_status': 'grounded',
+      'abstention_reason': null,
+    });
+  }
+}
+
 class OutOfScopeConversationApi implements AblationDemoApi {
   var sessionCounter = 0;
   final sessionIds = <String>[];
@@ -642,6 +720,28 @@ void main() {
       expect(find.text('새 증상 입력'), findsNothing);
       expect(find.textContaining('호중구 감소'), findsNothing);
       expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'shows calm grounded self-care information and keeps the same conversation open',
+    (tester) async {
+      await tester.pumpWidget(CareonApp(demoApi: SelfCareConversationApi()));
+
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '피로도는 3점이에요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('근거에 따른 대처 방법'), findsOneWidget);
+      expect(find.text('근거에 따라 증상을 관찰해 주세요'), findsOneWidget);
+      expect(find.text('근거에서 확인한 정보'), findsOneWidget);
+      expect(find.text('피로 변화를 살펴보는 이유'), findsOneWidget);
+      expect(find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'), findsOneWidget);
+      expect(find.text('지금 해야 할 일'), findsNothing);
+      expect(find.text('의료진 전달용 요약'), findsNothing);
     },
   );
 
@@ -1311,5 +1411,25 @@ void main() {
     await tester.tap(find.byTooltip('개발자 모드'));
     await tester.pumpAndSettle();
     expect(find.text('network_unavailable'), findsOneWidget);
+  });
+
+  testWidgets('request timeout ends loading and lets the user retry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CareonApp(demoApi: TimeoutConversationApi()));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('message-input')),
+      '온몸에 피로감이 있어요',
+    );
+    await tester.tap(find.byTooltip('메시지 보내기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('응답 시간이 길어 연결을 종료했습니다. 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final input = tester.widget<TextField>(
+      find.byKey(const ValueKey('message-input')),
+    );
+    expect(input.enabled, isTrue);
   });
 }

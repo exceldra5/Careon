@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:careon_web/src/demo_scenarios.dart';
@@ -29,10 +30,14 @@ class AblationDemoApiException implements Exception {
 
 class HttpAblationDemoApi
     implements AblationDemoApi, AblationSessionRecoveryApi {
-  HttpAblationDemoApi({required this.baseUri, http.Client? client})
-    : _client = client ?? http.Client();
+  HttpAblationDemoApi({
+    required this.baseUri,
+    http.Client? client,
+    this.requestTimeout = const Duration(seconds: 45),
+  }) : _client = client ?? http.Client();
 
   final Uri baseUri;
+  final Duration requestTimeout;
   final http.Client _client;
 
   @override
@@ -77,11 +82,13 @@ class HttpAblationDemoApi
     Map<String, Object?> body,
   ) async {
     try {
-      final response = await _client.post(
-        baseUri.resolve(path),
-        headers: const {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
+      final response = await _client
+          .post(
+            baseUri.resolve(path),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(requestTimeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AblationDemoApiException('http_${response.statusCode}');
       }
@@ -90,6 +97,8 @@ class HttpAblationDemoApi
         throw const AblationDemoApiException('invalid_json_response');
       }
       return decoded;
+    } on TimeoutException {
+      throw const AblationDemoApiException('request_timeout');
     } on http.ClientException {
       throw const AblationDemoApiException('network_unavailable');
     }
@@ -97,7 +106,9 @@ class HttpAblationDemoApi
 
   Future<Map<String, Object?>> _get(String path) async {
     try {
-      final response = await _client.get(baseUri.resolve(path));
+      final response = await _client
+          .get(baseUri.resolve(path))
+          .timeout(requestTimeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AblationDemoApiException('http_${response.statusCode}');
       }
@@ -106,6 +117,8 @@ class HttpAblationDemoApi
         throw const AblationDemoApiException('invalid_json_response');
       }
       return decoded;
+    } on TimeoutException {
+      throw const AblationDemoApiException('request_timeout');
     } on http.ClientException {
       throw const AblationDemoApiException('network_unavailable');
     }

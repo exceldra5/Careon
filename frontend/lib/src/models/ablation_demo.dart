@@ -5,16 +5,23 @@ class AblationExtraction {
     required this.symptomOnsetText,
     required this.symptomDurationText,
     required this.reportedTemperatureCelsius,
+    required this.feverAtLeast38CForOneHour,
     required this.feverPresent,
     required this.neutropeniaFromCancerTherapy,
     required this.outpatientFebrileNeutropeniaTreatment,
     required this.noDefervescenceAfter2To3Days,
+    required this.feverPersistentOrWorsening,
     required this.feverRecurrenceAfterDefervescence,
     required this.newInfectionSignsPresent,
     required this.inductionTherapyForAcuteLeukemia,
     required this.outpatientManagementPlanned,
     required this.dyspneaPresent,
     required this.coughPresent,
+    required this.soreThroatPresent,
+    required this.dysuriaPresent,
+    required this.perianalPainPresent,
+    required this.skinRednessOrLesionPresent,
+    required this.antipyreticTaken,
     required this.epistaxisPresent,
     required this.gingivalBleedingPresent,
     required this.increasedBruisingPresent,
@@ -39,16 +46,23 @@ class AblationExtraction {
       'symptom_onset_text',
       'symptom_duration_text',
       'reported_temperature_celsius',
+      'fever_at_least_38_c_for_one_hour',
       'fever_present',
       'neutropenia_from_cancer_therapy',
       'outpatient_febrile_neutropenia_treatment',
       'no_defervescence_after_2_to_3_days',
+      'fever_persistent_or_worsening',
       'fever_recurrence_after_defervescence',
       'new_infection_signs_present',
       'induction_therapy_for_acute_leukemia',
       'outpatient_management_planned',
       'dyspnea_present',
       'cough_present',
+      'sore_throat_present',
+      'dysuria_present',
+      'perianal_pain_present',
+      'skin_redness_or_lesion_present',
+      'antipyretic_taken',
       'epistaxis_present',
       'gingival_bleeding_present',
       'increased_bruising_present',
@@ -80,6 +94,10 @@ class AblationExtraction {
         json['reported_temperature_celsius'],
         'reported_temperature_celsius',
       ),
+      feverAtLeast38CForOneHour: _nullableBool(
+        json['fever_at_least_38_c_for_one_hour'],
+        'fever_at_least_38_c_for_one_hour',
+      ),
       feverPresent: _nullableBool(json['fever_present'], 'fever_present'),
       neutropeniaFromCancerTherapy: _nullableBool(
         json['neutropenia_from_cancer_therapy'],
@@ -92,6 +110,10 @@ class AblationExtraction {
       noDefervescenceAfter2To3Days: _nullableBool(
         json['no_defervescence_after_2_to_3_days'],
         'no_defervescence_after_2_to_3_days',
+      ),
+      feverPersistentOrWorsening: _nullableBool(
+        json['fever_persistent_or_worsening'],
+        'fever_persistent_or_worsening',
       ),
       feverRecurrenceAfterDefervescence: _nullableBool(
         json['fever_recurrence_after_defervescence'],
@@ -111,6 +133,23 @@ class AblationExtraction {
       ),
       dyspneaPresent: _nullableBool(json['dyspnea_present'], 'dyspnea_present'),
       coughPresent: _nullableBool(json['cough_present'], 'cough_present'),
+      soreThroatPresent: _nullableBool(
+        json['sore_throat_present'],
+        'sore_throat_present',
+      ),
+      dysuriaPresent: _nullableBool(json['dysuria_present'], 'dysuria_present'),
+      perianalPainPresent: _nullableBool(
+        json['perianal_pain_present'],
+        'perianal_pain_present',
+      ),
+      skinRednessOrLesionPresent: _nullableBool(
+        json['skin_redness_or_lesion_present'],
+        'skin_redness_or_lesion_present',
+      ),
+      antipyreticTaken: _nullableBool(
+        json['antipyretic_taken'],
+        'antipyretic_taken',
+      ),
       epistaxisPresent: _nullableBool(
         json['epistaxis_present'],
         'epistaxis_present',
@@ -174,18 +213,25 @@ class AblationExtraction {
   }
 
   final double? reportedTemperatureCelsius;
+  final bool? feverAtLeast38CForOneHour;
   final String? symptomOnsetText;
   final String? symptomDurationText;
   final bool? feverPresent;
   final bool? neutropeniaFromCancerTherapy;
   final bool? outpatientFebrileNeutropeniaTreatment;
   final bool? noDefervescenceAfter2To3Days;
+  final bool? feverPersistentOrWorsening;
   final bool? feverRecurrenceAfterDefervescence;
   final bool? newInfectionSignsPresent;
   final bool? inductionTherapyForAcuteLeukemia;
   final bool? outpatientManagementPlanned;
   final bool? dyspneaPresent;
   final bool? coughPresent;
+  final bool? soreThroatPresent;
+  final bool? dysuriaPresent;
+  final bool? perianalPainPresent;
+  final bool? skinRednessOrLesionPresent;
+  final bool? antipyreticTaken;
   final bool? epistaxisPresent;
   final bool? gingivalBleedingPresent;
   final bool? increasedBruisingPresent;
@@ -216,9 +262,10 @@ class AblationExtraction {
     }
     final facts = <String, bool?>{
       '발열 명시': feverPresent,
+      '38.0°C 이상 1시간 지속 명시': feverAtLeast38CForOneHour,
       '항암치료 관련 호중구감소 명시': neutropeniaFromCancerTherapy,
       '외래 발열성 호중구감소 치료 명시': outpatientFebrileNeutropeniaTreatment,
-      '2~3일 후에도 해열되지 않음 명시': noDefervescenceAfter2To3Days,
+      '발열 지속 또는 악화 명시': feverPersistentOrWorsening,
       '해열 후 발열 재발 명시': feverRecurrenceAfterDefervescence,
       '새 감염 징후 명시': newInfectionSignsPresent,
       '급성백혈병 관해유도치료 명시': inductionTherapyForAcuteLeukemia,
@@ -232,6 +279,11 @@ class AblationExtraction {
     final pghdFacts = <String, Object?>{
       '호흡곤란 명시': dyspneaPresent,
       '기침 명시': coughPresent,
+      '인후통 명시': soreThroatPresent,
+      '배뇨통 명시': dysuriaPresent,
+      '항문 주위 통증 명시': perianalPainPresent,
+      '피부 발적 또는 병변 명시': skinRednessOrLesionPresent,
+      '해열제 복용 명시': antipyreticTaken,
       '코피 명시': epistaxisPresent,
       '잇몸 출혈 명시': gingivalBleedingPresent,
       '멍 증가 명시': increasedBruisingPresent,
@@ -283,9 +335,9 @@ class AblationExtraction {
         '외래 발열성 호중구 감소 치료 중이 아니라고 응답함',
       ),
       (
-        noDefervescenceAfter2To3Days,
-        '2~3일이 지나도 열이 내리지 않았다고 응답함',
-        '2~3일 내에 열이 내렸다고 응답함',
+        feverPersistentOrWorsening,
+        '열이 지속되거나 악화된다고 응답함',
+        '열이 지속되거나 악화되지 않는다고 응답함',
       ),
       (
         feverRecurrenceAfterDefervescence,
@@ -308,6 +360,10 @@ class AblationExtraction {
     final symptoms = <(bool?, String)>[
       (dyspneaPresent, '호흡곤란이 있다고 입력함'),
       (coughPresent, '기침이 있다고 입력함'),
+      (soreThroatPresent, '인후통이 있다고 입력함'),
+      (dysuriaPresent, '배뇨통이 있다고 입력함'),
+      (perianalPainPresent, '항문 주위 통증이 있다고 입력함'),
+      (skinRednessOrLesionPresent, '피부 발적 또는 병변이 있다고 입력함'),
       (epistaxisPresent, '코피가 있다고 입력함'),
       (gingivalBleedingPresent, '잇몸 출혈이 있다고 입력함'),
       (increasedBruisingPresent, '멍이 증가했다고 입력함'),
@@ -330,6 +386,9 @@ class AblationExtraction {
     }
     if (fatigueScore case final score?) {
       yield '피로도 $score/10으로 입력함';
+    }
+    if (antipyreticTaken case final taken?) {
+      yield taken ? '해열제를 복용했다고 입력함' : '해열제를 복용하지 않았다고 입력함';
     }
   }
 }
@@ -367,7 +426,7 @@ class AblationAction {
       'source_refs',
     });
     final urgency = _requiredString(json, 'urgency');
-    if (urgency != 'immediate' && urgency != 'prompt') {
+    if (urgency != 'immediate' && urgency != 'prompt' && urgency != 'routine') {
       throw const FormatException('Unsupported action urgency');
     }
     final steps = _stringList(json['steps'], 'steps');
@@ -580,7 +639,9 @@ class SyntheticPatientProfileView {
       'neutropenia_from_cancer_therapy',
       'latest_blood_test_date',
       'anc',
+      'anc_expected_below_500_within_48h',
       'platelet',
+      'latest_chemotherapy_date',
       'discharge_date',
       'next_outpatient_date',
     });
@@ -609,7 +670,9 @@ class SyntheticPatientProfileView {
       'neutropenia_from_cancer_therapy': '항암치료 관련 호중구 감소 상태',
       'latest_blood_test_date': '최근 혈액검사일',
       'anc': '절대호중구수(ANC)',
+      'anc_expected_below_500_within_48h': '48시간 이내 ANC 500 미만 감소 예상',
       'platelet': 'Platelet',
+      'latest_chemotherapy_date': '최근 항암치료일',
       'discharge_date': '퇴원일',
       'next_outpatient_date': '다음 외래일',
     };
@@ -789,7 +852,11 @@ class FollowUpQuestion {
   factory FollowUpQuestion.fromJson(Map<String, Object?> json) {
     _rejectUnexpected(json, const <String>{'field', 'text', 'answer_type'});
     final answerType = _requiredString(json, 'answer_type');
-    if (!const <String>{'yes_no', 'scale_0_10'}.contains(answerType)) {
+    if (!const <String>{
+      'yes_no',
+      'scale_0_10',
+      'temperature_celsius',
+    }.contains(answerType)) {
       throw const FormatException('Unsupported follow-up answer type');
     }
     return FollowUpQuestion(
@@ -909,6 +976,11 @@ class AblationDemoResponse {
     final actionStatuses = <DecisionStatus>{
       DecisionStatus.urgentEvaluation,
       DecisionStatus.contactClinician,
+      DecisionStatus.selfCare,
+    };
+    final handoffStatuses = <DecisionStatus>{
+      DecisionStatus.urgentEvaluation,
+      DecisionStatus.contactClinician,
     };
     if (actionStatuses.contains(status) && action == null) {
       throw const FormatException('Rule action status requires a fixed action');
@@ -921,14 +993,25 @@ class AblationDemoResponse {
         : AblationHandoffReport.fromJson(
             _objectMap(rawHandoffReport, 'handoff_report'),
           );
-    if (actionStatuses.contains(status) && handoffReport == null) {
+    if (handoffStatuses.contains(status) && handoffReport == null) {
       throw const FormatException(
         'Rule action status requires a handoff report',
       );
     }
-    if (!actionStatuses.contains(status) && handoffReport != null) {
+    if (!handoffStatuses.contains(status) && handoffReport != null) {
       throw const FormatException(
         'Handoff report requires a rule action status',
+      );
+    }
+    final patientInformation = _objectList(
+      json['patient_information'],
+      'patient_information',
+    ).map(AblationPatientInformation.fromJson).toList(growable: false);
+    final retrievalStatus = _requiredString(json, 'retrieval_status');
+    if (status == DecisionStatus.selfCare &&
+        (retrievalStatus != 'grounded' || patientInformation.isEmpty)) {
+      throw const FormatException(
+        'self_care requires grounded patient information',
       );
     }
     return AblationDemoResponse(
@@ -961,12 +1044,9 @@ class AblationDemoResponse {
           : AblationProfileContext.fromJson(
               _objectMap(rawProfileContext, 'profile_context'),
             ),
-      patientInformation: _objectList(
-        json['patient_information'],
-        'patient_information',
-      ).map(AblationPatientInformation.fromJson).toList(growable: false),
+      patientInformation: patientInformation,
       handoffReport: handoffReport,
-      retrievalStatus: _requiredString(json, 'retrieval_status'),
+      retrievalStatus: retrievalStatus,
       matches: _objectList(
         json['matches'],
         'matches',
