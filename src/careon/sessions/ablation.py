@@ -37,10 +37,22 @@ from careon.reports.ablation import (
 )
 from careon.rules.engine import DeterministicRuleEngine, RuleSet
 
-EXTRACTION_VERSION = "multi-pghd-extraction-v0.2-ablation"
+EXTRACTION_VERSION = "multi-pghd-extraction-v0.3-ablation"
 EXTRACTION_FIXTURE_KEY = "fever-infection-ablation-v0.1"
 FOLLOW_UP_FIXTURE_KEY = "fever-infection-follow-up-v0.1"
 _REPORTED_CELSIUS_PATTERN = re.compile(r"(?<![\d.])(-?\d{1,2}(?:\.\d+)?)\s*(?:°\s*[cC]|[cC]|도)")
+_SUBJECTIVE_TEMPERATURE_ELEVATION_PATTERN = re.compile(
+    r"(?:체온(?:이|은|도)?\s*(?:(?:평소|평상시)(?:보다)?\s*)?(?:높|올랐|올라|상승)|"
+    r"(?:평소|평상시)(?:보다)?\s*체온(?:이|은|도)?\s*(?:높|올랐|올라|상승))",
+    re.IGNORECASE,
+)
+_SUBJECTIVE_TEMPERATURE_NEGATION_PATTERN = re.compile(
+    r"(?:체온(?:이|은|도)?\s*(?:(?:평소|평상시)(?:보다)?\s*)?"
+    r"(?:높지|오르지|올라가지|상승.{0,8}(?:없|아니|않)|정상)|"
+    r"(?:평소|평상시)(?:보다)?\s*체온(?:이|은|도)?.{0,8}(?:높지|오르지|않)|"
+    r"체온\s*상승(?:이|은|도)?.{0,8}(?:없|아니|않))",
+    re.IGNORECASE,
+)
 _FEVER_DOMAIN_PATTERN = re.compile(
     r"(?:발열|고열|호중구|neutropen|fever|해열|감염\s*징후|infection\s+sign|"
     r"관해유도|induction|(?:^|\s)열(?:\s|이|은|을|도|감|나요|남|있|없|오|내|잡|재발))",
@@ -53,12 +65,13 @@ _EXPLICIT_FEVER_NEGATION_PATTERN = re.compile(
 )
 _EXPLICIT_NEUTROPENIA_NEGATION_PATTERN = re.compile(
     r"(?=.*(?:항암|암\s*치료|cancer\s+therapy))"
-    r"(?=.*(?:호중구.{0,8}감소|neutropen))"
-    r"(?=.*(?:없|아니|해당하지\s*않|\bno\b|\bnot\b))",
+    r"(?=.*(?:(?:호중구.{0,8}감소).{0,8}(?:없|아니|해당하지\s*않)|"
+    r"\b(?:no|not)\b.{0,8}neutropen))",
     re.IGNORECASE | re.DOTALL,
 )
 _META_FEVER_NONASSERTION_PATTERN = re.compile(
-    r"(?:열|발열)(?:이|은)?\s*있다는\s*말은\s*하지\s*않",
+    r"(?:(?:열|발열)(?:이|은)?\s*있다는|체온(?:이|은)?\s*(?:높|올랐|상승)다는)"
+    r"\s*말은\s*하지\s*않",
     re.IGNORECASE,
 )
 _EXPLICIT_FEVER_RULE_PATTERNS = {
@@ -191,6 +204,145 @@ _EXPLICIT_NON_FEVER_PATTERNS = {
     "rash_present": re.compile(r"(?:발진|rash)", re.IGNORECASE),
     "pruritus_present": re.compile(r"(?:가려|pruritus|itch)", re.IGNORECASE),
 }
+_EXPLICIT_NON_FEVER_NEGATION_PATTERNS = {
+    "dyspnea_present": re.compile(
+        r"(?:(?:숨이?\s*차|숨차)지(?:는)?\s*않|"
+        r"호흡곤란(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+(?:shortness\s+of\s+breath|dyspnea)\b)",
+        re.IGNORECASE,
+    ),
+    "cough_present": re.compile(
+        r"(?:기침(?:이|은|는|도)?\s*(?:없|아니|나지(?:는)?\s*않|"
+        r"하지(?:는)?\s*않|안\s*(?:나|해))|\b(?:no|without)\s+cough\b)",
+        re.IGNORECASE,
+    ),
+    "epistaxis_present": re.compile(
+        r"(?:코피(?:가|는|은|도)?\s*(?:없|아니|나지(?:는)?\s*않|안\s*나)|"
+        r"\b(?:no|without)\s+(?:nosebleed|epistaxis)\b)",
+        re.IGNORECASE,
+    ),
+    "gingival_bleeding_present": re.compile(
+        r"(?:(?:잇몸.{0,8}(?:피|출혈))(?:이|은|는|도)?\s*"
+        r"(?:없|아니|나지(?:는)?\s*않)|"
+        r"\b(?:no|without)\s+gingival\s+bleeding\b)",
+        re.IGNORECASE,
+    ),
+    "increased_bruising_present": re.compile(
+        r"(?:멍(?:이|은|는|도)?\s*(?:없|아니|늘지(?:는)?\s*않|"
+        r"증가하지(?:는)?\s*않)|"
+        r"\b(?:no|without)\s+(?:new\s+|increased\s+)?bruis(?:e|ing)\b)",
+        re.IGNORECASE,
+    ),
+    "hematuria_present": re.compile(
+        r"(?:(?:혈뇨|소변.{0,8}피)(?:가|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+(?:blood\s+in\s+(?:the\s+)?urine|hematuria)\b)",
+        re.IGNORECASE,
+    ),
+    "hematochezia_present": re.compile(
+        r"(?:(?:혈변|대변.{0,8}피)(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+(?:blood\s+in\s+(?:the\s+)?stool|hematochezia)\b)",
+        re.IGNORECASE,
+    ),
+    "petechiae_present": re.compile(
+        r"(?:점상출혈(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+petechi(?:ae)?\b)",
+        re.IGNORECASE,
+    ),
+    "diarrhea_present": re.compile(
+        r"(?:설사(?:가|는|은|도)?\s*(?:없|아니|하지(?:는)?\s*않|안\s*해)|"
+        r"\b(?:no|without)\s+diarrhea\b)",
+        re.IGNORECASE,
+    ),
+    "vomiting_present": re.compile(
+        r"(?:구토(?:가|는|은|도)?\s*(?:없|아니|하지(?:는)?\s*않|안\s*해)|"
+        r"토하지(?:는)?\s*않|\b(?:no|without)\s+vomit(?:ing)?\b)",
+        re.IGNORECASE,
+    ),
+    "nausea_present": re.compile(
+        r"(?:(?:구역감?|메스꺼움?)(?:이|은|는|도)?\s*(?:없|아니|하지(?:는)?\s*않)|"
+        r"\b(?:no|without)\s+nausea\b)",
+        re.IGNORECASE,
+    ),
+    "palpitations_present": re.compile(
+        r"(?:(?:가슴이?\s*)?두근거리?지(?:는)?\s*않|"
+        r"심계항진(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+palpitations?\b)",
+        re.IGNORECASE,
+    ),
+    "stem_cell_transplant_recipient": re.compile(
+        r"(?:조혈모세포이식(?:을|은|는|도)?\s*(?:받지(?:는)?\s*않|안\s*받|"
+        r"이력(?:이|은|는)?\s*없|아니)|"
+        r"\b(?:no|without)\s+(?:stem[ -]?cell\s+transplant|HSCT)\b)",
+        re.IGNORECASE,
+    ),
+    "oral_pain_present": re.compile(
+        r"(?:(?:입안|구강).{0,8}(?:아프지(?:는)?\s*않|통증(?:이|은|는|도)?\s*"
+        r"(?:없|아니))|\b(?:no|without)\s+oral\s+pain\b)",
+        re.IGNORECASE,
+    ),
+    "oral_ulcer_present": re.compile(
+        r"(?:(?:입안|구강).{0,8}궤양(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"\b(?:no|without)\s+oral\s+ulcers?\b)",
+        re.IGNORECASE,
+    ),
+    "dry_mouth_present": re.compile(
+        r"(?:입마름(?:이|은|는|도)?\s*(?:없|아니)|"
+        r"(?:입안|구강).{0,8}(?:마르지(?:는)?\s*않|건조하지(?:는)?\s*않)|"
+        r"\b(?:no|without)\s+dry\s+mouth\b)",
+        re.IGNORECASE,
+    ),
+    "rash_present": re.compile(
+        r"(?:발진(?:이|은|는|도)?\s*(?:없|아니)|\b(?:no|without)\s+rash\b)",
+        re.IGNORECASE,
+    ),
+    "pruritus_present": re.compile(
+        r"(?:가려움?(?:이|은|는|도)?\s*(?:없|아니)|가렵지(?:는)?\s*않|"
+        r"\b(?:no|without)\s+(?:pruritus|itching)\b)",
+        re.IGNORECASE,
+    ),
+}
+_EXPLICIT_FEVER_RULE_NEGATION_PATTERNS = {
+    "fever_present": re.compile(
+        rf"(?:{_EXPLICIT_FEVER_NEGATION_PATTERN.pattern}|"
+        rf"{_SUBJECTIVE_TEMPERATURE_NEGATION_PATTERN.pattern})",
+        re.IGNORECASE,
+    ),
+    "neutropenia_from_cancer_therapy": _EXPLICIT_NEUTROPENIA_NEGATION_PATTERN,
+    "outpatient_febrile_neutropenia_treatment": re.compile(
+        r"(?=.*(?:발열성\s*호중구\s*감소|febrile\s+neutropen))"
+        r"(?=.*(?:(?:외래.{0,8}치료|outpatient.{0,8}treat).{0,8}"
+        r"(?:아니|않|없|\bnot\b)|\bno\s+outpatient\s+treatment\b))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "no_defervescence_after_2_to_3_days": re.compile(
+        r"(?=.*(?:2\s*[~-]?\s*3일|[23]일|2\s*(?:to|or|-)\s*3\s*days?))"
+        r"(?=.*(?:열(?:이|은)?\s*(?!안\s*)(?:내렸|내려갔|잡혔)|해열(?:됐|되었)|"
+        r"defervesc|fever.{0,12}(?:resolved|went\s+down)))",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "fever_recurrence_after_defervescence": re.compile(
+        r"(?:열.{0,20}(?:내렸|내린|잡혔).{0,20}(?:다시|또).{0,12}"
+        r"(?:나지(?:는)?\s*않|안\s*났|없)|"
+        r"발열\s*재발.{0,12}(?:없|아니|않)|\bno\s+(?:fever\s+)?recurrence\b)",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    "new_infection_signs_present": re.compile(
+        r"(?:(?:새(?:로운)?\s*감염\s*징후|new\s+(?:signs?\s+of\s+)?infection).{0,12}"
+        r"(?:없|아니|않)|\bno\s+new\s+(?:signs?\s+of\s+)?infection\b)",
+        re.IGNORECASE,
+    ),
+    "induction_therapy_for_acute_leukemia": re.compile(
+        r"(?:(?:급성백혈병.{0,15}관해유도치료|관해유도치료|"
+        r"induction\s+therapy.{0,20}acute\s+leukemia).{0,14}(?:아니|않|없)|"
+        r"\bnot\s+(?:on|receiving)\s+induction\s+therapy\b)",
+        re.IGNORECASE,
+    ),
+    "outpatient_management_planned": re.compile(
+        r"(?:(?:외래(?:\s*관리)?|outpatient\s+management).{0,20}(?:계획|planned).{0,14}"
+        r"(?:아니|않|없|\bnot\b)|\bno\s+outpatient\s+management\s+plan\b)",
+        re.IGNORECASE,
+    ),
+}
 _FATIGUE_SCORE_PATTERN = re.compile(
     r"(?:피로(?:도)?|fatigue).{0,30}?(?:10점\s*만점에\s*)?(10|[0-9])\s*(?:점|/\s*10)",
     re.IGNORECASE,
@@ -244,7 +396,9 @@ AML follow-up text. Return exactly one JSON object with exactly these keys and n
 Use null for every fact that is unstated, uncertain, or denied. Never output false; this ablation
 contract represents only explicit positive facts or unknown values. Never diagnose, recommend
 an action, or infer a medical threshold. Do not set fever_present from a numeric temperature
-alone. Set it to true only when the text explicitly states fever, high fever, 열, 발열, or 고열.
+alone. Set it to true only when the text explicitly states fever, high fever, 열, 발열, 고열,
+or that body temperature is higher than usual or has risen. A subjective temperature-elevation
+statement is a fever report but is not a numeric measurement; never invent a Celsius value for it.
 Copy an explicitly stated symptom onset phrase verbatim into symptom_onset_text and an explicitly
 stated duration phrase verbatim into symptom_duration_text. Do not convert relative time phrases
 to dates or calculate a duration. Copy a stated Celsius temperature into
@@ -823,17 +977,22 @@ def _normalize_explicit_facts(
             payload[field_name] = None
 
     for field_name, pattern in _EXPLICIT_NON_FEVER_PATTERNS.items():
-        payload[field_name] = True if pattern.search(source_text) is not None else None
+        explicit_negation = _EXPLICIT_NON_FEVER_NEGATION_PATTERNS[field_name].search(source_text)
+        payload[field_name] = (
+            None
+            if explicit_negation is not None
+            else True
+            if pattern.search(source_text) is not None
+            else None
+        )
 
     for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
-        anchored = pattern.search(source_text) is not None
-        explicit_negation = (
-            field_name == "fever_present" and _EXPLICIT_FEVER_NEGATION_PATTERN.search(source_text)
-        ) or (
-            field_name == "neutropenia_from_cancer_therapy"
-            and _EXPLICIT_NEUTROPENIA_NEGATION_PATTERN.search(source_text)
+        anchored = pattern.search(source_text) is not None or (
+            field_name == "fever_present"
+            and _SUBJECTIVE_TEMPERATURE_ELEVATION_PATTERN.search(source_text) is not None
         )
-        if explicit_negation:
+        explicit_negation = _EXPLICIT_FEVER_RULE_NEGATION_PATTERNS.get(field_name)
+        if explicit_negation is not None and explicit_negation.search(source_text) is not None:
             payload[field_name] = False
         else:
             payload[field_name] = True if anchored else None
@@ -881,7 +1040,10 @@ def _mentions_qualitative_fatigue(source_text: str) -> bool:
 
 def _message_mentions_fever_domain(source_text: str) -> bool:
     return bool(
-        _REPORTED_CELSIUS_PATTERN.search(source_text) or _FEVER_DOMAIN_PATTERN.search(source_text)
+        _REPORTED_CELSIUS_PATTERN.search(source_text)
+        or _FEVER_DOMAIN_PATTERN.search(source_text)
+        or _SUBJECTIVE_TEMPERATURE_ELEVATION_PATTERN.search(source_text)
+        or _SUBJECTIVE_TEMPERATURE_NEGATION_PATTERN.search(source_text)
     )
 
 

@@ -401,6 +401,44 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 self.assertEqual((), result.rule_hits)
                 self.assertEqual([], searcher.queries)
 
+    def test_negation_in_another_clause_does_not_erase_neutropenia(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process(
+            "항암치료 관련 호중구 감소가 있고 기침은 없어요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.neutropenia_from_cancer_therapy)
+        self.assertIsNone(result.extraction.cough_present)
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual("fever_present", result.follow_up_question.field)
+        self.assertEqual([], searcher.queries)
+
+    def test_mixed_positive_and_negative_symptom_clauses_keep_their_own_polarity(
+        self,
+    ) -> None:
+        cases = (
+            ("기침이 있고 설사는 없어요", "cough_present", "diarrhea_present"),
+            ("숨이 차고 코피는 없어요", "dyspnea_present", "epistaxis_present"),
+            ("구역감이 있고 발진은 없어요", "nausea_present", "rash_present"),
+            ("입안 통증이 있고 가려움은 없어요", "oral_pain_present", "pruritus_present"),
+        )
+
+        for message, positive_field, negative_field in cases:
+            with self.subTest(message=message):
+                processor, searcher = _processor({})
+
+                result = processor.process(message, trace_id=uuid4())
+
+                assert result.extraction is not None
+                self.assertTrue(getattr(result.extraction, positive_field))
+                self.assertIsNone(getattr(result.extraction, negative_field))
+                self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+                self.assertEqual("clinical_domain_not_configured", result.abstention_reason)
+                self.assertEqual([], searcher.queries)
+
     def test_explicit_non_fever_phrase_recovers_a_model_miss(self) -> None:
         processor, searcher = _processor({})
 
