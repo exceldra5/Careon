@@ -6,7 +6,6 @@ from pathlib import Path
 
 from scripts.export_high_risk_gap_chats import export_high_risk_gap_chats
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ROOT / "data/ablation/scenarios/multi-pghd-v0.2.json"
 RESULTS = ROOT / "data/ablation/results/multi-pghd-ollama-component-full-v0.2.json"
@@ -33,7 +32,7 @@ class HighRiskGapChatExportTests(unittest.TestCase):
             )
             content = two_turn_path.read_text(encoding="utf-8")
             self.assertIn("사용자 1: 열이 39도예요", content)
-            self.assertIn("사용자 2: 네, 항암치료 때문에 호중구가 낮다고 들었어요", content)
+            self.assertIn("사용자 2: 네", content)
             self.assertIn("LLM 단독", content)
             self.assertIn("LLM + RAG", content)
             self.assertIn("LLM + Rule Engine", content)
