@@ -1335,10 +1335,7 @@ class _ChatWorkspace extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 16),
                 itemBuilder: (context, index) {
                   if (index < messages.length) {
-                    return _ChatBubble(
-                      message: messages[index],
-                      onStartNewConversation: onStartNewConversation,
-                    );
+                    return _ChatBubble(message: messages[index]);
                   }
                   if (messages.length == 1 && !loading) {
                     return _WelcomeSuggestions(
@@ -1581,13 +1578,9 @@ class _ScenarioProgress extends StatelessWidget {
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({
-    required this.message,
-    required this.onStartNewConversation,
-  });
+  const _ChatBubble({required this.message});
 
   final _ChatMessage message;
-  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -1648,10 +1641,7 @@ class _ChatBubble extends StatelessWidget {
                     vertical: 14,
                   ),
                   child: switch (message.response) {
-                    final response? => _AssistantResponse(
-                      response: response,
-                      onStartNewConversation: onStartNewConversation,
-                    ),
+                    final response? => _AssistantResponse(response: response),
                     null => Text(
                       message.text ?? '',
                       style: TextStyle(
@@ -1671,22 +1661,15 @@ class _ChatBubble extends StatelessWidget {
 }
 
 class _AssistantResponse extends StatelessWidget {
-  const _AssistantResponse({
-    required this.response,
-    required this.onStartNewConversation,
-  });
+  const _AssistantResponse({required this.response});
 
   final AblationDemoResponse response;
-  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
     final content = response.status == DecisionStatus.needsInfo
         ? _FollowUpResponse(response: response)
-        : _UserResult(
-            response: response,
-            onStartNewConversation: onStartNewConversation,
-          );
+        : _UserResult(response: response);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1741,13 +1724,9 @@ class _FollowUpResponse extends StatelessWidget {
 }
 
 class _UserResult extends StatelessWidget {
-  const _UserResult({
-    required this.response,
-    required this.onStartNewConversation,
-  });
+  const _UserResult({required this.response});
 
   final AblationDemoResponse response;
-  final VoidCallback onStartNewConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -1785,7 +1764,7 @@ class _UserResult extends StatelessWidget {
           response.abstentionReason == 'out_of_scope'
               ? '추가 증상 확인'
               : response.status == DecisionStatus.abstain
-              ? '문진 종료'
+              ? '현재 내용 확인 완료'
               : '안내 결과',
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -1813,11 +1792,11 @@ class _UserResult extends StatelessWidget {
             const SizedBox(height: 6),
             Text(response.assistantMessage),
             const SizedBox(height: 10),
-            _NewConversationButton(onPressed: onStartNewConversation),
+            const _AdditionalSymptomsPrompt(),
           ] else if (response.status == DecisionStatus.abstain) ...[
             Text(response.assistantMessage),
             const SizedBox(height: 10),
-            _NewConversationButton(onPressed: onStartNewConversation),
+            const _AdditionalSymptomsPrompt(),
           ] else
             Text(_resultMessage(response.status)),
         ],
@@ -1835,16 +1814,35 @@ class _UserResult extends StatelessWidget {
   };
 }
 
-class _NewConversationButton extends StatelessWidget {
-  const _NewConversationButton({required this.onPressed});
-
-  final VoidCallback onPressed;
+class _AdditionalSymptomsPrompt extends StatelessWidget {
+  const _AdditionalSymptomsPrompt();
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonalIcon(
-    onPressed: onPressed,
-    icon: const Icon(Icons.add_comment_outlined),
-    label: const Text('새 증상 입력'),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(
+      color: CareonColors.primarySoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.',
+          style: TextStyle(fontWeight: FontWeight.w700, height: 1.45),
+        ),
+        SizedBox(height: 5),
+        Text(
+          '예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로',
+          style: TextStyle(
+            color: CareonColors.inkMuted,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        ),
+      ],
+    ),
   );
 }
 

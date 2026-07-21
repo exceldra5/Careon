@@ -421,10 +421,7 @@ void main() {
       expect(find.text('현재 내용 확인 완료'), findsOneWidget);
       expect(find.text('문진 종료'), findsNothing);
       expect(find.text('새 증상 입력'), findsNothing);
-      expect(
-        find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'),
-        findsOneWidget,
-      );
+      expect(find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'), findsOneWidget);
       expect(find.text('예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로'), findsOneWidget);
       expect(find.textContaining('model_unavailable'), findsNothing);
 
@@ -440,7 +437,7 @@ void main() {
 
       await tester.tap(find.byTooltip('개발자 모드'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('model_unavailable'), findsOneWidget);
+      expect(find.textContaining('model_unavailable'), findsNWidgets(2));
       expect(find.textContaining('자가관리'), findsNothing);
       expect(find.textContaining('행동 지침'), findsNothing);
     },

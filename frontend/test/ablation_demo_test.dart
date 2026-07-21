@@ -586,6 +586,10 @@ void main() {
       expect(find.text('호흡곤란이 있다고 입력함'), findsOneWidget);
       expect(find.text('기침이 있다고 입력함'), findsOneWidget);
       expect(find.text('기록 완료 · 안전 규칙 검토 대기'), findsOneWidget);
+      expect(find.text('현재 내용 확인 완료'), findsOneWidget);
+      expect(find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'), findsOneWidget);
+      expect(find.text('예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로'), findsOneWidget);
+      expect(find.text('새 증상 입력'), findsNothing);
       expect(find.textContaining('호중구 감소'), findsNothing);
       expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
     },
