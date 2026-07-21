@@ -199,6 +199,30 @@ void main() {
     },
   );
 
+  testWidgets('compact pipeline supports 200 percent text scaling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const CareonPipelinePage(latestResponse: null),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('1. 입력 안전 확인'), findsOneWidget);
+    expect(find.text('3. 안전 규칙 확인'), findsOneWidget);
+  });
+
   testWidgets(
     'records use patient-facing labels without changing stored data',
     (tester) async {
