@@ -23,6 +23,7 @@ void main() {
       vectorInspectorApi: enableDeveloperTools
           ? HttpVectorInspectorApi(baseUri: baseUri)
           : null,
+      showStartPage: true,
       enableDeveloperTools: enableDeveloperTools,
     ),
   );

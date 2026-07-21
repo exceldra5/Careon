@@ -12,6 +12,7 @@ import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
 import 'package:careon_web/src/pipeline_page.dart';
 import 'package:careon_web/src/records_page.dart';
+import 'package:careon_web/src/start_page.dart';
 import 'package:careon_web/src/submission_presentation.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +23,7 @@ class CareonApp extends StatelessWidget {
     this.recoveryApi,
     this.checkpointStore,
     this.localDataStore,
+    this.showStartPage = false,
     this.enableDeveloperTools = const bool.fromEnvironment(
       'CAREON_ENABLE_DEV_TOOLS',
     ),
@@ -33,6 +35,7 @@ class CareonApp extends StatelessWidget {
   final AblationSessionRecoveryApi? recoveryApi;
   final AblationSessionCheckpointStore? checkpointStore;
   final CareonLocalDataStore? localDataStore;
+  final bool showStartPage;
   final bool enableDeveloperTools;
 
   @override
@@ -40,15 +43,60 @@ class CareonApp extends StatelessWidget {
     title: 'CareON',
     debugShowCheckedModeBanner: false,
     theme: CareonTheme.light,
-    home: CareonHomePage(
+    home: _CareonEntryFlow(
       demoApi: demoApi,
       vectorInspectorApi: vectorInspectorApi,
       recoveryApi: recoveryApi,
       checkpointStore: checkpointStore,
       localDataStore: localDataStore,
+      showStartPage: showStartPage,
       enableDeveloperTools: enableDeveloperTools,
     ),
   );
+}
+
+class _CareonEntryFlow extends StatefulWidget {
+  const _CareonEntryFlow({
+    required this.demoApi,
+    required this.showStartPage,
+    required this.enableDeveloperTools,
+    this.vectorInspectorApi,
+    this.recoveryApi,
+    this.checkpointStore,
+    this.localDataStore,
+  });
+
+  final AblationDemoApi demoApi;
+  final VectorInspectorApi? vectorInspectorApi;
+  final AblationSessionRecoveryApi? recoveryApi;
+  final AblationSessionCheckpointStore? checkpointStore;
+  final CareonLocalDataStore? localDataStore;
+  final bool showStartPage;
+  final bool enableDeveloperTools;
+
+  @override
+  State<_CareonEntryFlow> createState() => _CareonEntryFlowState();
+}
+
+class _CareonEntryFlowState extends State<_CareonEntryFlow> {
+  late bool _showStartPage = widget.showStartPage;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showStartPage) {
+      return CareonStartPage(
+        onStart: () => setState(() => _showStartPage = false),
+      );
+    }
+    return CareonHomePage(
+      demoApi: widget.demoApi,
+      vectorInspectorApi: widget.vectorInspectorApi,
+      recoveryApi: widget.recoveryApi,
+      checkpointStore: widget.checkpointStore,
+      localDataStore: widget.localDataStore,
+      enableDeveloperTools: widget.enableDeveloperTools,
+    );
+  }
 }
 
 class CareonHomePage extends StatefulWidget {

@@ -84,7 +84,13 @@ void main() {
     expect(find.text('건강 변화를 대화로 남겨요'), findsOneWidget);
     expect(find.text('필요한 다음 단계를 확인해요'), findsOneWidget);
     expect(find.text('CareON 시작하기'), findsOneWidget);
-    for (final forbidden in <String>['ablation', '합성', '테스트', '데모', 'Vector DB']) {
+    for (final forbidden in <String>[
+      'ablation',
+      '합성',
+      '테스트',
+      '데모',
+      'Vector DB',
+    ]) {
       expect(find.textContaining(forbidden), findsNothing);
     }
 
@@ -93,10 +99,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('careon-start-page')), findsNothing);
     expect(find.byKey(const ValueKey('careon-desktop-shell')), findsOneWidget);
-    expect(
-      find.text('안녕하세요. 어떤 증상이나 변화가 있었는지 편하게 말씀해 주세요.'),
-      findsOneWidget,
-    );
+    expect(find.text('안녕하세요. 어떤 증상이나 변화가 있었는지 편하게 말씀해 주세요.'), findsOneWidget);
   });
 
   testWidgets('compact start page supports 200 percent text scaling', (
