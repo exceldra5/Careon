@@ -131,6 +131,28 @@ void main() {
     expect(find.text('개발자 모드'), findsNothing);
   });
 
+  testWidgets('submission navigation opens pipeline and handoff pages', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeCareonApi(), enableDeveloperTools: false),
+    );
+
+    await tester.tap(find.text('CareON 작동 방식'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('careon-pipeline-page')), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('의료진 전달'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('careon-handoff-page')), findsOneWidget);
+    expect(find.text('아직 생성된 의료진 전달용 요약이 없습니다.'), findsOneWidget);
+  });
+
   testWidgets('pipeline page explains all safety-controlled stages', (
     tester,
   ) async {

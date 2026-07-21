@@ -187,6 +187,23 @@ cd frontend
 flutter run -d chrome --web-port 3000
 ```
 
+위 명령은 심사위원에게 보여 줄 기본 제출 화면을 실행합니다. 화면의 기본
+탐색은 `대화`, `내 기록`, `이전 대화`, `의료진 전달`, `CareON 작동 방식`으로
+제한되며, 내부 시나리오·Vector DB·trace 도구는 등록하지 않습니다. 이 구분은
+제출 UX를 위한 것이며 보안 경계가 아닙니다.
+
+기존 개발 도구를 확인할 때만 명시적으로 flag를 켭니다.
+
+```sh
+cd frontend
+flutter run -d chrome --web-port 3000 \
+  --dart-define=CAREON_ENABLE_DEV_TOOLS=true
+```
+
+이 모드에서는 가상 시나리오, Vector DB 검사, 평가·trace 정보가 다시 나타납니다.
+내부 API와 데이터는 두 화면 모드 모두 비식별 가상 데이터만 사용하며, 실제 환자정보를
+입력하면 안 됩니다.
+
 ```sh
 curl http://127.0.0.1:8000/health
 .venv/bin/python scripts/smoke_demo.py
@@ -255,8 +272,8 @@ CAREON_ABLATION_EMBEDDING_PROVIDER=ollama \
 uvicorn careon.api.app:create_default_app --factory --reload
 ```
 
-그다음 Flutter Web 우측 상단의 `개발자 모드`로 이동해 `Vector DB 보기`를
-선택합니다. 조회 API는
+그다음 Flutter를 `CAREON_ENABLE_DEV_TOOLS=true`로 실행하고 `개발자 모드`의
+`Vector DB 보기`를 선택합니다. 조회 API는
 `GET /api/v1/ablation/vector-db`, `GET /api/v1/ablation/vector-db/chunks`,
 `POST /api/v1/ablation/vector-db/search`입니다. 검색 입력은 합성 데이터로만
 표시해야 하며, 실제 환자 정보는 입력하지 않습니다.
@@ -287,15 +304,17 @@ uvicorn careon.api.app:create_default_app --factory --reload
 - 판정 가능한 경우 사용자 화면에는 `확인된 내용`과 Rule Engine이 선택한
   `지금 해야 할 일`을 표시한다. 행동 문구는 LLM이나 RAG가 생성하지 않고
   `_workspace/fever-infection-fixed-actions-v0.1-ablation.json`의 고정 문구만 사용한다.
-- 상단 `테스트 시나리오`에서 34개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
+- 개발 도구 flag를 켰을 때 `테스트 시나리오`에서 34개의 합성 채팅 스크립트를 선택하면 첫 문장이 입력되고,
   전송할 때마다 다음 문장이 자동으로 준비된다. 이 스크립트는 데모 동작 확인용이며
   의료 승인을 받은 Golden scenario가 아니다.
 - Rule이 의료진 평가 필요 상태를 선택하면 RAG는 해당 Rule ID와 연결되고
   `approved`인 chunk만 검색 후보로 사용한다. 현재 환자 설명 카탈로그는 `draft`라
   환자용 문구는 표시하지 않고 개발자 모드와 보고서에 검색 상태·locator만 남긴다.
 - 같은 턴에서 확인 사실, 환자 입력 기록, 고정 조치와 검색 근거를 조립한
-  `의료진 전달용 합성 요약`이 자동 생성된다. `보고서 보기`에서 Markdown을 확인하고
-  복사·다운로드하거나 브라우저 인쇄/PDF 저장을 사용할 수 있다. 응답과 보고서는
+  `의료진 전달용 합성 요약`이 자동 생성된다. 제출 화면의 `의료진 전달용 요약 보기`에서
+  확인한 내용과 현재 행동을 보고 저장·인쇄할 수 있다. 개발 모드의 원본 보고서에서는
+  Markdown을 복사·다운로드하거나 브라우저 인쇄/PDF 저장을 사용할 수 있고 trace를
+  확인할 수 있다. 응답과 보고서는
   SQLite에 저장되며 브라우저 새로고침 후에도 현재 합성 세션을 다시 조회한다.
 - Rule ID, RAG locator·score, 추출 필드, 모델·artifact 버전과 trace ID는
   우측 상단의 별도 `개발자 모드`에서만 확인한다.
@@ -303,8 +322,8 @@ uvicorn careon.api.app:create_default_app --factory --reload
   모드에서만 확인한다.
 
 한 세션 안의 사용자·도우미 메시지는 로컬 SQLite에 순서대로 저장됩니다. 브라우저의
-로컬 캐시에는 최근 20개 합성 세션의 ID·제목·갱신 시각과 선택한 합성 내원 기록을
-보존합니다. 상단 `내 기록`에서 `병원 기록`과 `채팅 내역`을 나누어 확인할 수 있습니다.
+로컬 캐시에는 최근 20개 합성 세션의 ID·제목·갱신 시각·최종 상태와 선택한 합성 내원 기록을
+보존합니다. 제출 화면의 `내 기록`에서 `내원 기록`과 `이전 대화`를 나누어 확인할 수 있습니다.
 이전 대화를 선택하면 read-only API로 대화와
 최신 보고서를 다시 가져오며, `새 대화 시작`은 현재 checkpoint만 초기화하고 기록
 목록은 유지합니다.
@@ -313,7 +332,7 @@ uvicorn careon.api.app:create_default_app --factory --reload
 로컬 캐시에 등록하고 기본 선택합니다. 여기에는 나이, ELN·MRD 상태, 이식·중심정맥관
 여부, 치료팀이 명시한 항암치료 관련 호중구 감소 상태, 최근 검사일과 단위가 있는
 절대호중구수(ANC)·platelet, 퇴원일과 다음 외래일이 포함됩니다.
-`병원 기록` 화면에서는 같은 구조의 합성 기록을 직접 추가하거나 수정할 수 있습니다.
+`내원 기록` 화면에서는 같은 구조의 합성 기록을 직접 추가하거나 수정할 수 있습니다.
 필수 기본 정보와 알고 있는 임상 항목만 입력하며, 저장한 기록은 즉시 새 채팅의 참고
 프로필로 적용됩니다.
 선택된 기록은 새 채팅의 세션 프로파일로 고정되고, 백엔드 응답의 `profile_context`,
@@ -382,7 +401,9 @@ suite hash는
 .venv/bin/python scripts/run_flutter_gates.py
 
 cd frontend
-flutter build web
+flutter analyze
+flutter test
+flutter build web --release
 ```
 
 하네스 검증에서 `Product readiness: blocked`가 표시되는 것은 오류가 아닙니다. 실제

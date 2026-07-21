@@ -1,8 +1,9 @@
 # CareON Design System
 
-CareON은 AML 퇴원 후 합성 PGHD를 다루는 안전 통제 프로토타입이다. 화면은 의료
-판단을 과장하지 않으면서 사용자가 증상 변화를 자연스럽게 설명하고, 필요한 경우
-저장된 합성 내원 기록과 검토된 근거가 어떻게 사용되었는지 이해할 수 있어야 한다.
+CareON은 AML 퇴원 후 건강 변화를 안전하게 정리하는 프로토타입이다. 제출용
+사용자 화면은 의료 판단을 과장하지 않으면서 증상 변화를 자연스럽게 설명하고,
+선택한 내원 기록과 검토된 근거가 어떻게 사용되었는지 이해할 수 있게 한다. 실행
+모드와 가상 데이터 상태는 README와 개발 도구에서 명확히 공개한다.
 
 이 문서는 `awesome-design-md`의 Intercom, Apple, Linear 분석에서 구조적 원칙을
 참고해 CareON 전용으로 재해석한 디자인 계약이다. 특정 브랜드 화면을 복제하지 않는다.
@@ -64,7 +65,7 @@ CareON은 AML 퇴원 후 합성 PGHD를 다루는 안전 통제 프로토타입�
 ### Compact (`< 1180px`)
 
 - 한 열 채팅 화면으로 축소한다.
-- 내 기록, 시나리오, 새 대화, 개발자 모드는 상단 아이콘으로 접근한다.
+- 대화, 내 기록, 이전 대화, 의료진 전달과 작동 방식은 drawer로 접근한다.
 - 입력창은 하단에 유지하되 대화를 가리지 않는다.
 - 모든 터치 대상은 최소 44px를 확보한다.
 
@@ -73,8 +74,8 @@ CareON은 AML 퇴원 후 합성 PGHD를 다루는 안전 통제 프로토타입�
 ### Navigation
 
 - 선택된 `대화`는 `primary-soft` 배경과 `primary-strong` 아이콘으로 표시한다.
-- 내 기록과 테스트 시나리오는 보조 행동이다.
-- 개발자 모드는 내비게이션 하단에 분리한다.
+- 제출 모드는 `대화`, `내 기록`, `이전 대화`, `의료진 전달`, `CareON 작동 방식`만 표시한다.
+- 내부 시나리오와 개발 도구는 build flag가 켜진 경우에만 별도 구역에 표시한다.
 
 ### Chat
 
@@ -91,9 +92,27 @@ CareON은 AML 퇴원 후 합성 PGHD를 다루는 안전 통제 프로토타입�
 
 ### Safety states
 
-- 합성 테스트 안내는 `warning-soft`가 아닌 차분한 `primary-soft`를 사용한다.
+- 사용자 화면의 의료 안전 한계는 차분한 `primary-soft`를 사용한다.
 - 즉시 평가 행동은 `danger-soft`와 `danger`를 사용한다.
 - 미구성·abstain은 중립 카드로 표현하고 실패처럼 과장하지 않는다.
+
+### Pipeline visualization
+
+- 사용자가 보는 6개 단계는 `입력 안전 확인 → 건강 정보 정리 → 안전 규칙 확인 →
+  검토된 근거 검색 → 이해하기 쉬운 설명 → 대화·판정 이력 저장`으로 고정한다.
+- 3단계 뒤에 `추가 질문`, `승인된 고정 안내`, `검토된 근거 검색`을 분기한다.
+- 근거가 부족하면 `답변 보류 또는 의료진 연결`로 이동하고 설명 단계를 완료로 표시하지 않는다.
+- 즉시 확인 필요 분기는 승인된 고정 안내로 이동하며, LLM과 RAG가 행동을 바꾸지 못함을 보여 준다.
+- Flutter 화면과 발표용 자료는 같은 단계 이름과 순서를 사용한다.
+  발표용 SVG는 `docs/submission/assets/careon_pipeline.svg`이다.
+
+### Execution-mode disclosure
+
+- 제출용 사용자 화면은 `CareON은 의료진의 진단이나 치료를 대신하지 않습니다.`라는
+  중립적 한계를 표시한다.
+- README와 제출 문서는 비식별 가상 데이터 기반 프로토타입임을 명확히 밝힌다.
+- 개발 모드는 실행 모드, 데이터 상태, trace와 내부 모델 정보를 숨기지 않는다.
+- 이 분리는 UX 경계이며 보안 경계가 아니다. 실제 임상 검증, EMR 연동이나 의료기관 운영을 암시하지 않는다.
 
 ## 7. Motion and accessibility
 
@@ -115,11 +134,10 @@ Don't:
 - 모델명, embedding score, rule id를 사용자 화면에 섞지 않는다.
 - 모든 의료 상태에 빨강을 사용하지 않는다.
 - 과도한 gradient, glass effect, 큰 그림자로 의료 신뢰감을 약화하지 않는다.
-- 실제 환자용 서비스처럼 보이게 합성 테스트 고지를 숨기지 않는다.
+- 제출용 화면의 중립적 안전 한계를 제거하거나 실제 임상 서비스로 오인할 표현을 쓰지 않는다.
 
 ## 9. Source references
 
 - https://github.com/voltagent/awesome-design-md/tree/main/design-md/intercom
 - https://github.com/voltagent/awesome-design-md/tree/main/design-md/apple
 - https://github.com/voltagent/awesome-design-md/tree/main/design-md/linear.app
-
