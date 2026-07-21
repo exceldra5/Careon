@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeCareonApi implements AblationDemoApi {
+  int createCount = 0;
   int sendCount = 0;
 
   @override
@@ -19,7 +20,10 @@ class FakeCareonApi implements AblationDemoApi {
   @override
   Future<String> createSyntheticSession({
     Map<String, Object?> profile = const <String, Object?>{},
-  }) async => '00000000-0000-0000-0000-000000000001';
+  }) async {
+    createCount += 1;
+    return '00000000-0000-0000-0000-000000000001';
+  }
 
   @override
   Future<AblationDemoResponse> sendSyntheticMessage({
@@ -392,7 +396,7 @@ void main() {
   });
 
   testWidgets(
-    'technical abstention ends the chat without exposing developer details',
+    'technical abstention invites another symptom in the same conversation',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1440, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -412,10 +416,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.sendCount, 1);
+      expect(api.createCount, 1);
       expect(find.text('현재 입력을 안전하게 처리하지 못했습니다.'), findsOneWidget);
-      expect(find.text('문진 종료'), findsOneWidget);
-      expect(find.text('새 증상 입력'), findsOneWidget);
+      expect(find.text('현재 내용 확인 완료'), findsOneWidget);
+      expect(find.text('문진 종료'), findsNothing);
+      expect(find.text('새 증상 입력'), findsNothing);
+      expect(
+        find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'),
+        findsOneWidget,
+      );
+      expect(find.text('예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로'), findsOneWidget);
       expect(find.textContaining('model_unavailable'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('message-input')),
+        '설사도 있어요',
+      );
+      await tester.tap(find.byTooltip('메시지 보내기'));
+      await tester.pumpAndSettle();
+
+      expect(api.sendCount, 2);
+      expect(api.createCount, 1);
 
       await tester.tap(find.byTooltip('개발자 모드'));
       await tester.pumpAndSettle();
