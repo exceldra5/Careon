@@ -21,7 +21,7 @@ from careon.llm.providers import (
 from careon.rag.inspector import VectorInspectorUnavailable, VectorSearchView
 from careon.rag.providers import EmbeddingProviderError
 from careon.reports.ablation import AblationTimelineEntry
-from careon.rules.engine import DeterministicRuleEngine, RuleSet
+from careon.rules.engine import DeterministicRuleEngine, RuleEvaluation, RuleSet
 from careon.scenarios.ablation import MultiPghdScenario
 from careon.sessions.ablation import (
     EXTRACTION_SYSTEM_PROMPT,
@@ -195,13 +195,14 @@ class LlmRuleScenarioExecutor:
             latency_ms=extracted.latency_ms + (perf_counter() - started) * 1000,
         )
 
-    def _evaluate(self, values: dict[str, object]):  # type: ignore[no-untyped-def]
+    def _evaluate(self, values: dict[str, object]) -> RuleEvaluation:
         extraction = FeverInfectionExtraction.model_validate(values)
         observation = extraction.rule_observation()
         if not observation:
-            return self._engine.evaluate(
-                {"fever_present": False},
-                self._ruleset,
+            return RuleEvaluation(
+                status=DecisionStatus.ABSTAIN,
+                ruleset_version=self._ruleset.version,
+                abstention_reason="no_explicit_rule_signal",
             )
         return self._engine.evaluate(observation, self._ruleset)
 
