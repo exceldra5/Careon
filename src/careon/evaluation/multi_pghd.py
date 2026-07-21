@@ -112,7 +112,8 @@ class MultiPghdEvaluationReport:
         "LLM-only, LLM+RAG, LLM+Rule, and LLM+Rule+RAG share one cached "
         "single-pass structured extraction per scenario.",
         "CareON runs the production-like longitudinal conversation path, so its delta "
-        "includes dialogue state, follow-up handling, normalization, safety control, and reporting.",
+        "includes dialogue state, follow-up handling, normalization, safety control, "
+        "and reporting.",
         "Latency is recorded for diagnostics but is not a comparable metric because "
         "structured generations are memoized across variants.",
         "Compare a metric only when it is listed in that variant's applicable_metrics.",

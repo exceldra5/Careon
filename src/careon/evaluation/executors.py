@@ -240,9 +240,7 @@ class LlmRuleRagScenarioExecutor(LlmRuleScenarioExecutor):
                     applicable_rule_ids=rule_ids,
                 )
                 retrieval_status = retrieval.status
-                source_refs = tuple(
-                    dict.fromkeys(match.locator for match in retrieval.matches)
-                )
+                source_refs = tuple(dict.fromkeys(match.locator for match in retrieval.matches))
             except (
                 VectorInspectorUnavailable,
                 EmbeddingProviderError,
