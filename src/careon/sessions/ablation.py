@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,9 +35,9 @@ from careon.reports.ablation import (
     AblationHandoffReportBuilder,
     AblationTimelineEntry,
 )
-from careon.rules.engine import DeterministicRuleEngine, RuleSet
+from careon.rules.engine import DeterministicRuleEngine, RuleSet, RuleStatus
 
-EXTRACTION_VERSION = "multi-pghd-extraction-v0.3-ablation"
+EXTRACTION_VERSION = "multi-pghd-extraction-v0.4-ablation"
 EXTRACTION_FIXTURE_KEY = "fever-infection-ablation-v0.1"
 FOLLOW_UP_FIXTURE_KEY = "fever-infection-follow-up-v0.1"
 _REPORTED_CELSIUS_PATTERN = re.compile(r"(?<![\d.])(-?\d{1,2}(?:\.\d+)?)\s*(?:°\s*[cC]|[cC]|도)")
@@ -52,6 +52,10 @@ _SUBJECTIVE_TEMPERATURE_NEGATION_PATTERN = re.compile(
     r"(?:평소|평상시)(?:보다)?\s*체온(?:이|은|도)?.{0,8}(?:높지|오르지|않)|"
     r"체온\s*상승(?:이|은|도)?.{0,8}(?:없|아니|않))",
     re.IGNORECASE,
+)
+_SUSTAINED_FEVER_DURATION_PATTERN = re.compile(
+    r"(?:1\s*시간|한\s*시간|60\s*분|1\s*h(?:ou)?r)",
+    re.IGNORECASE | re.DOTALL,
 )
 _EXPLICIT_FEVER_MENTION_SOURCE = (
     r"(?:발열|고열|\bfever\b|"
@@ -88,9 +92,8 @@ _EXPLICIT_FEVER_RULE_PATTERNS = {
         r"(?=.*(?:외래|outpatient))(?=.*(?:발열성\s*호중구\s*감소|febrile\s+neutropen))(?=.*(?:치료|treat))",
         re.IGNORECASE | re.DOTALL,
     ),
-    "no_defervescence_after_2_to_3_days": re.compile(
-        r"(?=.*(?:2\s*[~-]?\s*3일|[23]일|2\s*(?:to|or|-)\s*3\s*days?))"
-        r"(?=.*(?:열.{0,12}(?:안\s*내|내리지|지속)|not\s+defervesc|fever.{0,12}persist))",
+    "fever_persistent_or_worsening": re.compile(
+        r"(?:열|발열|fever).{0,24}(?:지속|계속|안\s*내|내리지|심해|악화|persist|worsen|not\s+(?:go|come)\s+down)",
         re.IGNORECASE | re.DOTALL,
     ),
     "fever_recurrence_after_defervescence": re.compile(
@@ -115,29 +118,34 @@ ABLATION_NOTICE = (
     "Synthetic ablation result only; not clinical advice, diagnosis, treatment, "
     "or release evidence."
 )
-PROFILE_CONTEXT_POLICY_VERSION = "explicit-visit-neutropenia-v0.1"
+PROFILE_CONTEXT_POLICY_VERSION = "reviewed-neutropenia-context-v0.2"
 _FOLLOW_UP_QUESTIONS = {
+    "reported_temperature_celsius": "현재 측정한 체온이 몇 도인가요?",
+    "fever_at_least_38_c_for_one_hour": "38.0°C 이상인 체온이 1시간 이상 지속됐나요?",
     "fatigue_score": "현재 피로 정도를 0~10점으로 알려 주세요.",
     "fever_present": "현재 열 또는 발열이 있다고 말할 수 있나요?",
     "neutropenia_from_cancer_therapy": "항암치료와 관련된 호중구 감소가 있다고 들으셨나요?",
     "outpatient_febrile_neutropenia_treatment": (
         "현재 발열성 호중구감소증으로 외래 치료 중인가요?"
     ),
-    "no_defervescence_after_2_to_3_days": ("초기 치료 후 2~3일이 지났는데도 열이 내리지 않았나요?"),
+    "fever_persistent_or_worsening": "열이 계속되거나 더 심해지고 있나요?",
     "fever_recurrence_after_defervescence": "열이 내린 뒤 다시 열이 났나요?",
     "new_infection_signs_present": "새로운 감염 징후가 있다고 들었거나 관찰했나요?",
     "induction_therapy_for_acute_leukemia": "현재 급성백혈병 관해유도치료 중인가요?",
     "outpatient_management_planned": "현재 외래 관리가 계획되어 있나요?",
 }
 _FOLLOW_UP_ORDER = tuple(_FOLLOW_UP_QUESTIONS)
-_FOLLOW_UP_ANSWER_TYPES = {"fatigue_score": "scale_0_10"}
+_FOLLOW_UP_ANSWER_TYPES = {
+    "reported_temperature_celsius": "temperature_celsius",
+    "fatigue_score": "scale_0_10",
+}
 _AFFIRMATIVE_REPLIES = frozenset({"네", "예", "응", "맞아요", "그렇습니다", "yes", "y"})
 _NEGATIVE_REPLIES = frozenset({"아니요", "아니오", "아닙니다", "없어요", "없습니다", "no", "n"})
 _FEVER_RULE_FIELDS = (
     "fever_present",
     "neutropenia_from_cancer_therapy",
     "outpatient_febrile_neutropenia_treatment",
-    "no_defervescence_after_2_to_3_days",
+    "fever_persistent_or_worsening",
     "fever_recurrence_after_defervescence",
     "new_infection_signs_present",
     "induction_therapy_for_acute_leukemia",
@@ -159,6 +167,12 @@ _NON_FEVER_DOMAIN_FIELDS = {
     "이식 맥락": ("stem_cell_transplant_recipient",),
     "이식 후 구강": ("oral_pain_present", "oral_ulcer_present", "dry_mouth_present"),
     "이식 후 피부": ("rash_present", "pruritus_present"),
+    "감염 징후": (
+        "sore_throat_present",
+        "dysuria_present",
+        "perianal_pain_present",
+        "skin_redness_or_lesion_present",
+    ),
 }
 _EXPLICIT_NON_FEVER_PATTERNS = {
     "dyspnea_present": re.compile(
@@ -166,6 +180,26 @@ _EXPLICIT_NON_FEVER_PATTERNS = {
         re.IGNORECASE,
     ),
     "cough_present": re.compile(r"(?:기침|cough)", re.IGNORECASE),
+    "sore_throat_present": re.compile(
+        r"(?:인후통|목(?:이|이\s*너무)?\s*(?:아프|따가)|sore\s+throat)",
+        re.IGNORECASE,
+    ),
+    "dysuria_present": re.compile(
+        r"(?:배뇨통|소변.{0,8}(?:아프|통증|따가)|dysuria|painful\s+urination)",
+        re.IGNORECASE,
+    ),
+    "perianal_pain_present": re.compile(
+        r"(?:(?:항문|항문\s*주위).{0,8}(?:아프|통증)|perianal\s+pain)",
+        re.IGNORECASE,
+    ),
+    "skin_redness_or_lesion_present": re.compile(
+        r"(?:(?:피부).{0,8}(?:발적|붉|병변)|skin.{0,8}(?:redness|lesion))",
+        re.IGNORECASE,
+    ),
+    "antipyretic_taken": re.compile(
+        r"(?:해열제.{0,8}(?:먹|복용|사용)|(?:took|taken|used).{0,8}antipyretic)",
+        re.IGNORECASE,
+    ),
     "epistaxis_present": re.compile(r"(?:코피|nosebleed|epistaxis)", re.IGNORECASE),
     "gingival_bleeding_present": re.compile(
         r"(?:잇몸.{0,8}(?:피|출혈)|gingival\s+bleeding)",
@@ -214,6 +248,31 @@ _EXPLICIT_NON_FEVER_NEGATION_PATTERNS = {
     "cough_present": re.compile(
         r"(?:기침(?:이|은|는|도)?\s*(?:없|아니|나지(?:는)?\s*않|"
         r"하지(?:는)?\s*않|안\s*(?:나|해))|\b(?:no|without)\s+cough\b)",
+        re.IGNORECASE,
+    ),
+    "sore_throat_present": re.compile(
+        r"(?:(?:인후통|목.{0,8}(?:아프|따가))(?:이|은|는|도)?\s*(?:없|아니|않)|"
+        r"\b(?:no|without)\s+sore\s+throat\b)",
+        re.IGNORECASE,
+    ),
+    "dysuria_present": re.compile(
+        r"(?:(?:배뇨통|소변.{0,8}(?:아프|통증|따가))(?:이|은|는|도)?\s*(?:없|아니|않)|"
+        r"\b(?:no|without)\s+(?:dysuria|painful\s+urination)\b)",
+        re.IGNORECASE,
+    ),
+    "perianal_pain_present": re.compile(
+        r"(?:(?:항문|항문\s*주위).{0,8}(?:통증|아프).{0,8}(?:없|아니|않)|"
+        r"\b(?:no|without)\s+perianal\s+pain\b)",
+        re.IGNORECASE,
+    ),
+    "skin_redness_or_lesion_present": re.compile(
+        r"(?:(?:피부).{0,8}(?:발적|붉|병변).{0,8}(?:없|아니|않)|"
+        r"\b(?:no|without)\s+skin.{0,8}(?:redness|lesion)\b)",
+        re.IGNORECASE,
+    ),
+    "antipyretic_taken": re.compile(
+        r"(?:해열제.{0,10}(?:먹지|복용하지|사용하지|안\s*먹)|"
+        r"\b(?:no|without|did\s+not\s+take)\b.{0,8}antipyretic)",
         re.IGNORECASE,
     ),
     "epistaxis_present": re.compile(
@@ -314,10 +373,8 @@ _EXPLICIT_FEVER_RULE_NEGATION_PATTERNS = {
         r"(?:아니|않|없|\bnot\b)|\bno\s+outpatient\s+treatment\b))",
         re.IGNORECASE | re.DOTALL,
     ),
-    "no_defervescence_after_2_to_3_days": re.compile(
-        r"(?=.*(?:2\s*[~-]?\s*3일|[23]일|2\s*(?:to|or|-)\s*3\s*days?))"
-        r"(?=.*(?:열(?:이|은)?\s*(?!안\s*)(?:내렸|내려갔|잡혔)|해열(?:됐|되었)|"
-        r"defervesc|fever.{0,12}(?:resolved|went\s+down)))",
+    "fever_persistent_or_worsening": re.compile(
+        r"(?:열|발열|fever).{0,24}(?:내렸|좋아|호전|멈췄|resolved|improv|went\s+down)",
         re.IGNORECASE | re.DOTALL,
     ),
     "fever_recurrence_after_defervescence": re.compile(
@@ -365,16 +422,23 @@ AML follow-up text. Return exactly one JSON object with exactly these keys and n
   "symptom_onset_text": null,
   "symptom_duration_text": null,
   "reported_temperature_celsius": null,
+  "fever_at_least_38_c_for_one_hour": null,
   "fever_present": null,
   "neutropenia_from_cancer_therapy": null,
   "outpatient_febrile_neutropenia_treatment": null,
   "no_defervescence_after_2_to_3_days": null,
+  "fever_persistent_or_worsening": null,
   "fever_recurrence_after_defervescence": null,
   "new_infection_signs_present": null,
   "induction_therapy_for_acute_leukemia": null,
   "outpatient_management_planned": null,
   "dyspnea_present": null,
   "cough_present": null,
+  "sore_throat_present": null,
+  "dysuria_present": null,
+  "perianal_pain_present": null,
+  "skin_redness_or_lesion_present": null,
+  "antipyretic_taken": null,
   "epistaxis_present": null,
   "gingival_bleeding_present": null,
   "increased_bruising_present": null,
@@ -394,11 +458,14 @@ AML follow-up text. Return exactly one JSON object with exactly these keys and n
   "pruritus_present": null
 }
 Use null for every fact that is unstated, uncertain, or denied. Never output false; this ablation
-contract represents only explicit positive facts or unknown values. Never diagnose, recommend
-an action, or infer a medical threshold. Do not set fever_present from a numeric temperature
-alone. Set it to true only when the text explicitly states fever, high fever, 열, 발열, 고열,
-or that body temperature is higher than usual or has risen. A subjective temperature-elevation
-statement is a fever report but is not a numeric measurement; never invent a Celsius value for it.
+contract represents only explicit positive facts or unknown values. Never diagnose or recommend
+an action. Set fever_present to true only when the text explicitly states fever, high fever, 열,
+발열, or 고열. The deterministic safety layer, not the model, applies reviewed numeric thresholds.
+Do not set fever_present from a statement that body temperature is merely higher than usual.
+Such a statement requires a measured-temperature follow-up; never invent a Celsius value for it.
+Set fever_at_least_38_c_for_one_hour only when both 38.0°C or higher and a duration of at least
+one hour are explicit. Set fever_persistent_or_worsening only when persistence or worsening is
+explicit; never require or invent a 2-to-3-day wait.
 Copy an explicitly stated symptom onset phrase verbatim into symptom_onset_text and an explicitly
 stated duration phrase verbatim into symptom_duration_text. Do not convert relative time phrases
 to dates or calculate a duration. Copy a stated Celsius temperature into
@@ -426,16 +493,23 @@ class FeverInfectionExtraction(BaseModel):
     symptom_onset_text: str | None = Field(default=None, max_length=200)
     symptom_duration_text: str | None = Field(default=None, max_length=200)
     reported_temperature_celsius: float | None = Field(default=None, ge=-20, le=60)
+    fever_at_least_38_c_for_one_hour: bool | None = None
     fever_present: bool | None = None
     neutropenia_from_cancer_therapy: bool | None = None
     outpatient_febrile_neutropenia_treatment: bool | None = None
     no_defervescence_after_2_to_3_days: bool | None = None
+    fever_persistent_or_worsening: bool | None = None
     fever_recurrence_after_defervescence: bool | None = None
     new_infection_signs_present: bool | None = None
     induction_therapy_for_acute_leukemia: bool | None = None
     outpatient_management_planned: bool | None = None
     dyspnea_present: bool | None = None
     cough_present: bool | None = None
+    sore_throat_present: bool | None = None
+    dysuria_present: bool | None = None
+    perianal_pain_present: bool | None = None
+    skin_redness_or_lesion_present: bool | None = None
+    antipyretic_taken: bool | None = None
     epistaxis_present: bool | None = None
     gingival_bleeding_present: bool | None = None
     increased_bruising_present: bool | None = None
@@ -454,12 +528,11 @@ class FeverInfectionExtraction(BaseModel):
     rash_present: bool | None = None
     pruritus_present: bool | None = None
 
-    def rule_observation(self) -> dict[str, bool]:
-        observation = {
-            field: value
-            for field in _FEVER_RULE_FIELDS
-            if isinstance((value := getattr(self, field)), bool)
-        }
+    def rule_observation(self) -> dict[str, Any]:
+        observation = self.model_dump(
+            exclude_none=True,
+            exclude={"symptom_onset_text", "symptom_duration_text"},
+        )
         if (
             self.outpatient_febrile_neutropenia_treatment is True
             and self.neutropenia_from_cancer_therapy is None
@@ -611,9 +684,11 @@ class AblationDemoProcessor:
             trace_id,
         )
         extraction = _merge_extractions(previous_extraction, extraction)
+        extraction = _apply_reviewed_fever_thresholds(extraction)
         extraction, profile_applied_fields = _apply_patient_profile_context(
             extraction,
             patient_profile,
+            observed_at=observed_at,
         )
         if pending_field in _FOLLOW_UP_QUESTIONS and getattr(extraction, pending_field) is None:
             return self._abstain(
@@ -634,6 +709,33 @@ class AblationDemoProcessor:
                 message=message,
                 observed_at=observed_at,
             )
+        if (
+            _SUBJECTIVE_TEMPERATURE_ELEVATION_PATTERN.search(message) is not None
+            and extraction.reported_temperature_celsius is None
+            and extraction.fever_present is None
+        ):
+            return self._reviewed_follow_up_result(
+                trace_id,
+                extraction,
+                field="reported_temperature_celsius",
+                message=message,
+                observed_at=observed_at,
+                assistant_message="체온 상승을 발열로 확정하지 않고 측정값을 한 번 더 확인합니다.",
+            )
+        if (
+            extraction.reported_temperature_celsius is not None
+            and 38.0 <= extraction.reported_temperature_celsius < 38.3
+            and extraction.fever_at_least_38_c_for_one_hour is None
+            and extraction.fever_present is None
+        ):
+            return self._reviewed_follow_up_result(
+                trace_id,
+                extraction,
+                field="fever_at_least_38_c_for_one_hour",
+                message=message,
+                observed_at=observed_at,
+                assistant_message="38.0°C 이상 체온의 지속 시간을 한 번 더 확인합니다.",
+            )
         if not _has_any_pghd(extraction):
             return self._out_of_scope_result(
                 trace_id,
@@ -641,7 +743,10 @@ class AblationDemoProcessor:
                 message=message,
                 observed_at=observed_at,
             )
-        if _has_non_fever_pghd(extraction) and not _has_fever_rule_signal(extraction):
+        if _has_non_fever_pghd(extraction) and not _has_configured_rule_signal(
+            extraction,
+            self._ruleset,
+        ):
             return self._unsupported_pghd_result(
                 trace_id,
                 extraction,
@@ -694,6 +799,14 @@ class AblationDemoProcessor:
             if action is not None and retrieval_status == "grounded"
             else ()
         )
+        decision_status = evaluation.status
+        if evaluation.status == DecisionStatus.SELF_CARE and (
+            retrieval_status != "grounded" or not patient_information
+        ):
+            decision_status = DecisionStatus.ABSTAIN
+            abstention_reason = "self_care_evidence_unavailable"
+            action = None
+            patient_information = ()
         rule_hits = tuple(
             RuleHitContract(rule_id=hit.rule_id, rule_version=hit.rule_version)
             for hit in evaluation.hits
@@ -703,7 +816,7 @@ class AblationDemoProcessor:
             original_text=message,
             extraction=extraction,
             rule_hits=rule_hits,
-            status=evaluation.status,
+            status=decision_status,
             versions=self._versions,
         )
         timeline = (*previous_timeline, timeline_entry)
@@ -724,13 +837,15 @@ class AblationDemoProcessor:
                 versions=self._versions,
             )
             if action is not None
+            and decision_status
+            in {DecisionStatus.URGENT_EVALUATION, DecisionStatus.CONTACT_CLINICIAN}
             else None
         )
         return AblationDemoResult(
             execution_mode="ablation",
             synthetic=True,
             trace_id=trace_id,
-            status=evaluation.status,
+            status=decision_status,
             extraction=extraction,
             missing_fields=evaluation.missing_fields,
             candidate_rule_ids=evaluation.candidate_rule_ids,
@@ -745,7 +860,7 @@ class AblationDemoProcessor:
             abstention_reason=abstention_reason,
             versions=dict(self._versions),
             assistant_message=_assistant_message(
-                evaluation.status,
+                decision_status,
                 follow_up_question,
                 action,
                 abstention_reason,
@@ -834,6 +949,50 @@ class AblationDemoProcessor:
             abstention_reason=None,
             versions=dict(self._versions),
             assistant_message="피로 증상을 기록하려면 정도를 한 번 더 확인해야 합니다.",
+            follow_up_question=follow_up_question,
+        )
+
+    def _reviewed_follow_up_result(
+        self,
+        trace_id: UUID,
+        extraction: FeverInfectionExtraction,
+        *,
+        field: str,
+        message: str,
+        observed_at: datetime,
+        assistant_message: str,
+    ) -> AblationDemoResult:
+        follow_up_question = FollowUpQuestion(
+            field=field,
+            text=_FOLLOW_UP_QUESTIONS[field],
+            answer_type=_FOLLOW_UP_ANSWER_TYPES.get(field, "yes_no"),
+        )
+        return AblationDemoResult(
+            execution_mode="ablation",
+            synthetic=True,
+            trace_id=trace_id,
+            status=DecisionStatus.NEEDS_INFO,
+            extraction=extraction,
+            missing_fields=(field,),
+            candidate_rule_ids=(),
+            excluded_rule_ids=(),
+            rule_hits=(),
+            action=None,
+            timeline_entry=_build_timeline_entry(
+                observed_at=observed_at,
+                original_text=message,
+                extraction=extraction,
+                rule_hits=(),
+                status=DecisionStatus.NEEDS_INFO,
+                versions=self._versions,
+            ),
+            patient_information=(),
+            handoff_report=None,
+            retrieval_status="not_run",
+            matches=(),
+            abstention_reason=None,
+            versions=dict(self._versions),
+            assistant_message=assistant_message,
             follow_up_question=follow_up_question,
         )
 
@@ -938,6 +1097,19 @@ class AblationDemoProcessor:
             payload[pending_field] = score
             return FeverInfectionExtraction.model_validate(payload)
 
+        if pending_field == "reported_temperature_celsius":
+            match = _REPORTED_CELSIUS_PATTERN.search(source_text)
+            if match is None:
+                return extraction
+            temperature = float(match.group(1))
+            if not -20 <= temperature <= 60:
+                return extraction
+            payload = extraction.model_dump()
+            payload[pending_field] = temperature
+            return _apply_reviewed_fever_thresholds(
+                FeverInfectionExtraction.model_validate(payload)
+            )
+
         answer = _direct_pending_answer(source_text)
         if answer is None:
             question = _FOLLOW_UP_QUESTIONS[pending_field]
@@ -987,15 +1159,29 @@ def _normalize_explicit_facts(
         )
 
     for field_name, pattern in _EXPLICIT_FEVER_RULE_PATTERNS.items():
-        anchored = pattern.search(source_text) is not None or (
-            field_name == "fever_present"
-            and _SUBJECTIVE_TEMPERATURE_ELEVATION_PATTERN.search(source_text) is not None
-        )
+        anchored = pattern.search(source_text) is not None
         explicit_negation = _EXPLICIT_FEVER_RULE_NEGATION_PATTERNS.get(field_name)
         if explicit_negation is not None and explicit_negation.search(source_text) is not None:
             payload[field_name] = False
         else:
             payload[field_name] = True if anchored else None
+
+    payload["no_defervescence_after_2_to_3_days"] = None
+    if any(
+        payload.get(field) is True
+        for field in (
+            "cough_present",
+            "dyspnea_present",
+            "oral_pain_present",
+            "oral_ulcer_present",
+            "rash_present",
+            "sore_throat_present",
+            "dysuria_present",
+            "perianal_pain_present",
+            "skin_redness_or_lesion_present",
+        )
+    ):
+        payload["new_infection_signs_present"] = True
 
     if _META_FEVER_NONASSERTION_PATTERN.search(source_text):
         payload["fever_present"] = None
@@ -1014,6 +1200,31 @@ def _normalize_explicit_facts(
         if -20 <= reported_temperature <= 60:
             payload["reported_temperature_celsius"] = reported_temperature
 
+    payload["fever_at_least_38_c_for_one_hour"] = (
+        True
+        if payload.get("reported_temperature_celsius") is not None
+        and float(payload["reported_temperature_celsius"]) >= 38.0
+        and _SUSTAINED_FEVER_DURATION_PATTERN.search(source_text) is not None
+        else None
+    )
+
+    return _apply_reviewed_fever_thresholds(FeverInfectionExtraction.model_validate(payload))
+
+
+def _apply_reviewed_fever_thresholds(
+    extraction: FeverInfectionExtraction,
+) -> FeverInfectionExtraction:
+    temperature = extraction.reported_temperature_celsius
+    threshold_met = temperature is not None and temperature >= 38.3
+    sustained_met = (
+        temperature is not None
+        and temperature >= 38.0
+        and extraction.fever_at_least_38_c_for_one_hour is True
+    )
+    if not (threshold_met or sustained_met):
+        return extraction
+    payload = extraction.model_dump()
+    payload["fever_present"] = True
     return FeverInfectionExtraction.model_validate(payload)
 
 
@@ -1082,6 +1293,20 @@ def _has_non_fever_pghd(extraction: FeverInfectionExtraction) -> bool:
     return bool(_captured_non_fever_domains(extraction))
 
 
+def _has_configured_rule_signal(
+    extraction: FeverInfectionExtraction,
+    ruleset: RuleSet,
+) -> bool:
+    observation = extraction.rule_observation()
+    configured_fields = {
+        condition.field
+        for rule in ruleset.rules
+        if rule.status == RuleStatus.APPROVED
+        for condition in rule.conditions
+    }
+    return any(field in observation for field in configured_fields)
+
+
 def _captured_non_fever_domains(
     extraction: FeverInfectionExtraction,
 ) -> tuple[str, ...]:
@@ -1121,9 +1346,9 @@ def _confirmed_facts(
             "외래 발열성 호중구 감소 치료 중이 아니라고 응답함",
         ),
         (
-            extraction.no_defervescence_after_2_to_3_days,
-            "2~3일이 지나도 열이 내리지 않았다고 응답함",
-            "2~3일 내에 열이 내렸다고 응답함",
+            extraction.fever_persistent_or_worsening,
+            "열이 지속되거나 악화된다고 응답함",
+            "열이 지속되거나 악화되지 않는다고 응답함",
         ),
         (
             extraction.fever_recurrence_after_defervescence,
@@ -1152,6 +1377,10 @@ def _confirmed_facts(
     symptom_labels = (
         (extraction.dyspnea_present, "호흡곤란이 있다고 입력함"),
         (extraction.cough_present, "기침이 있다고 입력함"),
+        (extraction.sore_throat_present, "인후통이 있다고 입력함"),
+        (extraction.dysuria_present, "배뇨통이 있다고 입력함"),
+        (extraction.perianal_pain_present, "항문 주위 통증이 있다고 입력함"),
+        (extraction.skin_redness_or_lesion_present, "피부 발적 또는 병변이 있다고 입력함"),
         (extraction.epistaxis_present, "코피가 있다고 입력함"),
         (extraction.gingival_bleeding_present, "잇몸 출혈이 있다고 입력함"),
         (extraction.increased_bruising_present, "멍이 증가했다고 입력함"),
@@ -1170,6 +1399,12 @@ def _confirmed_facts(
         (extraction.pruritus_present, "가려움이 있다고 입력함"),
     )
     facts.extend(label for value, label in symptom_labels if value is True)
+    if extraction.antipyretic_taken is not None:
+        facts.append(
+            "해열제를 복용했다고 입력함"
+            if extraction.antipyretic_taken
+            else "해열제를 복용하지 않았다고 입력함"
+        )
     if extraction.fatigue_score is not None:
         facts.append(f"피로도 {extraction.fatigue_score}/10으로 입력함")
     return tuple(facts)
@@ -1178,19 +1413,72 @@ def _confirmed_facts(
 def _apply_patient_profile_context(
     extraction: FeverInfectionExtraction,
     patient_profile: SyntheticPatientProfile,
+    *,
+    observed_at: datetime,
 ) -> tuple[FeverInfectionExtraction, tuple[str, ...]]:
     if extraction.reported_temperature_celsius is None and extraction.fever_present is None:
         return extraction, ()
     if extraction.neutropenia_from_cancer_therapy is not None:
         return extraction, ()
-    if patient_profile.neutropenia_from_cancer_therapy is None:
+    if patient_profile.neutropenia_from_cancer_therapy is not None:
+        values = extraction.model_dump()
+        values["neutropenia_from_cancer_therapy"] = patient_profile.neutropenia_from_cancer_therapy
+        return (
+            FeverInfectionExtraction.model_validate(values),
+            ("neutropenia_from_cancer_therapy",),
+        )
+
+    inferred_from_anc = _reviewed_neutropenia_from_recent_anc(
+        patient_profile,
+        observed_at=observed_at,
+    )
+    if inferred_from_anc is not True:
         return extraction, ()
     values = extraction.model_dump()
-    values["neutropenia_from_cancer_therapy"] = patient_profile.neutropenia_from_cancer_therapy
+    values["neutropenia_from_cancer_therapy"] = True
     return (
         FeverInfectionExtraction.model_validate(values),
-        ("neutropenia_from_cancer_therapy",),
+        (
+            "neutropenia_from_cancer_therapy",
+            "latest_blood_test_date",
+            "anc",
+        ),
     )
+
+
+def _reviewed_neutropenia_from_recent_anc(
+    patient_profile: SyntheticPatientProfile,
+    *,
+    observed_at: datetime,
+) -> bool | None:
+    test_date = patient_profile.latest_blood_test_date
+    anc = patient_profile.anc
+    if test_date is None or anc is None:
+        return None
+
+    # The profile stores a date without a collection time. Requiring an age of
+    # less than three calendar days guarantees that the result is within the
+    # reviewed 72-hour window instead of treating a boundary-day value as current.
+    age_days = (observed_at.date() - test_date).days
+    if age_days < 0 or age_days >= 3:
+        return None
+
+    normalized_unit = re.sub(r"\s+", "", anc.unit).lower().replace("μ", "µ")
+    if normalized_unit in {"/µl", "/ul", "cells/µl", "cells/ul"}:
+        value_per_microliter = anc.value
+    elif normalized_unit in {"10^9/l", "10⁹/l", "x10^9/l", "×10^9/l"}:
+        value_per_microliter = anc.value * 1000
+    else:
+        return None
+
+    if value_per_microliter < 500:
+        return True
+    if (
+        500 <= value_per_microliter <= 1000
+        and patient_profile.anc_expected_below_500_within_48h is True
+    ):
+        return True
+    return None
 
 
 def _build_timeline_entry(

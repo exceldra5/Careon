@@ -54,7 +54,7 @@ data/evidence/pending-permission/2026-07-19/ablation/
   fever-infection-sections-v0.1.json
 ```
 
-다음 명령은 384차원 hashing vector로 candidate index를 만들고 예시 질문을 검색한다.
+다음 명령은 384차원 Ollama embedding으로 candidate index를 만들고 예시 질문을 검색한다.
 
 ```sh
 .venv/bin/python scripts/build_ablation_rag.py \
@@ -62,7 +62,9 @@ data/evidence/pending-permission/2026-07-19/ablation/
   --sections data/evidence/pending-permission/2026-07-19/ablation/fever-infection-sections-v0.1.json \
   --database data/vector-db/local-ablation/fever-infection-v0.1.sqlite3 \
   --index-id CAREON_FEVER_INFECTION_V01_ABLATION \
-  --query "fever recurrence after a period of defervescence new signs infection"
+  --provider ollama \
+  --model qwen3-embedding:0.6b \
+  --query "발열이 지속되거나 다시 발생한 경우"
 ```
 
 기본 DB 위치는 아래와 같고 `.gitignore`에 포함된다.
@@ -75,10 +77,9 @@ data/vector-db/local-ablation/fever-infection-v0.1.sqlite3
 검색된 chunk ID와 source locator가 포함된다. candidate index는 제품용
 `RagPipeline.retrieve()`로 검색할 수 없고 `AblationRagPipeline`에서만 검색된다.
 
-현재 hashing baseline은 영문 원문과 같은 언어의 lexical 검색용이다. 기본
-`min_score=0.1`보다 낮은 우연한 hash 충돌은 `no_evidence`로 처리한다. 한국어 질문을
-영문 원문에 직접 검색하는 실험은 다국어 embedding provider를 연결한 뒤 별도
-ablation으로 비교한다.
+현재 로컬 임상 index는 한국어 검토 문구와 영문 근거를 함께 검색하기 위해
+`qwen3-embedding:0.6b`를 사용한다. `min_score=0.1` 미만이거나 승인된 Rule locator와
+연결되지 않은 결과는 환자 설명으로 표시하지 않는다.
 
 ## Vector DB 내용 확인
 

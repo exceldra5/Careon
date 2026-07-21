@@ -26,7 +26,7 @@ class MultiPghdDefaultConfigurationTests(unittest.TestCase):
             settings = AppSettings.from_environment()
 
         self.assertEqual(
-            "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3",
+            "data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3",
             str(settings.ablation_vector_database),
         )
         self.assertEqual(
@@ -34,7 +34,7 @@ class MultiPghdDefaultConfigurationTests(unittest.TestCase):
             settings.ablation_vector_index_id,
         )
         self.assertEqual(
-            "multi-pghd-v0.1-ablation",
+            "multi-pghd-v0.2-ablation",
             settings.ablation_vector_index_version,
         )
 
@@ -52,7 +52,7 @@ class MultiPghdDefaultConfigurationTests(unittest.TestCase):
             build_ablation_rag.DEFAULT_SECTIONS.name,
         )
         self.assertEqual(
-            "multi-pghd-v0.1.sqlite3",
+            "multi-pghd-v0.2.sqlite3",
             build_ablation_rag.DEFAULT_DATABASE.name,
         )
         self.assertEqual(

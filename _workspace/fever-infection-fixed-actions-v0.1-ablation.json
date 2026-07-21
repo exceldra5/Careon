@@ -1,5 +1,5 @@
 {
-  "action_catalog_version": "fever-infection-fixed-actions-v0.1-ablation",
+  "action_catalog_version": "fever-infection-fixed-actions-v0.2-ablation",
   "review": {
     "status": "approved",
     "reviewer": null,
@@ -12,12 +12,16 @@
       "urgency": "immediate",
       "title": "지금 의료진의 평가를 받으세요",
       "steps": [
-        "담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.",
-        "치료기관의 안내에 따라 진료실·응급실·병원 부서에서 평가를 받으세요."
+        "지금 담당 혈액종양내과 또는 항암치료팀에 연락하세요.",
+        "담당 의료진의 안내에 따라 진료실, 응급실 또는 지정된 병원 부서에서 신속한 평가를 받으세요.",
+        "언제부터 열이 났는지, 최고 체온, 해열제 복용 여부와 발열의 지속 또는 재발 여부를 알려주세요.",
+        "새로 생긴 기침, 인후통, 호흡곤란, 구강 통증, 배뇨통 또는 항문 통증이 있으면 함께 알려주세요."
       ],
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-1.1",
-        "ASCO-IDSA-FN-2018#REC-4.1"
+        "ASCO-IDSA-FN-2018#REC-4.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-FEVER"
       ]
     },
     {
@@ -26,11 +30,13 @@
       "urgency": "immediate",
       "title": "지금 치료팀에 재평가를 요청하세요",
       "steps": [
-        "현재 치료 담당 의료진에게 지금 연락해 2~3일 동안 열이 내리지 않았다고 알리세요.",
-        "새롭거나 진행 중인 감염 부위와 입원 필요성을 평가받으세요."
+        "현재 치료 담당 의료진에게 지금 연락해 열이 지속되거나 악화된다고 알리세요.",
+        "새롭거나 진행 중인 감염과 입원 치료 필요성을 평가받으세요.",
+        "최고 체온, 해열제 복용 여부와 새로 생긴 감염 증상을 함께 알려주세요."
       ],
       "source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-REEVALUATION"
       ]
     },
     {
@@ -40,10 +46,12 @@
       "title": "지금 치료팀에 발열 재발을 알리세요",
       "steps": [
         "현재 치료 담당 의료진에게 지금 연락해 열이 다시 났다고 알리세요.",
-        "병원 입원이 필요한지 평가받으세요."
+        "최고 체온과 해열제 복용 여부를 함께 알리고 병원 입원이 필요한지 평가받으세요."
       ],
       "source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-REEVALUATION"
       ]
     },
     {
@@ -53,11 +61,14 @@
       "title": "새로운 감염 징후를 지금 알리세요",
       "steps": [
         "현재 치료 담당 의료진에게 지금 연락해 새 감염 징후를 알리세요.",
-        "새롭거나 진행 중인 감염 부위와 입원 필요성을 평가받으세요."
+        "기침, 인후통, 호흡곤란, 구강 통증, 배뇨통, 항문 통증, 피부 발적 또는 피부 병변이 있으면 함께 알려주세요.",
+        "새롭거나 진행 중인 감염과 입원 치료 필요성을 평가받으세요."
       ],
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-6.1",
-        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-SIGNS"
       ]
     },
     {
@@ -66,14 +77,16 @@
       "urgency": "immediate",
       "title": "지금 의료진의 평가를 받고 외래 계획을 다시 확인하세요",
       "steps": [
-        "담당 혈액종양내과 또는 항암치료팀에 지금 연락하세요.",
-        "치료기관의 안내에 따라 진료실·응급실·병원 부서에서 평가를 받으세요.",
-        "급성백혈병 관해유도치료 중임을 알리고 외래 치료가 적합한지 다시 확인하세요."
+        "지금 담당 혈액종양내과 또는 항암치료팀에 연락하세요.",
+        "담당 의료진의 안내에 따라 진료실, 응급실 또는 지정된 병원 부서에서 신속한 평가를 받으세요.",
+        "관해유도치료 중 발열과 호중구감소가 발생했다고 알리고 현재 외래 치료 계획이 적절한지 다시 확인하세요."
       ],
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-1.1",
         "ASCO-IDSA-FN-2018#REC-2.1",
-        "ASCO-IDSA-FN-2018#REC-4.1"
+        "ASCO-IDSA-FN-2018#REC-4.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-INDUCTION"
       ]
     }
   ]

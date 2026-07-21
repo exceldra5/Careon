@@ -38,7 +38,9 @@ class SyntheticPatientProfile(StrictContract):
     neutropenia_from_cancer_therapy: bool | None = None
     latest_blood_test_date: date | None = None
     anc: QuantifiedLabValue | None = None
+    anc_expected_below_500_within_48h: bool | None = None
     platelet: QuantifiedLabValue | None = None
+    latest_chemotherapy_date: date | None = None
     discharge_date: date | None = None
     next_outpatient_date: date | None = None
 

@@ -18,7 +18,7 @@ class MultiPghdEvidenceTests(unittest.TestCase):
         payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
         documents = {item["document_id"]: item for item in payload["documents"]}
 
-        self.assertEqual("multi-pghd-v0.1-ablation", manifest.version)
+        self.assertEqual("multi-pghd-v0.2-ablation", manifest.version)
         self.assertEqual("local_only", documents["ELN-AML-2022"]["storage_permission"])
         self.assertEqual(
             "repository_allowed",

@@ -235,9 +235,68 @@ class DeterministicRuleEngineTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.ABSTAIN, result.status)
         self.assertEqual("no_rule_match", result.abstention_reason)
 
-    def test_rule_rejects_output_outside_deterministic_decision_scope(self) -> None:
+    def test_reviewed_self_care_rule_is_part_of_deterministic_decision_scope(self) -> None:
+        ruleset = RuleSet.approved(
+            "fixture-v1",
+            (_rule("RULE_TEST_SELF_CARE", result=DecisionStatus.SELF_CARE),),
+        )
+
+        result = self.engine.evaluate({"signal_a": "fixture-match"}, ruleset)
+
+        self.assertEqual(DecisionStatus.SELF_CARE, result.status)
+        self.assertEqual(("RULE_TEST_SELF_CARE",), tuple(hit.rule_id for hit in result.hits))
+
+    def test_incomplete_urgent_candidate_blocks_lower_risk_self_care_hit(self) -> None:
+        self_care = Rule(
+            rule_id="RULE_SELF_CARE",
+            version="fixture-v1",
+            status=RuleStatus.APPROVED,
+            required_fields=("fatigue_score",),
+            conditions=(
+                Condition(
+                    "fatigue_score",
+                    Operator.LTE,
+                    3,
+                    "FIXTURE_DOC#self-care",
+                ),
+            ),
+            priority=10,
+            result=DecisionStatus.SELF_CARE,
+            fixed_message_id="MESSAGE_SELF_CARE",
+            source_refs=("FIXTURE_DOC#self-care",),
+        )
+        urgent = Rule(
+            rule_id="RULE_URGENT",
+            version="fixture-v1",
+            status=RuleStatus.APPROVED,
+            required_fields=("fever_present", "neutropenia_present"),
+            conditions=(
+                Condition("fever_present", Operator.EQ, True, "FIXTURE_DOC#urgent"),
+                Condition(
+                    "neutropenia_present",
+                    Operator.EQ,
+                    True,
+                    "FIXTURE_DOC#urgent",
+                ),
+            ),
+            priority=100,
+            result=DecisionStatus.URGENT_EVALUATION,
+            fixed_message_id="MESSAGE_URGENT",
+            source_refs=("FIXTURE_DOC#urgent",),
+        )
+
+        result = self.engine.evaluate(
+            {"fatigue_score": 3, "fever_present": True},
+            RuleSet.approved("fixture-v1", (self_care, urgent)),
+        )
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual(("neutropenia_present",), result.missing_fields)
+        self.assertEqual((), result.hits)
+
+    def test_rule_rejects_non_action_abstention_as_rule_output(self) -> None:
         with self.assertRaisesRegex(ValueError, "rule result"):
-            _rule("RULE_TEST_UNSUPPORTED", result=DecisionStatus.SELF_CARE)
+            _rule("RULE_TEST_UNSUPPORTED", result=DecisionStatus.ABSTAIN)
 
 
 class FeverInfectionRuleRegressionTests(unittest.TestCase):

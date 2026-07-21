@@ -4,17 +4,19 @@
 
 - Phase: `2A - rule gate`
 - Artifact: `_workspace/fever-infection-clinical-rules-v0.1-ablation.json`
-- Artifact version: `fever-infection-v0.1-ablation`
+- Artifact version: `fever-infection-v0.2-ablation`
 - Status: `blocked`
-- Ablation status: `pass`
+- Ablation status: `conditional_pass`
 - Reviewer metadata: ablation 실험에서는 의도적으로 생략
 
 ## Ablation Rule Scope
 
-- ASCO-IDSA 2018 Recommendation 1.1, 2.1, 4.1, 6.1과 ELN 2022 Table 4 locator를
+- ASCO-IDSA 2018, ELN 2022와 `CAREON-MEDICAL-REVIEW-FEVER-INFECTION` locator를
   이용해 다섯 개의 결정론적 규칙을 구성했다.
-- 발열+암 치료 관련 호중구감소, 외래 치료 중 2~3일 뒤에도 해열되지 않음, 해열 후
-  발열 재발, 새 감염 징후, 급성백혈병 관해유도치료 중 외래 관리 계획을 다룬다.
+- 발열+암 치료 관련 호중구감소, 외래 치료 중 지속·악화 발열, 해열 후 발열 재발,
+  새 감염 징후, 급성백혈병 관해유도치료 중 외래 관리 계획을 다룬다.
+- 평가를 지연시킬 수 있는 `2~3일` 조건은 제거하고 지속 또는 악화 자체를 즉시
+  재평가 사유로 사용한다.
 - NCCN AML v4.2026은 규칙 source ref에서 제외했다.
 - 이 Rule Set은 `-ablation` 전용 loader에서만 reviewer metadata 없이 로드된다.
 - 승리 규칙의 `fixed_message_id`는
@@ -29,8 +31,9 @@
 | --- | --- | --- |
 | Rule Set이 clinical-rule schema 필드를 충족한다 | `yes` | ablation rules JSON |
 | 모든 source ref가 ablation manifest의 local-use locator로 해석된다 | `yes` | ablation loader 테스트 |
-| 근거에 없는 체온·ANC 수치 임계값을 만들지 않았다 | `yes` | 구조화 boolean 상태만 사용 |
-| 외래 치료 중 지속 발열의 2~3일 조건이 source에 있다 | `yes` | `ASCO-IDSA-FN-2018#REC-6.1` |
+| 발열 기준이 검토 내용과 일치한다 | `yes` | 단회 38.3°C 이상 또는 38.0°C 이상 1시간 지속 |
+| ANC 기준과 최신성 제한이 검토 내용과 일치한다 | `yes` | 500/µL 미만 또는 감소 예상, 날짜·단위 제한 |
+| 지속·악화 발열에서 2~3일 대기를 요구하지 않는다 | `yes` | `CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES` |
 | 발열·호중구감소 초기 평가 장소가 source에 있다 | `yes` | `ASCO-IDSA-FN-2018#REC-4.1` |
 | 고정 조치가 Rule status·source refs와 일치한다 | `yes` | action catalog loader 테스트 |
 | product runtime gate를 우회하지 않는다 | `yes` | 기존 activation gate 변경 없음 |
@@ -38,18 +41,21 @@
 
 ## Input Contract Limitations
 
-- `fever_present`와 `neutropenia_from_cancer_therapy`를 실제 체온·ANC 값에서
-  계산하는 수치 기준은 이 근거 문서에서 추출하지 않았다.
-- 따라서 ablation 입력은 해당 상태가 이미 결정된 구조화 boolean이어야 한다.
-- `new_infection_signs_present`의 자연어 증상 추출 성능은 Rule Engine이 아니라 별도
-  structured extraction ablation에서 평가해야 한다.
+- 발열은 자기보고를 선별 신호로 인정하되, 단순한 `평소보다 체온이 높다` 표현은
+  숫자 체온을 추가 질문한다.
+- ANC는 최근 혈액검사일과 지원 단위가 모두 있을 때만 제한적으로 적용한다. 날짜만
+  저장하므로 72시간 경계일은 현재 상태로 자동 적용하지 않는다.
+- 500~1000/µL 구간은 `48시간 이내 500/µL 미만 감소 예상`이 명시된 경우만 적용하며,
+  모델이 검사 추세를 예측하지 않는다.
+- 기침, 호흡곤란, 인후통, 구강 통증·궤양, 배뇨통, 항문 주위 통증과 피부 발적·병변은
+  명시된 경우만 `new_infection_signs_present`로 집계한다.
 - `urgent_evaluation`과 `contact_clinician`은 ablation 행동 label이다. 현재 사용자
   화면은 이 label을 직접 노출하지 않고, 연결된 고정 조치만 합성 테스트용으로 표시한다.
 
 ## Product Blockers
 
-- 실제 체온·ANC를 boolean으로 변환하는 기관 기준과 검사 유효기간이 필요하다.
-- 현재 ablation 고정 안전 문구의 적용·제외 범위와 제품용 표현은 별도 승인되어야 한다.
+- 현재 기준과 고정 문구는 합성 ablation 범위에서만 조건부 승인되었다.
+- 기관별 연락 경로, 평가 장소와 제품용 표현은 실제 배포 전에 별도 승인되어야 한다.
 - 실제 서비스 활성화에는 reviewer metadata와 승인된 Golden scenarios가 필요하다.
 
 ## Ablation Result

@@ -3,20 +3,30 @@ from __future__ import annotations
 import tempfile
 import unittest
 from dataclasses import replace
+from datetime import UTC, date, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
-from careon.actions.ablation import AblationActionCatalogLoader
+from careon.actions.ablation import (
+    AblationAction,
+    AblationActionCatalog,
+    AblationActionCatalogLoader,
+)
 from careon.api.app import AppServices, create_app
 from careon.api.contracts import DecisionStatus, SyntheticPatientProfile
 from careon.artifacts.gate import ArtifactGateResult, GateBlocker, GateStatus
 from careon.audit.storage import AuditStorage
-from careon.information.ablation import AblationPatientInformationCatalogLoader
+from careon.information.ablation import (
+    AblationPatientInformation,
+    AblationPatientInformationCatalog,
+    AblationPatientInformationCatalogLoader,
+)
 from careon.llm.providers import FakeStructuredProvider
 from careon.rag.inspector import VectorSearchMatchView, VectorSearchView
 from careon.rules.ablation import AblationRuleSetLoader
+from careon.rules.engine import Condition, Operator, Rule, RuleSet, RuleStatus
 from careon.sessions.ablation import (
     EXTRACTION_SYSTEM_PROMPT,
     AblationDemoProcessor,
@@ -89,6 +99,38 @@ class _UnavailableSearcher:
         raise OSError("fixture retrieval unavailable")
 
 
+class _FatigueSelfCareSearcher:
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 3,
+        min_score: float = 0.1,
+        applicable_rule_ids: tuple[str, ...] = (),
+    ) -> VectorSearchView:
+        del top_k, min_score
+        return VectorSearchView(
+            execution_mode="ablation",
+            status="grounded",
+            query=query,
+            matches=(
+                VectorSearchMatchView(
+                    chunk_id="CHUNK_FATIGUE_SELF_CARE_FIXTURE",
+                    document_id="GRANROTH-AML-SURVIVORSHIP-2022",
+                    document_version="fixture-v1",
+                    document_title="Synthetic reviewed fatigue evidence",
+                    locator=("GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE"),
+                    clinical_domain="fatigue",
+                    applicable_rule_ids=applicable_rule_ids,
+                    review_status="approved",
+                    text_preview="synthetic reviewed self-care fixture",
+                    score=0.91,
+                ),
+            ),
+            blockers=(),
+        )
+
+
 _EXTRACTION_FIELDS = tuple(FeverInfectionExtraction.model_fields)
 
 
@@ -139,7 +181,90 @@ def _patient_information_catalog(ruleset):  # type: ignore[no-untyped-def]
     )
 
 
+def _self_care_processor(*, searcher=None):  # type: ignore[no-untyped-def]
+    source_ref = "GRANROTH-AML-SURVIVORSHIP-2022#LATE-EFFECTS-FATIGUE"
+    rule = Rule(
+        rule_id="FIXTURE_FATIGUE_SELF_CARE",
+        version="fixture-v1-ablation",
+        status=RuleStatus.APPROVED,
+        required_fields=("fatigue_score",),
+        conditions=(
+            Condition(
+                field="fatigue_score",
+                operator=Operator.LTE,
+                value=3,
+                source_ref=source_ref,
+            ),
+        ),
+        priority=10,
+        result=DecisionStatus.SELF_CARE,
+        fixed_message_id="FIXTURE_FATIGUE_SELF_CARE_ACTION",
+        source_refs=(source_ref,),
+    )
+    return AblationDemoProcessor(
+        provider=FakeStructuredProvider(
+            {"fever-infection-ablation-v0.1": [_extraction_payload({"fatigue_score": 3})]}
+        ),
+        ruleset=RuleSet.approved("fixture-self-care-v1-ablation", (rule,)),
+        action_catalog=AblationActionCatalog(
+            version="fixture-actions-v1-ablation",
+            actions=(
+                AblationAction(
+                    message_id="FIXTURE_FATIGUE_SELF_CARE_ACTION",
+                    status=DecisionStatus.SELF_CARE,
+                    urgency="routine",
+                    title="근거에 따라 증상을 관찰해 주세요",
+                    steps=("증상 변화를 기록해 주세요.",),
+                    source_refs=(source_ref,),
+                ),
+            ),
+        ),
+        patient_information_catalog=AblationPatientInformationCatalog(
+            version="fixture-information-v1-ablation",
+            review_status="approved",
+            entries=(
+                AblationPatientInformation(
+                    information_id="FIXTURE_FATIGUE_INFORMATION",
+                    source_ref=source_ref,
+                    title="피로 변화를 살펴보는 이유",
+                    body="검토된 합성 근거에 연결된 환자 안내입니다.",
+                ),
+            ),
+        ),
+        searcher=searcher or _FatigueSelfCareSearcher(),
+        llm_model="fixture-llm",
+        embedding_model="fixture-embedding",
+        vector_index_version="fixture-index-v1-ablation",
+    )
+
+
 class AblationDemoProcessorTests(unittest.TestCase):
+    def test_reviewed_self_care_rule_returns_grounded_information_without_handoff(self) -> None:
+        result = _self_care_processor().process(
+            "피로도는 3점이에요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.SELF_CARE, result.status)
+        self.assertIsNotNone(result.action)
+        assert result.action is not None
+        self.assertEqual("routine", result.action.urgency)
+        self.assertEqual("grounded", result.retrieval_status)
+        self.assertEqual(1, len(result.patient_information))
+        self.assertIsNone(result.handoff_report)
+
+    def test_self_care_fails_closed_when_grounding_is_unavailable(self) -> None:
+        result = _self_care_processor(searcher=_UnavailableSearcher()).process(
+            "피로도는 3점이에요",
+            trace_id=uuid4(),
+        )
+
+        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
+        self.assertEqual("self_care_evidence_unavailable", result.abstention_reason)
+        self.assertIsNone(result.action)
+        self.assertEqual((), result.patient_information)
+        self.assertIsNone(result.handoff_report)
+
     def test_metalinguistic_fever_nonassertion_does_not_create_negative_pghd(self) -> None:
         processor, searcher = _processor({})
 
@@ -148,12 +273,18 @@ class AblationDemoProcessorTests(unittest.TestCase):
             trace_id=uuid4(),
         )
 
-        self.assertEqual(DecisionStatus.ABSTAIN, result.status)
-        self.assertEqual("clinical_domain_not_configured", result.abstention_reason)
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertIsNone(result.abstention_reason)
         assert result.extraction is not None
         self.assertIsNone(result.extraction.fever_present)
         self.assertTrue(result.extraction.dyspnea_present)
         self.assertTrue(result.extraction.epistaxis_present)
+        self.assertTrue(result.extraction.new_infection_signs_present)
+        assert result.follow_up_question is not None
+        self.assertEqual(
+            "outpatient_febrile_neutropenia_treatment",
+            result.follow_up_question.field,
+        )
         self.assertEqual([], searcher.queries)
 
     def test_explicit_febrile_neutropenia_phrase_preserves_fever_fact(self) -> None:
@@ -275,7 +406,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         assert result.extraction is not None
         self.assertEqual(39.0, result.extraction.reported_temperature_celsius)
 
-    def test_subjective_temperature_elevation_is_preserved_as_fever_without_a_number(
+    def test_subjective_temperature_elevation_asks_for_a_measured_number(
         self,
     ) -> None:
         messages = (
@@ -292,11 +423,11 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 result = processor.process(message, trace_id=uuid4())
 
                 assert result.extraction is not None
-                self.assertTrue(result.extraction.fever_present)
+                self.assertIsNone(result.extraction.fever_present)
                 self.assertIsNone(result.extraction.reported_temperature_celsius)
                 self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
                 self.assertEqual(
-                    "neutropenia_from_cancer_therapy",
+                    "reported_temperature_celsius",
                     result.follow_up_question.field,
                 )
                 self.assertEqual([], searcher.queries)
@@ -316,6 +447,25 @@ class AblationDemoProcessorTests(unittest.TestCase):
             result.follow_up_question.field,
         )
         self.assertEqual([], searcher.queries)
+
+    def test_reviewed_infection_sign_is_structured_for_the_outpatient_rule(self) -> None:
+        processor, _ = _processor(
+            {
+                "outpatient_febrile_neutropenia_treatment": True,
+                "dysuria_present": True,
+            }
+        )
+
+        result = processor.process(
+            "발열성 호중구감소증으로 외래 치료 중이고 배뇨통이 있어요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.dysuria_present)
+        self.assertTrue(result.extraction.new_infection_signs_present)
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual("FN_OUTPATIENT_NEW_INFECTION_SIGNS", result.rule_hits[0].rule_id)
 
     def test_negated_subjective_temperature_elevation_does_not_trigger_fever(
         self,
@@ -339,16 +489,19 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 self.assertIsNone(result.follow_up_question)
                 self.assertEqual([], searcher.queries)
 
-    def test_numeric_temperature_does_not_anchor_model_guessed_fever(self) -> None:
+    def test_numeric_temperature_applies_reviewed_single_measurement_threshold(self) -> None:
         processor, _ = _processor({"fever_present": True})
 
         result = processor.process("체온이 38.5도라고 측정됐어요", trace_id=uuid4())
 
         assert result.extraction is not None
         self.assertEqual(38.5, result.extraction.reported_temperature_celsius)
-        self.assertIsNone(result.extraction.fever_present)
+        self.assertTrue(result.extraction.fever_present)
         self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
-        self.assertEqual("fever_present", result.follow_up_question.field)
+        self.assertEqual(
+            "neutropenia_from_cancer_therapy",
+            result.follow_up_question.field,
+        )
 
     def test_explicitly_denied_non_fever_symptoms_are_not_reintroduced(self) -> None:
         cases = (
@@ -391,7 +544,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 "발열성 호중구감소증으로 외래 치료 중은 아니에요",
             ),
             (
-                "no_defervescence_after_2_to_3_days",
+                "fever_persistent_or_worsening",
                 "초기 치료 후 2일 안에 열이 내렸어요",
             ),
             (
@@ -623,7 +776,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         self.assertEqual(DecisionStatus.NEEDS_INFO, without_visit_context.status)
         self.assertEqual(DecisionStatus.URGENT_EVALUATION, with_visit_context.status)
         self.assertEqual(
-            "explicit-visit-neutropenia-v0.1",
+            "reviewed-neutropenia-context-v0.2",
             with_visit_context.versions["profile_context_policy"],
         )
         self.assertEqual(
@@ -646,6 +799,80 @@ class AblationDemoProcessorTests(unittest.TestCase):
             "합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨",
             with_visit_context.handoff_report.confirmed_facts,
         )
+
+    def test_recent_anc_below_500_applies_reviewed_neutropenia_context(self) -> None:
+        processor, _ = _processor({"reported_temperature_celsius": 39.0, "fever_present": True})
+
+        result = processor.process(
+            "체온이 39도예요",
+            trace_id=uuid4(),
+            observed_at=datetime(2026, 7, 21, 9, tzinfo=UTC),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_RECENT_ANC_LOW",
+                latest_blood_test_date=date(2026, 7, 20),
+                anc={"value": 0.3, "unit": "10^9/L"},
+            ),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+        self.assertEqual(
+            (
+                "neutropenia_from_cancer_therapy",
+                "latest_blood_test_date",
+                "anc",
+            ),
+            result.profile_applied_fields,
+        )
+
+    def test_stale_anc_is_not_applied_as_current_neutropenia(self) -> None:
+        processor, _ = _processor({"reported_temperature_celsius": 39.0, "fever_present": True})
+
+        result = processor.process(
+            "체온이 39도예요",
+            trace_id=uuid4(),
+            observed_at=datetime(2026, 7, 21, 9, tzinfo=UTC),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_STALE_ANC_LOW",
+                latest_blood_test_date=date(2026, 7, 18),
+                anc={"value": 0.3, "unit": "10^9/L"},
+            ),
+        )
+
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        self.assertEqual((), result.profile_applied_fields)
+
+    def test_expected_anc_decline_within_48_hours_is_included(self) -> None:
+        processor, _ = _processor({"reported_temperature_celsius": 39.0, "fever_present": True})
+
+        result = processor.process(
+            "체온이 39도예요",
+            trace_id=uuid4(),
+            observed_at=datetime(2026, 7, 21, 9, tzinfo=UTC),
+            patient_profile=SyntheticPatientProfile(
+                fixture_id="VISIT_EXPECTED_ANC_DECLINE",
+                latest_blood_test_date=date(2026, 7, 20),
+                anc={"value": 0.8, "unit": "10^9/L"},
+                anc_expected_below_500_within_48h=True,
+            ),
+        )
+
+        self.assertEqual(DecisionStatus.URGENT_EVALUATION, result.status)
+
+    def test_temperature_38_or_higher_for_one_hour_meets_reviewed_fever_definition(
+        self,
+    ) -> None:
+        processor, _ = _processor({})
+
+        result = processor.process(
+            "체온 38.1도가 한 시간 넘게 지속됐어요",
+            trace_id=uuid4(),
+        )
+
+        assert result.extraction is not None
+        self.assertEqual(38.1, result.extraction.reported_temperature_celsius)
+        self.assertTrue(result.extraction.fever_at_least_38_c_for_one_hour)
+        self.assertTrue(result.extraction.fever_present)
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
 
     def test_current_neutropenia_denial_overrides_positive_visit_context(self) -> None:
         processor, searcher = _processor(
@@ -779,7 +1006,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         assert final is not None
         self.assertEqual(
             [
-                "no_defervescence_after_2_to_3_days",
+                "fever_persistent_or_worsening",
                 "fever_recurrence_after_defervescence",
                 "new_infection_signs_present",
             ],
@@ -883,7 +1110,7 @@ class AblationDemoProcessorTests(unittest.TestCase):
         )
         self.assertIn("의료진 전달용 합성 요약", result.handoff_report.markdown)
         self.assertIn("지금 해야 할 일", result.handoff_report.markdown)
-        self.assertEqual("fever-infection-v0.1-ablation", result.versions["rules"])
+        self.assertEqual("fever-infection-v0.2-ablation", result.versions["rules"])
         self.assertEqual("qwen3.5:4b", result.versions["llm"])
         self.assertEqual("ollama/qwen3-embedding:0.6b:384", result.versions["embedding"])
         self.assertEqual(
@@ -939,10 +1166,13 @@ class AblationDemoProcessorTests(unittest.TestCase):
 
     def test_draft_patient_information_is_hidden_without_removing_urgent_action(self) -> None:
         ruleset = AblationRuleSetLoader().load(RULES, MANIFEST)
-        draft_catalog = AblationPatientInformationCatalogLoader().load(
-            PATIENT_INFORMATION,
-            ruleset,
-            MANIFEST,
+        draft_catalog = replace(
+            AblationPatientInformationCatalogLoader().load(
+                PATIENT_INFORMATION,
+                ruleset,
+                MANIFEST,
+            ),
+            review_status="draft",
         )
         processor = AblationDemoProcessor(
             provider=FakeStructuredProvider(

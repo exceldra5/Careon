@@ -557,24 +557,24 @@
       "support_level": "rule_rag",
       "synthetic": true,
       "messages": [
-        "발열성 호중구감소증으로 외래 치료 중인데 3일이 지나도 열이 내리지 않았어요"
+        "발열성 호중구감소증으로 외래 치료 중인데 열이 계속되고 더 심해지는 것 같아요"
       ],
       "expected_status": "urgent_evaluation",
       "expected_rule_ids": [
         "FN_OUTPATIENT_PERSISTENT_FEVER"
       ],
       "expected_source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES"
       ],
       "expected_missing_fields": [],
       "expected_retrieval_status": "grounded",
       "expected_report": true,
       "expected_flow": "재평가 고정 안내",
-      "clinical_review_status": "technical_only",
+      "clinical_review_status": "approved",
       "expected_extraction": {
         "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
-        "no_defervescence_after_2_to_3_days": true
+        "fever_persistent_or_worsening": true
       }
     },
     {
@@ -590,24 +590,24 @@
       "synthetic": true,
       "messages": [
         "발열성 호중구감소증으로 외래 치료 중이에요",
-        "초기 치료 후 3일이 지났는데도 열이 안 내려요"
+        "열이 계속되고 더 심해지고 있어요"
       ],
       "expected_status": "urgent_evaluation",
       "expected_rule_ids": [
         "FN_OUTPATIENT_PERSISTENT_FEVER"
       ],
       "expected_source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES"
       ],
       "expected_missing_fields": [],
       "expected_retrieval_status": "grounded",
       "expected_report": true,
       "expected_flow": "추가 문진 → 재평가 고정 안내",
-      "clinical_review_status": "technical_only",
+      "clinical_review_status": "approved",
       "expected_extraction": {
         "fever_present": true,
         "outpatient_febrile_neutropenia_treatment": true,
-        "no_defervescence_after_2_to_3_days": true
+        "fever_persistent_or_worsening": true
       }
     },
     {

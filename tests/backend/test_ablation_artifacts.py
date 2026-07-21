@@ -164,6 +164,36 @@ class AblationArtifactLoaderTests(unittest.TestCase):
         self.assertEqual("immediate", action.urgency)
         self.assertEqual(("FIXTURE_DOC_001#section-a",), action.source_refs)
 
+    def test_reviewed_self_care_action_can_use_routine_urgency(self) -> None:
+        rules = _rules()
+        rules["rules"][0]["result"] = "self_care"  # type: ignore[index]
+        rules["rules"][0]["fixed_message_id"] = "FIXTURE_SELF_CARE"  # type: ignore[index]
+        actions = _actions()
+        actions["actions"][0].update(  # type: ignore[index]
+            {
+                "message_id": "FIXTURE_SELF_CARE",
+                "status": "self_care",
+                "urgency": "routine",
+                "title": "근거에 따라 증상을 관찰해 주세요",
+            }
+        )
+        self._write(self.rules_path, rules)
+        self._write(self.actions_path, actions)
+        ruleset = AblationRuleSetLoader().load(self.rules_path, self.manifest_path)
+
+        action = (
+            AblationActionCatalogLoader()
+            .load(
+                self.actions_path,
+                ruleset,
+                self.manifest_path,
+            )
+            .require("FIXTURE_SELF_CARE")
+        )
+
+        self.assertEqual(DecisionStatus.SELF_CARE, action.status)
+        self.assertEqual("routine", action.urgency)
+
     def test_action_loader_rejects_source_not_declared_by_linked_rule(self) -> None:
         actions = _actions()
         actions["actions"][0]["source_refs"] = ["FIXTURE_DOC_001#unknown"]  # type: ignore[index]

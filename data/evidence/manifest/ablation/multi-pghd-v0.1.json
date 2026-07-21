@@ -1,5 +1,5 @@
 {
-  "manifest_version": "multi-pghd-v0.1-ablation",
+  "manifest_version": "multi-pghd-v0.2-ablation",
   "review": {
     "status": "approved",
     "reviewer": null,
@@ -174,6 +174,49 @@
           "locator": "PDF page 2; author manuscript page 2; Introduction; first paragraph",
           "clinical_scope": "암 환자의 급성 호흡곤란에서 ED 평가가 적절할 수 있음을 논의한 연구 배경 범위"
         }
+      ]
+    },
+    {
+      "document_id": "ASCO-IDSA-FN-2018-FULL",
+      "title": "Outpatient Management of Fever and Neutropenia in Adults Treated for Malignancy: ASCO and IDSA Clinical Practice Guideline Update",
+      "publisher": "American Society of Clinical Oncology and Infectious Diseases Society of America",
+      "version": "JCO-36-14-2018",
+      "published_at": "2018-02-20",
+      "source_url": "https://www.idsociety.org/globalassets/idsa/practice-guidelines/outpatient-management-of-fever-and-neutropenia.pdf",
+      "original_filename": "outpatient-management-of-fever-and-neutropenia.pdf",
+      "sha256": "9303a32b0cf40684129e6045c0b60e51fcab787f663e6b5654e8f14b1431f931",
+      "status": "approved",
+      "storage_permission": "local_only",
+      "registered_by": "medical-review-v0.2",
+      "registered_at": "2026-07-21",
+      "source_locations": [
+        {"location_id": "ASCO-IDSA-FN-2018-FULL#DEFINITIONS", "locator": "PDF page 4; printed page 1446; Methods, definitions of fever and neutropenia", "clinical_scope": "단회 38.3°C 또는 38.0°C 1시간 발열 정의와 ANC 500/µL 기준"},
+        {"location_id": "ASCO-IDSA-FN-2018-FULL#REC-1.1-TRIAGE", "locator": "PDF pages 4-5; printed pages 1446-1447; Clinical Question 1, Recommendation 1.1", "clinical_scope": "FN 초기 평가와 신속한 triage 범위"}
+      ]
+    },
+    {
+      "document_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION",
+      "title": "CareON 발열·감염 임상 검토 v0.2",
+      "publisher": "CareON medical review",
+      "version": "0.2-ablation",
+      "published_at": "2026-07-21",
+      "source_url": "local-medical-review",
+      "original_filename": "clinical-review-v0.2.md",
+      "sha256": "013e115233fe0ae9b90d32276b3148bd00af16cb0f57dd677454aa7a371eceea",
+      "status": "approved",
+      "storage_permission": "local_only",
+      "registered_by": "medical-owner",
+      "registered_at": "2026-07-21",
+      "source_locations": [
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES", "locator": "Section 2", "clinical_scope": "발열 지속·재발·감염 징후·관해유도치료 재평가 규칙"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS", "locator": "Section 3", "clinical_scope": "승인된 고정 조치 문구"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-FEVER", "locator": "Section 4, item 1", "clinical_scope": "호중구감소 환자의 발열 위험 설명"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-INDUCTION", "locator": "Section 4, item 5", "clinical_scope": "관해유도치료 중 외래 계획 재평가 설명"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-REEVALUATION", "locator": "Section 4, item 3", "clinical_scope": "지속·재발 발열 재평가 설명"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-SIGNS", "locator": "Section 4, item 4", "clinical_scope": "함께 보고할 감염 징후 설명"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#FEVER", "locator": "Section 5", "clinical_scope": "주관적 발열 선별과 체온 수치 기준"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#NEUTROPENIA", "locator": "Section 6", "clinical_scope": "ANC 기준과 CBC 유효기간"},
+        {"location_id": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#TESTS", "locator": "Section 7", "clinical_scope": "회귀 검증 요구사항"}
       ]
     }
   ]

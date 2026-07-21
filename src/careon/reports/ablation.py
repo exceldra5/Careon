@@ -244,7 +244,9 @@ def _profile_markdown(profile: SyntheticPatientProfile) -> tuple[str, ...]:
         "neutropenia_from_cancer_therapy": "항암치료 관련 호중구 감소 상태",
         "latest_blood_test_date": "최근 혈액검사일",
         "anc": "절대호중구수(ANC)",
+        "anc_expected_below_500_within_48h": "48시간 이내 ANC 500/µL 미만 감소 예상",
         "platelet": "Platelet",
+        "latest_chemotherapy_date": "최근 항암치료일",
         "discharge_date": "퇴원일",
         "next_outpatient_date": "다음 외래일",
     }

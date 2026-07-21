@@ -124,11 +124,16 @@ def _profile_context(
         referenced_fields=sorted(key for key in values if key != "fixture_id"),
         applied_fields=list(applied_fields),
         notice=(
-            "합성 병원 내원 기록의 명시적 호중구 감소 상태를 이번 판정에 적용했습니다."
+            (
+                "합성 병원 내원 기록의 최근 ANC와 검사일을 검토 기준에 따라 "
+                "이번 판정에 적용했습니다."
+                if "anc" in applied_fields
+                else "합성 병원 내원 기록의 명시적 호중구 감소 상태를 이번 판정에 적용했습니다."
+            )
             if applied_fields
             else (
                 "합성 병원 내원 기록을 대화 문맥으로 참고했습니다. "
-                "수치 검사값은 현재 임상 상태로 자동 변환하지 않습니다."
+                "오래됐거나 단위가 불명확한 검사값은 현재 상태로 변환하지 않습니다."
             )
         ),
     )

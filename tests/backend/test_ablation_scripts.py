@@ -49,7 +49,7 @@ class AblationScriptTests(unittest.TestCase):
                 json.dumps(
                     {
                         "corpus_version": "fixture-corpus-v1-ablation",
-                        "manifest_version": "fever-infection-v0.1-ablation",
+                        "manifest_version": "fever-infection-v0.2-ablation",
                         "sections": [
                             {
                                 "document_id": "ASCO-IDSA-FN-2018",
@@ -97,7 +97,7 @@ class AblationScriptTests(unittest.TestCase):
                 json.dumps(
                     {
                         "corpus_version": "fixture-corpus-v1-ablation",
-                        "manifest_version": "fever-infection-v0.1-ablation",
+                        "manifest_version": "fever-infection-v0.2-ablation",
                         "sections": [
                             {
                                 "document_id": "ASCO-IDSA-FN-2018",

@@ -52,6 +52,7 @@ class Rule:
             DecisionStatus.URGENT_EVALUATION,
             DecisionStatus.CONTACT_CLINICIAN,
             DecisionStatus.NEEDS_INFO,
+            DecisionStatus.SELF_CARE,
         }
         if self.result not in allowed_results:
             raise ValueError("rule result must be a deterministic rule-engine status")
@@ -99,6 +100,7 @@ _SEVERITY = {
     DecisionStatus.URGENT_EVALUATION: 3,
     DecisionStatus.CONTACT_CLINICIAN: 2,
     DecisionStatus.NEEDS_INFO: 1,
+    DecisionStatus.SELF_CARE: 0,
 }
 
 
@@ -165,6 +167,7 @@ class DeterministicRuleEngine:
 
         hits: list[RuleHit] = []
         missing_fields: set[str] = set()
+        incomplete_rules: list[tuple[DecisionStatus, set[str]]] = []
         for rule in candidate_rules:
             missing_for_rule = {
                 field
@@ -173,6 +176,7 @@ class DeterministicRuleEngine:
             }
             if missing_for_rule:
                 missing_fields.update(missing_for_rule)
+                incomplete_rules.append((rule.result, missing_for_rule))
                 continue
             try:
                 matches = all(
@@ -218,6 +222,21 @@ class DeterministicRuleEngine:
                 excluded_rule_ids=excluded_ids,
             )
         if ordered_hits:
+            winner_severity = _SEVERITY[ordered_hits[0].result]
+            higher_risk_missing = {
+                field
+                for result, fields in incomplete_rules
+                if _SEVERITY[result] > winner_severity
+                for field in fields
+            }
+            if higher_risk_missing:
+                return RuleEvaluation(
+                    status=DecisionStatus.NEEDS_INFO,
+                    ruleset_version=ruleset.version,
+                    missing_fields=tuple(sorted(higher_risk_missing)),
+                    candidate_rule_ids=candidate_rule_ids,
+                    excluded_rule_ids=excluded_ids,
+                )
             return self._from_hits(
                 ruleset.version,
                 ordered_hits,

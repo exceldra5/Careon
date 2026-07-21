@@ -32,7 +32,7 @@ LLM은 자연어에서 명시된 사실을 구조화한다. 위험 상태, 행�
 | 다중 PGHD manifest | `data/evidence/manifest/ablation/multi-pghd-v0.1.json` |
 | 재배포 가능한 검토 section | `data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json` |
 | 재배포 보류 로컬 corpus | `data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json` |
-| 로컬 Vector DB | `data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3` |
+| 로컬 Vector DB | `data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3` |
 | 다섯 구성 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-component-full-v0.2.json` |
 | 다섯 구성 smoke 결과 | `data/ablation/results/multi-pghd-ollama-component-smoke-v0.2.json` |
 
@@ -41,7 +41,9 @@ Flutter는 시나리오를 자체 복사하지 않고 backend의 버전·snapsho
 사용하지 않는다. 시나리오의 프로파일은 나이, ELN 위험군, MRD, 이식 여부, 중심정맥관,
 최근 검사일, ANC·platelet 단위, 퇴원일과 다음 외래일을 포함한 완전한 합성 데이터다.
 합성 프로파일에는 치료팀이 명시한 `neutropenia_from_cancer_therapy` boolean도
-포함하며, ANC 수치로부터 이 값을 추론하지 않는다.
+포함한다. 이 값이 없을 때만 단위가 명확하고 날짜 기준으로 72시간 이내임을 보장할 수
+있는 ANC를 사용한다. ANC가 500/µL 미만이거나, 500~1000/µL이면서 48시간 이내
+500/µL 미만 감소 예상이 명시된 경우에만 호중구감소 문맥을 적용한다.
 
 Flutter Web은 이 합성 프로파일을 첫 실행 시 병원 내원 기록 형태로 브라우저 로컬
 캐시에 등록한다. 사용자는 `내 기록` 화면의 `병원 기록` 탭에서 저장된 합성 내원 기록을
@@ -49,8 +51,9 @@ Flutter Web은 이 합성 프로파일을 첫 실행 시 병원 내원 기록 �
 백엔드 SQLite에 고정되며 응답의 `profile_context`, RAG 검색 query와 합성 보고서에
 연결된다. 과거 기록의 수치나 일반 정보는 현재 PGHD를 자동 확정하거나 Rule 입력값으로
 변환하지 않는다.
-예외적으로 명시된 호중구 감소 boolean은 발열 입력이 있는 턴에서만 Rule 문맥으로
-적용하고 `profile_context.applied_fields`에 그 출처를 남긴다.
+예외적으로 명시된 호중구 감소 boolean 또는 위 조건을 만족한 최근 ANC는 발열 입력이
+있는 턴에서만 Rule 문맥으로 적용하고 `profile_context.applied_fields`에 출처를 남긴다.
+오래됐거나 단위가 불명확한 수치는 현재 상태로 간주하지 않는다.
 
 ## 지원 경계
 
@@ -109,7 +112,7 @@ ollama pull qwen3-embedding:0.6b
 ```
 
 기본 index ID는 `CAREON_MULTI_PGHD_V01_ABLATION`, index version은
-`multi-pghd-v0.1-ablation`이다. 각 chunk는 문서 ID·판본·원문 checksum·locator·임상
+`multi-pghd-v0.2-ablation`이다. 각 chunk는 문서 ID·판본·원문 checksum·locator·임상
 영역·연결 Rule·chunk hash·검토 상태를 보존한다. index version이 runtime 기대값과
 다르면 inspector는 검색하지 않고 `configuration_blocked`로 실패한다.
 

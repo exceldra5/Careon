@@ -40,9 +40,9 @@ class AppSettings:
     external_llm_api_key: str | None = field(default=None, repr=False)
     ablation_inspector_enabled: bool = False
     ablation_demo_enabled: bool = False
-    ablation_vector_database: Path = Path("data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3")
+    ablation_vector_database: Path = Path("data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3")
     ablation_vector_index_id: str = "CAREON_MULTI_PGHD_V01_ABLATION"
-    ablation_vector_index_version: str = "multi-pghd-v0.1-ablation"
+    ablation_vector_index_version: str = "multi-pghd-v0.2-ablation"
     ablation_embedding_provider: str = "ollama"
     ablation_embedding_dimensions: int = 384
     ablation_embedding_model: str = "qwen3-embedding:0.6b"
@@ -91,7 +91,7 @@ class AppSettings:
             ablation_vector_database=Path(
                 os.getenv(
                     "CAREON_ABLATION_VECTOR_DATABASE",
-                    "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3",
+                    "data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3",
                 )
             ),
             ablation_vector_index_id=os.getenv(
@@ -100,7 +100,7 @@ class AppSettings:
             ),
             ablation_vector_index_version=os.getenv(
                 "CAREON_ABLATION_VECTOR_INDEX_VERSION",
-                "multi-pghd-v0.1-ablation",
+                "multi-pghd-v0.2-ablation",
             ),
             ablation_embedding_provider=embedding_provider,
             ablation_embedding_dimensions=embedding_dimensions,

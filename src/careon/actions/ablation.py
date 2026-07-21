@@ -16,10 +16,11 @@ from careon.artifacts.ablation import (
 )
 from careon.rules.engine import RuleSet
 
-ActionUrgency = Literal["immediate", "prompt"]
+ActionUrgency = Literal["immediate", "prompt", "routine"]
 _ACTION_STATUSES = {
     DecisionStatus.URGENT_EVALUATION,
     DecisionStatus.CONTACT_CLINICIAN,
+    DecisionStatus.SELF_CARE,
 }
 
 
@@ -116,7 +117,7 @@ class AblationActionCatalogLoader:
         if status not in _ACTION_STATUSES or any(rule.result != status for rule in rules):
             raise AblationArtifactError(f"fixed action status does not match rule: {message_id}")
         urgency = required_string(payload, "urgency")
-        if urgency not in {"immediate", "prompt"}:
+        if urgency not in {"immediate", "prompt", "routine"}:
             raise AblationArtifactError(f"fixed action urgency is invalid: {message_id}")
 
         steps = self._string_tuple(payload.get("steps"), "steps", message_id)

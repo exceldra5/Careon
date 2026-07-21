@@ -5,7 +5,13 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from careon.api.ablation_contracts import FollowUpQuestionContract
+from careon.api.ablation_contracts import (
+    AblationActionContract,
+    AblationMessageResponse,
+    AblationPatientInformationContract,
+    AblationTimelineEntryContract,
+    FollowUpQuestionContract,
+)
 from careon.api.contracts import (
     ActionContract,
     DecisionStatus,
@@ -16,6 +22,56 @@ from careon.api.contracts import (
 
 
 class ApiContractTests(unittest.TestCase):
+    def _self_care_response(self, **updates: object) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "execution_mode": "ablation",
+            "synthetic": True,
+            "trace_id": uuid4(),
+            "status": DecisionStatus.SELF_CARE,
+            "extraction": None,
+            "missing_fields": [],
+            "candidate_rule_ids": ["FIXTURE_SELF_CARE"],
+            "excluded_rule_ids": [],
+            "rule_hits": [],
+            "timeline_entry": AblationTimelineEntryContract(
+                observed_at="2026-07-21T00:00:00Z",
+                original_text="합성 경증 증상",
+                structured_pghd={"fixture_signal": True},
+                explicit_measurements=[],
+                certainty="confirmed",
+                rule_hits=[],
+                status=DecisionStatus.SELF_CARE,
+                versions={"rules": "fixture-v1-ablation"},
+            ),
+            "action": AblationActionContract(
+                message_id="FIXTURE_SELF_CARE",
+                urgency="routine",
+                title="근거에 따라 증상을 관찰해 주세요",
+                steps=["변화를 기록해 주세요."],
+                source_refs=["FIXTURE_DOC#section-a"],
+            ),
+            "patient_information": [
+                AblationPatientInformationContract(
+                    information_id="FIXTURE_INFO",
+                    title="증상 관찰 방법",
+                    body="검토된 합성 근거 안내입니다.",
+                    source_ref="FIXTURE_DOC#section-a",
+                    document_title="Fixture evidence",
+                    locator="FIXTURE_DOC#section-a",
+                )
+            ],
+            "handoff_report": None,
+            "retrieval_status": "grounded",
+            "matches": [],
+            "abstention_reason": None,
+            "versions": {"rules": "fixture-v1-ablation"},
+            "assistant_message": "근거에 따라 증상을 관찰해 주세요",
+            "follow_up_question": None,
+            "notice": "Synthetic fixture only",
+        }
+        payload.update(updates)
+        return payload
+
     def test_follow_up_contract_accepts_zero_to_ten_scale(self) -> None:
         question = FollowUpQuestionContract(
             field="fatigue_score",
@@ -89,6 +145,17 @@ class ApiContractTests(unittest.TestCase):
         status_schema = schema["$defs"]["DecisionStatus"]
 
         self.assertIn("configuration_blocked", status_schema["enum"])
+
+    def test_self_care_requires_fixed_action_and_grounded_patient_information(self) -> None:
+        response = AblationMessageResponse.model_validate(self._self_care_response())
+
+        self.assertEqual(DecisionStatus.SELF_CARE, response.status)
+        self.assertEqual("routine", response.action.urgency)  # type: ignore[union-attr]
+        self.assertEqual(1, len(response.patient_information))
+        self.assertIsNone(response.handoff_report)
+
+        with self.assertRaisesRegex(ValidationError, "self_care"):
+            AblationMessageResponse.model_validate(self._self_care_response(patient_information=[]))
 
 
 if __name__ == "__main__":

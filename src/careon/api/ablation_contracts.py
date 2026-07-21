@@ -32,16 +32,23 @@ class FeverInfectionExtractionContract(StrictContract):
     symptom_onset_text: str | None = Field(default=None, max_length=200)
     symptom_duration_text: str | None = Field(default=None, max_length=200)
     reported_temperature_celsius: float | None
+    fever_at_least_38_c_for_one_hour: bool | None = None
     fever_present: bool | None
     neutropenia_from_cancer_therapy: bool | None
     outpatient_febrile_neutropenia_treatment: bool | None
     no_defervescence_after_2_to_3_days: bool | None
+    fever_persistent_or_worsening: bool | None = None
     fever_recurrence_after_defervescence: bool | None
     new_infection_signs_present: bool | None
     induction_therapy_for_acute_leukemia: bool | None
     outpatient_management_planned: bool | None
     dyspnea_present: bool | None
     cough_present: bool | None
+    sore_throat_present: bool | None = None
+    dysuria_present: bool | None = None
+    perianal_pain_present: bool | None = None
+    skin_redness_or_lesion_present: bool | None = None
+    antipyretic_taken: bool | None = None
     epistaxis_present: bool | None
     gingival_bleeding_present: bool | None
     increased_bruising_present: bool | None
@@ -77,12 +84,12 @@ class AblationMatchContract(StrictContract):
 class FollowUpQuestionContract(StrictContract):
     field: str = Field(min_length=1)
     text: str = Field(min_length=1, max_length=500)
-    answer_type: Literal["yes_no", "scale_0_10"]
+    answer_type: Literal["yes_no", "scale_0_10", "temperature_celsius"]
 
 
 class AblationActionContract(StrictContract):
     message_id: str = Field(min_length=1)
-    urgency: Literal["immediate", "prompt"]
+    urgency: Literal["immediate", "prompt", "routine"]
     title: str = Field(min_length=1, max_length=500)
     steps: list[str] = Field(min_length=1)
     source_refs: list[str] = Field(min_length=1)
@@ -188,17 +195,26 @@ class AblationMessageResponse(StrictContract):
         action_statuses = {
             DecisionStatus.URGENT_EVALUATION,
             DecisionStatus.CONTACT_CLINICIAN,
+            DecisionStatus.SELF_CARE,
+        }
+        handoff_statuses = {
+            DecisionStatus.URGENT_EVALUATION,
+            DecisionStatus.CONTACT_CLINICIAN,
         }
         if self.status in action_statuses and self.action is None:
             raise ValueError("rule action status requires a fixed action")
         if self.status not in action_statuses and self.action is not None:
             raise ValueError("fixed action requires a rule action status")
-        if self.status in action_statuses and self.handoff_report is None:
+        if self.status in handoff_statuses and self.handoff_report is None:
             raise ValueError("rule action status requires a handoff report")
-        if self.status not in action_statuses and self.handoff_report is not None:
+        if self.status not in handoff_statuses and self.handoff_report is not None:
             raise ValueError("handoff report requires a rule action status")
         if self.patient_information and self.retrieval_status != "grounded":
             raise ValueError("patient information requires grounded retrieval")
+        if self.status == DecisionStatus.SELF_CARE and (
+            self.retrieval_status != "grounded" or not self.patient_information
+        ):
+            raise ValueError("self_care requires grounded patient information")
         return self
 
 

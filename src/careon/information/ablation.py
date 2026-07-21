@@ -68,6 +68,7 @@ class AblationPatientInformationCatalog:
         entries_by_ref = {entry.source_ref: entry for entry in self.entries}
         selected: list[AblationPatientInformationView] = []
         seen: set[str] = set()
+        seen_titles: set[str] = set()
         for match in matches:
             if match.review_status != "approved":
                 continue
@@ -75,6 +76,8 @@ class AblationPatientInformationCatalog:
                 continue
             entry = entries_by_ref.get(match.locator)
             if entry is None:
+                continue
+            if entry.title in seen_titles:
                 continue
             selected.append(
                 AblationPatientInformationView(
@@ -87,6 +90,7 @@ class AblationPatientInformationCatalog:
                 )
             )
             seen.add(match.locator)
+            seen_titles.add(entry.title)
             if len(selected) == max_items:
                 break
         return tuple(selected)

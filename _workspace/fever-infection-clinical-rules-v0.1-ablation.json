@@ -1,5 +1,5 @@
 {
-  "ruleset_version": "fever-infection-v0.1-ablation",
+  "ruleset_version": "fever-infection-v0.2-ablation",
   "review": {
     "status": "approved",
     "reviewer": null,
@@ -8,7 +8,7 @@
   "rules": [
     {
       "id": "FN_FEVER_NEUTROPENIA_EVALUATION",
-      "version": "0.1-ablation",
+      "version": "0.2-ablation",
       "status": "approved",
       "required_fields": [
         "fever_present",
@@ -20,14 +20,14 @@
           "operator": "eq",
           "value": true,
           "unit": null,
-          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+          "source_ref": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#FEVER"
         },
         {
           "field": "neutropenia_from_cancer_therapy",
           "operator": "eq",
           "value": true,
           "unit": null,
-          "source_ref": "ASCO-IDSA-FN-2018#REC-1.1"
+          "source_ref": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#NEUTROPENIA"
         }
       ],
       "priority": 100,
@@ -35,16 +35,20 @@
       "fixed_message_id": "FN_URGENT_EVALUATION_ABLATION",
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-1.1",
-        "ASCO-IDSA-FN-2018#REC-4.1"
+        "ASCO-IDSA-FN-2018#REC-4.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#FEVER",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#NEUTROPENIA",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-FEVER"
       ]
     },
     {
       "id": "FN_OUTPATIENT_PERSISTENT_FEVER",
-      "version": "0.1-ablation",
+      "version": "0.2-ablation",
       "status": "approved",
       "required_fields": [
         "outpatient_febrile_neutropenia_treatment",
-        "no_defervescence_after_2_to_3_days"
+        "fever_persistent_or_worsening"
       ],
       "conditions": [
         {
@@ -52,26 +56,28 @@
           "operator": "eq",
           "value": true,
           "unit": null,
-          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+          "source_ref": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES"
         },
         {
-          "field": "no_defervescence_after_2_to_3_days",
+          "field": "fever_persistent_or_worsening",
           "operator": "eq",
           "value": true,
           "unit": null,
-          "source_ref": "ASCO-IDSA-FN-2018#REC-6.1"
+          "source_ref": "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES"
         }
       ],
       "priority": 110,
       "result": "urgent_evaluation",
       "fixed_message_id": "FN_PERSISTENT_FEVER_URGENT_EVALUATION_ABLATION",
       "source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-REEVALUATION"
       ]
     },
     {
       "id": "FN_OUTPATIENT_FEVER_RECURRENCE",
-      "version": "0.1-ablation",
+      "version": "0.2-ablation",
       "status": "approved",
       "required_fields": [
         "outpatient_febrile_neutropenia_treatment",
@@ -97,12 +103,15 @@
       "result": "urgent_evaluation",
       "fixed_message_id": "FN_RECURRENCE_URGENT_EVALUATION_ABLATION",
       "source_refs": [
-        "ASCO-IDSA-FN-2018#REC-6.1"
+        "ASCO-IDSA-FN-2018#REC-6.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-REEVALUATION"
       ]
     },
     {
       "id": "FN_OUTPATIENT_NEW_INFECTION_SIGNS",
-      "version": "0.1-ablation",
+      "version": "0.2-ablation",
       "status": "approved",
       "required_fields": [
         "outpatient_febrile_neutropenia_treatment",
@@ -129,12 +138,15 @@
       "fixed_message_id": "FN_NEW_INFECTION_SIGNS_URGENT_EVALUATION_ABLATION",
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-6.1",
-        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS"
+        "ELN-AML-2022#TABLE-4-INFECTION-SIGNS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-SIGNS"
       ]
     },
     {
       "id": "FN_ACUTE_LEUKEMIA_INDUCTION_OUTPATIENT_REVIEW",
-      "version": "0.1-ablation",
+      "version": "0.2-ablation",
       "status": "approved",
       "required_fields": [
         "fever_present",
@@ -178,7 +190,10 @@
       "source_refs": [
         "ASCO-IDSA-FN-2018#REC-1.1",
         "ASCO-IDSA-FN-2018#REC-2.1",
-        "ASCO-IDSA-FN-2018#REC-4.1"
+        "ASCO-IDSA-FN-2018#REC-4.1",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#RULES",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#ACTIONS",
+        "CAREON-MEDICAL-REVIEW-FEVER-INFECTION#PATIENT-INFO-INDUCTION"
       ]
     }
   ]
