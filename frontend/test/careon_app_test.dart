@@ -422,7 +422,13 @@ void main() {
       expect(find.text('문진 종료'), findsNothing);
       expect(find.text('새 증상 입력'), findsNothing);
       expect(find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'), findsOneWidget);
-      expect(find.text('예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로'), findsOneWidget);
+      expect(
+        find.text(
+          '아직 확인하지 않은 변화 예: 평소보다 높은 체온 또는 측정한 체온, '
+          '숨이 참, 코피·잇몸 출혈·혈뇨·혈변, 반복되는 구토, 가슴 두근거림',
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('model_unavailable'), findsNothing);
 
       await tester.enterText(

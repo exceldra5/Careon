@@ -5,6 +5,7 @@ import 'package:careon_web/src/demo_scenarios.dart';
 import 'package:careon_web/src/local_cache.dart';
 import 'package:careon_web/src/models/ablation_demo.dart';
 import 'package:careon_web/src/models/message_response.dart';
+import 'package:careon_web/src/submission_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -519,6 +520,26 @@ Map<String, Object?> _ruleHitJson() => _baseJson(
 );
 
 void main() {
+  test(
+    'additional symptom examples exclude recorded symptoms and follow safety priority',
+    () {
+      final extraction = AblationExtraction.fromJson(<String, Object?>{
+        ..._emptyExtractionJson(),
+        'diarrhea_present': true,
+        'nausea_present': true,
+        'fatigue_score': 7,
+      });
+
+      expect(additionalSymptomExamples(extraction), <String>[
+        '평소보다 높은 체온 또는 측정한 체온',
+        '숨이 참',
+        '코피·잇몸 출혈·혈뇨·혈변',
+        '반복되는 구토',
+        '가슴 두근거림',
+      ]);
+    },
+  );
+
   test('parses a zero-to-ten follow-up question', () {
     final question = FollowUpQuestion.fromJson(<String, Object?>{
       'field': 'fatigue_score',
@@ -588,7 +609,14 @@ void main() {
       expect(find.text('기록 완료 · 안전 규칙 검토 대기'), findsOneWidget);
       expect(find.text('현재 내용 확인 완료'), findsOneWidget);
       expect(find.text('다른 증상이나 변화가 있다면 같은 대화에서 계속 알려 주세요.'), findsOneWidget);
-      expect(find.text('예: 구역감, 설사, 숨이 참, 멍이나 출혈, 심한 피로'), findsOneWidget);
+      expect(
+        find.text(
+          '아직 확인하지 않은 변화 예: 평소보다 높은 체온 또는 측정한 체온, '
+          '코피·잇몸 출혈·혈뇨·혈변, 반복되는 구토, 가슴 두근거림, '
+          '입안 통증이나 구강 궤양',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('새 증상 입력'), findsNothing);
       expect(find.textContaining('호중구 감소'), findsNothing);
       expect(find.textContaining('근거에서 확인한 정보'), findsNothing);
