@@ -113,6 +113,8 @@ class MultiPghdEvaluationReport:
         "single-pass structured extraction per scenario.",
         "CareON runs the production-like longitudinal conversation path, so its delta "
         "includes dialogue state, follow-up handling, normalization, safety control, and reporting.",
+        "Latency is recorded for diagnostics but is not a comparable metric because "
+        "structured generations are memoized across variants.",
         "Compare a metric only when it is listed in that variant's applicable_metrics.",
     )
     disclaimer: str = (
@@ -392,7 +394,7 @@ _VARIANT_COMPONENTS: dict[MultiPghdVariant, tuple[str, ...]] = {
     ),
 }
 
-_EXTRACTION_METRICS = ("extraction_exact_rate", "average_latency_ms")
+_EXTRACTION_METRICS = ("extraction_exact_rate",)
 _RULE_METRICS = (
     "rule_status_exact_rate",
     "rule_id_exact_rate",
