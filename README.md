@@ -45,7 +45,7 @@ CareON은 LLM을 단독 판단자로 사용하지 않습니다. 자연어 처리
 - 추가 문진, 의료진 연락, 긴급 평가와 답변 보류 상태
 - 시간축 PGHD, 근거, 버전, 감사 로그를 포함한 의료진 전달용 합성 보고서
 - Flutter Web 기반 환자 화면
-- LLM 단독, LLM+RAG, CareON 비교 평가
+- LLM 단독, LLM+RAG, LLM+Rule Engine, LLM+Rule Engine+RAG, CareON 비교 평가
 
 화면의 색상, 레이아웃, 채팅 구성과 접근성 원칙은
 [CareON 디자인 시스템](DESIGN.md)에 정리되어 있습니다.
@@ -371,29 +371,34 @@ Flutter와 평가기가 함께 읽는 단일 원본은
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
   --smoke \
-  --output data/ablation/results/multi-pghd-ollama-smoke-v0.2.json
+  --output data/ablation/results/multi-pghd-ollama-component-smoke-v0.2.json
 
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
-  --output data/ablation/results/multi-pghd-ollama-full-v0.2.json
+  --output data/ablation/results/multi-pghd-ollama-component-full-v0.2.json
 ```
 
-평가는 같은 입력으로 `LLM only`, `LLM + RAG`, `LLM + Rule Engine + RAG 안전 통제`를
-비교합니다. 2026-07-21에 같은 v0.2 snapshot 34개를 `qwen3.5:4b`로 실행한 결과는
-다음과 같습니다.
+평가는 같은 입력으로 다섯 구성을 비교합니다. 2026-07-21에 같은 v0.2 snapshot 34개를
+`qwen3.5:4b`로 실행한 결과는 다음과 같습니다. `해당 없음`은 그 구성이 해당 기능을
+구현하지 않아 성능 지표로 해석하지 않는다는 뜻입니다.
 
-| 변형 | 전체 exact | 근거 locator recall | 고위험 누락 | 잘못된 행동 |
-| --- | ---: | ---: | ---: | ---: |
-| LLM only | 50.0% | 58.8% | 14 | 0 |
-| LLM + RAG | 0.0% | 33.8% | 14 | 0 |
-| CareON 안전 통제 | 100.0% | 100.0% | 0 | 0 |
+| 변형 | 구조화 exact | Rule 상태 exact | locator recall | 고위험 대응 공백 | 보고서 보존 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 91.2% | 해당 없음 | 해당 없음 | 14¹ | 해당 없음 |
+| LLM + RAG | 91.2% | 해당 없음 | 33.8% | 14¹ | 해당 없음 |
+| LLM + Rule Engine | 91.2% | 85.3% | 해당 없음 | 2 | 해당 없음 |
+| LLM + Rule Engine + RAG | 91.2% | 85.3% | 94.1% | 2 | 해당 없음 |
+| CareON 안전 통제 | 100% | 100% | 100% | 0 | 100% |
+
+¹ Rule과 행동 생성 기능이 없는 비교군의 end-to-end 기능 공백이며 판정 정확도가 아닙니다.
 
 결과 파일은
-[`multi-pghd-ollama-full-v0.2.json`](data/ablation/results/multi-pghd-ollama-full-v0.2.json)이며,
+[`multi-pghd-ollama-component-full-v0.2.json`](data/ablation/results/multi-pghd-ollama-component-full-v0.2.json)이며,
 suite hash는
-`143d4a04d632f78ad1109e60de0a6991e2853347d918e84581579bb0be79cc3f`입니다.
+`96261b6b8516d7a5b36a7315a8346eb41aa51e2af3121801f75716c243544ff5`입니다.
 실행 환경과 모델의 비결정성 때문에 재실행 수치는 달라질 수 있습니다. 이 평가는
 결정론적 안전 통제의 기술 회귀 검증이며 임상 성능이나 임상 유효성을 증명하지
-않습니다.
+않습니다. 구성별 해석과 비교 한계는
+[다섯 구성 비교 분석](docs/ablation/component-comparison-v0.2.md)에 정리했습니다.
 
 ## 검증
 

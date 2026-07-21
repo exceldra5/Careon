@@ -32,7 +32,7 @@ CareON의 첫 번째 결과물은 AML 퇴원 환자의 자유서술 증상을 �
 - 정보 또는 근거 부족 시 답변 보류
 - 세션별 감사 로그
 - Flutter Web 환자 화면
-- GPT/LLM 단독, LLM+RAG, CareON 비교 평가
+- GPT/LLM 단독, LLM+RAG, LLM+Rule Engine, LLM+Rule Engine+RAG, CareON 비교 평가
 
 ### MVP 제외
 
@@ -399,9 +399,14 @@ source_refs: []
 
 1. LLM 단독
 2. LLM + 승인 문서 RAG
-3. CareON 전체 시스템
+3. LLM + 결정론적 Rule Engine
+4. LLM + 결정론적 Rule Engine + 승인 문서 RAG
+5. CareON 전체 시스템
 
-세 비교군은 같은 모델, 같은 scenario snapshot, 같은 평가 규칙을 사용한다.
+다섯 비교군은 같은 모델, 같은 scenario snapshot, 같은 평가 규칙을 사용한다. 앞의
+네 비교군은 같은 구조화 결과를 공유해 Rule Engine과 RAG의 증분 기여를 분리한다.
+CareON 전체는 다중 턴 상태, 추가 문진, 안전 통제와 보고서를 포함한 실제 런타임 경로로
+평가하고 그 결합 효과를 단일 구성요소 효과와 구분한다.
 
 #### 평가 항목
 

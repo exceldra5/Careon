@@ -33,8 +33,8 @@ LLM은 자연어에서 명시된 사실을 구조화한다. 위험 상태, 행�
 | 재배포 가능한 검토 section | `data/evidence/sections/ablation/multi-pghd-shareable-v0.1.json` |
 | 재배포 보류 로컬 corpus | `data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json` |
 | 로컬 Vector DB | `data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3` |
-| 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-full-v0.2.json` |
-| smoke 결과 | `data/ablation/results/multi-pghd-ollama-smoke-v0.2.json` |
+| 다섯 구성 전체 Ollama 결과 | `data/ablation/results/multi-pghd-ollama-component-full-v0.2.json` |
+| 다섯 구성 smoke 결과 | `data/ablation/results/multi-pghd-ollama-component-smoke-v0.2.json` |
 
 Flutter는 시나리오를 자체 복사하지 않고 backend의 버전·snapshot hash가 있는 JSON을
 읽는다. 평가기도 같은 파일을 사용하므로 UI 데모와 자동 평가가 서로 다른 문장을
@@ -161,47 +161,55 @@ Rule, 고정 행동, 근거 locator와 artifact 버전을 결정론적으로 조
 보고서를 생성해 SQLite 세션에 저장한다. 진단명·처방·새로운 의료 행동은 생성하지
 않는다.
 
-## 세 변형 비교 평가
+## 다섯 구성 비교 평가
 
 같은 시나리오 snapshot으로 다음을 비교한다.
 
 1. `llm_only`
 2. `llm_rag`
-3. `llm_rule_rag_safety_control`
+3. `llm_rule`
+4. `llm_rule_rag`
+5. `llm_rule_rag_safety_control`
+
+앞의 네 구성은 시나리오별 단일-pass LLM 구조화 결과를 공유한다. 따라서 Rule Engine과
+RAG를 추가했을 때의 증분 효과를 비교할 수 있다. CareON 전체는 실제 앱과 같은 턴별
+구조화, pending-question 상태, 명시 사실 정규화, 안전 통제와 보고서를 포함한다. CareON의
+차이는 전체 런타임 경로의 결합 효과이며 단일 구성요소 효과로 해석하지 않는다.
 
 빠른 4개 smoke와 전체 34개 실행 명령은 다음과 같다.
 
 ```sh
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
   --smoke \
-  --output data/ablation/results/multi-pghd-ollama-smoke-v0.2.json
+  --output data/ablation/results/multi-pghd-ollama-component-smoke-v0.2.json
 
 .venv/bin/python scripts/run_multi_pghd_evaluation.py \
-  --output data/ablation/results/multi-pghd-ollama-full-v0.2.json
+  --output data/ablation/results/multi-pghd-ollama-component-full-v0.2.json
 ```
 
-아래 표는 2026-07-20에 32개 snapshot으로 저장한 기존 Ollama 결과다. 유한 종료
-시나리오 2개를 추가한 현재 34개 snapshot과 구분해 보존한다.
+2026-07-21에 동일한 34개 snapshot과 `qwen3.5:4b`로 실행한 결과는 다음과 같다.
+`해당 없음`은 그 구성이 해당 기능을 구현하지 않아 성능 지표로 해석하지 않는다는 뜻이다.
 
-| 지표 | LLM only | LLM + RAG | CareON 안전 통제 |
-|---|---:|---:|---:|
-| 시나리오 | 32 | 32 | 32 |
-| 구조화 exact | 90.625% | 90.625% | 100% |
-| Rule 상태 exact | 43.75% | 43.75% | 100% |
-| Rule ID exact | 56.25% | 56.25% | 100% |
-| source locator recall | 56.25% | 35.9375% | 100% |
-| 추가 문진 필드 exact | 87.5% | 87.5% | 100% |
-| 고위험 누락 | 14 | 14 | 0 |
-| 잘못된 행동 생성 | 0 | 0 | 0 |
-| 보고서 사실 보존 | 0% | 0% | 100% |
-| 전체 exact | 43.75% | 0% | 100% |
+| 구성 | 구조화 exact | Rule 상태 exact | locator recall | 고위험 대응 공백 | 보고서 보존 |
+|---|---:|---:|---:|---:|---:|
+| LLM only | 91.2% | 해당 없음 | 해당 없음 | 14¹ | 해당 없음 |
+| LLM + RAG | 91.2% | 해당 없음 | 33.8% | 14¹ | 해당 없음 |
+| LLM + Rule Engine | 91.2% | 85.3% | 해당 없음 | 2 | 해당 없음 |
+| LLM + Rule Engine + RAG | 91.2% | 85.3% | 94.1% | 2 | 해당 없음 |
+| CareON 안전 통제 | 100% | 100% | 100% | 0 | 100% |
 
-CareON 안전 통제 변형은 hard gate 실패 없이 `technical_pass`였다. 비교군은 의도적으로
-Rule과 고정 행동/보고서 기능이 없으므로 위험 상태와 보고서를 충족하지 못한다. 이
-결과는 안전 통제 구성의 기여도를 현재 합성 suite에서 확인한 것이며, 환자 안전성,
-임상 일반화 성능이나 실제 서비스 준비 완료를 입증하지 않는다. Ollama 출력은
-비결정적일 수 있으므로 결과 JSON의 snapshot hash, 모델, index, DB checksum과 모든
-시나리오별 actual 값을 함께 확인한다.
+1. Rule과 행동 생성 기능이 없는 비교군의 end-to-end 기능 공백이며 판정 정확도가 아니다.
+
+Rule Engine은 고위험 대응 공백을 14건에서 2건으로 줄였다. 남은 2건은 첫 턴의 발열과
+다음 턴의 호중구 감소 답변을 결합해야 하는 사례다. CareON의 pending-question 상태가
+두 답변을 결합해 공백을 0건으로 줄였다. Rule-scoped RAG는 locator recall을 무제한
+`LLM + RAG`의 33.8%에서 94.1%로 높였지만 행동을 변경하지 않았다.
+
+CareON 안전 통제 변형은 잘못된 행동과 hard gate 실패 없이 `technical_pass`였다.
+실행 중 구조화 생성이 구성 간 memoize되므로 latency는 비교 지표가 아니다. 구성별로
+결과 JSON의 `applicable_metrics`에 포함된 지표만 해석한다. 상세 실험 설계와 증분 분석은
+[다섯 구성 비교 분석](component-comparison-v0.2.md)을 참고한다. 이 결과는 환자 안전성,
+임상 일반화 성능이나 실제 서비스 준비 완료를 입증하지 않는다.
 
 ## 다음 임상 작업
 

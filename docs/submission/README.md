@@ -12,6 +12,7 @@ PPT 파일과 녹화 영상 자체는 포함하지 않으며, 모든 장면은 �
 | 여러 상황 보조 영상 | [영상 녹화용 사용자 시나리오 10선](video_recording_scenarios_10.md) | 필요한 안전 기능별 촬영 카드 선택 |
 | 화면별 구두 설명 | [화면별 녹화·구두 설명 가이드](screen_narration_guide.md) | 각 화면의 핵심 메시지와 금지 표현 확인 |
 | 발표자료 제작 | [발표자료 제작 계획과 슬라이드별 대본](presentation_plan_and_slide_script.md) | 슬라이드 내용·화면 캡처·발표자 노트 작성 |
+| Google Slides 생성 | [Google Slides Gemini용 슬라이드별 프롬프트](gemini_google_slides_prompts.md) | Gemini에서 본편 13장과 부록을 한 장씩 생성 |
 
 ## 권장 제출 준비 순서
 

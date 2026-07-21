@@ -68,6 +68,16 @@ keeps the same session instead of presenting `문진 종료`. Technical Rule dia
 available only in developer mode. This focused check does not replace a full 34-case
 evaluation snapshot.
 
+The 2026-07-21 five-configuration full run subsequently evaluated the same immutable
+34-case snapshot with LLM only, LLM+RAG, LLM+Rule, LLM+Rule+RAG, and CareON full.
+The first four variants shared one cached single-pass extraction per scenario. Rule Engine
+reduced the high-risk end-to-end gap from 14 to 2; Rule-scoped RAG reached 94.1% locator
+recall; and the CareON longitudinal path resolved the two remaining multi-turn cases with
+zero high-risk misses and zero hard-gate failures. The result file records applicable metrics
+per variant so absent capabilities are not presented as accuracy scores. Latency is excluded
+from comparison because of cross-variant memoization. This remains technical regression
+evidence, not clinical validation.
+
 The same Chrome session was verified with `두통이 있어` followed by `열이 39도예요`.
 The first turn displayed the scoped redirection without Rule or RAG output, and the second
 turn retained the conversation then requested the reviewed neutropenia field. No console

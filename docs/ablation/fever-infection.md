@@ -6,7 +6,7 @@
 activation 조건은 변경하지 않는다.
 
 이 문서는 초기 발열·감염 slice의 세부 계약을 보존한다. 현재 다중 PGHD 시나리오,
-기본 Vector DB와 3개 구성의 실제 Ollama 평가는
+기본 Vector DB와 5개 구성의 실제 Ollama 평가는
 [다중 PGHD 안전 통제 Ablation 가이드](multi-pghd.md)를 기준으로 한다.
 
 ## 포함된 실험 구성
@@ -245,5 +245,6 @@ embedding 준비 후 다음 명령으로 같은 case를 비교한다.
 ## 현재 통합 비교군
 
 현재 다중 PGHD 실행기는 동일한 34개 scenario snapshot에서 `LLM only`, `LLM + RAG`,
-`LLM + Rule Engine + RAG 안전 통제`를 비교한다. 실행법과 저장된 실제 Ollama 결과는
+`LLM + Rule Engine`, `LLM + Rule Engine + RAG`, CareON 전체 안전 통제를 비교한다.
+실행법과 저장된 실제 Ollama 결과는
 [다중 PGHD 안전 통제 Ablation 가이드](multi-pghd.md)를 참고한다.
