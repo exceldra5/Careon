@@ -301,6 +301,22 @@ class AblationDemoProcessorTests(unittest.TestCase):
                 )
                 self.assertEqual([], searcher.queries)
 
+    def test_user_interface_mixed_fever_suggestion_keeps_both_domains(self) -> None:
+        processor, searcher = _processor({})
+
+        result = processor.process("열과 함께 기침이 있어요", trace_id=uuid4())
+
+        assert result.extraction is not None
+        self.assertTrue(result.extraction.fever_present)
+        self.assertTrue(result.extraction.cough_present)
+        self.assertEqual(DecisionStatus.NEEDS_INFO, result.status)
+        assert result.follow_up_question is not None
+        self.assertEqual(
+            "neutropenia_from_cancer_therapy",
+            result.follow_up_question.field,
+        )
+        self.assertEqual([], searcher.queries)
+
     def test_negated_subjective_temperature_elevation_does_not_trigger_fever(
         self,
     ) -> None:
