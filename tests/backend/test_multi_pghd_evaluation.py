@@ -145,6 +145,15 @@ class MultiPghdEvaluationTests(unittest.TestCase):
             "source_locator_recall",
             variants[MultiPghdVariant.LLM_RULE].applicable_metrics,
         )
+        self.assertTrue(
+            all(
+                "average_latency_ms" not in item.applicable_metrics
+                for item in report.variants
+            )
+        )
+        self.assertTrue(
+            any("latency" in note.lower() for note in report.comparison_notes)
+        )
         self.assertTrue(report.comparison_notes)
 
     def test_careon_urgent_downgrade_is_a_hard_gate_failure(self) -> None:
