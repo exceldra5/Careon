@@ -1414,9 +1414,9 @@ class _WelcomeSuggestions extends StatelessWidget {
   final ValueChanged<String> onSelected;
 
   static const _suggestions = <String>[
-    '열이 39도예요',
+    '체온이 평소보다 높아요',
     '열이 내렸다가 다시 났어요',
-    '열이 나고 기침이 있어요',
+    '열과 함께 기침이 있어요',
   ];
 
   @override
@@ -1826,25 +1826,28 @@ class _PatientInformationSection extends StatelessWidget {
           const SizedBox(height: 4),
           Text(item.body),
           const SizedBox(height: 5),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: EdgeInsets.zero,
-            title: const Text(
-              '검토된 의료 근거를 참고했습니다',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '${item.documentTitle} · ${item.locator}',
-                  style: const TextStyle(
-                    color: Color(0xFF5F6368),
-                    fontSize: 12,
+          Material(
+            color: Colors.transparent,
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: const Text(
+                '검토된 의료 근거를 참고했습니다',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${item.documentTitle} · ${item.locator}',
+                    style: const TextStyle(
+                      color: Color(0xFF5F6368),
+                      fontSize: 12,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (item != items.last) const Divider(height: 22),
         ],

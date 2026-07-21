@@ -628,7 +628,7 @@ void main() {
     await tester.pumpWidget(CareonApp(demoApi: api));
 
     expect(find.textContaining('어떤 증상이나 변화가 있었는지'), findsOneWidget);
-    expect(find.text('합성 테스트 모드'), findsOneWidget);
+    expect(find.text('CareON은 의료진의 진단이나 치료를 대신하지 않습니다.'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const ValueKey('message-input')),
@@ -673,8 +673,12 @@ void main() {
   testWidgets(
     'loads shared scenarios from the API and advances scripted messages',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final api = FakeConversationApi();
-      await tester.pumpWidget(CareonApp(demoApi: api));
+      await tester.pumpWidget(
+        CareonApp(demoApi: api, enableDeveloperTools: true),
+      );
 
       await tester.tap(find.byTooltip('테스트 시나리오'));
       await tester.pumpAndSettle();
@@ -728,15 +732,21 @@ void main() {
     await tester.tap(find.byTooltip('메시지 보내기'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('보고서 보기'));
+    await tester.tap(find.text('요약 보기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('의료진 전달용 합성 요약'), findsOneWidget);
-    expect(find.textContaining('# 의료진 전달용 합성 요약'), findsOneWidget);
-    expect(find.text('Markdown 저장'), findsOneWidget);
-    expect(find.text('인쇄/PDF'), findsOneWidget);
+    expect(find.text('의료진 전달용 요약'), findsOneWidget);
+    expect(find.text('확인한 내용'), findsOneWidget);
+    expect(find.text('지금 해야 할 일'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('요약 저장'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('요약 저장'), findsOneWidget);
+    expect(find.text('인쇄'), findsOneWidget);
     expect(find.text('복사'), findsOneWidget);
-    expect(find.text('닫기'), findsOneWidget);
+    expect(find.textContaining('합성'), findsNothing);
   });
 
   testWidgets('restores persisted conversation and report after refresh', (
@@ -793,7 +803,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
+      expect(find.text('AML 퇴원 후 내원 기록 참고 중'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('message-input')),
         '열이 39도예요',
@@ -838,7 +848,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('내원 기록의 호중구 감소 상태를 이번 판정에 적용했어요.'), findsOneWidget);
-      expect(find.text('합성 내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨'), findsOneWidget);
+      expect(find.text('내원 기록에서 항암치료 관련 호중구 감소 상태가 확인됨'), findsOneWidget);
       expect(find.text('추가로 확인할 내용이 있어요.'), findsNothing);
       expect(find.text('지금 의료진의 평가를 받으세요'), findsOneWidget);
     },
@@ -865,7 +875,7 @@ void main() {
         isTrue,
       );
       expect(localStore.selectedVisitRecordId, 'PROFILE_MULTI_PGHD_001');
-      expect(find.text('AML 퇴원 후 합성 내원 기록 참고 중'), findsOneWidget);
+      expect(find.text('AML 퇴원 후 내원 기록 참고 중'), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('message-input')),
@@ -939,9 +949,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('내 기록'));
+      await tester.tap(find.byTooltip('메뉴 열기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('채팅 내역'));
+      await tester.tap(find.text('이전 대화'));
       await tester.pumpAndSettle();
       expect(find.text('지난 발열 상담'), findsOneWidget);
 
@@ -987,14 +997,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('내 기록'));
+    await tester.tap(find.byTooltip('메뉴 열기'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('두 번째 합성 내원 기록'));
+    await tester.tap(find.text('내 기록'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('두 번째 내원 기록'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('이 기록을 새 채팅에서 참고'));
     await tester.pumpAndSettle();
 
-    expect(find.text('두 번째 합성 내원 기록 참고 중'), findsOneWidget);
+    expect(find.text('두 번째 내원 기록 참고 중'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -1035,13 +1047,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('내 기록'), findsOneWidget);
-      await tester.tap(find.byTooltip('내 기록'));
+      await tester.tap(find.byTooltip('메뉴 열기'));
       await tester.pumpAndSettle();
-      expect(find.text('병원 기록'), findsOneWidget);
-      expect(find.text('채팅 내역'), findsOneWidget);
+      await tester.tap(find.text('내 기록'));
+      await tester.pumpAndSettle();
+      expect(find.text('내원 기록'), findsOneWidget);
+      expect(find.text('이전 대화'), findsOneWidget);
 
-      await tester.tap(find.text('합성 병원 기록 추가'));
+      await tester.tap(find.text('기록 추가'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('visit-title-input')),
@@ -1087,11 +1100,13 @@ void main() {
         'unit': '10^9/L',
       });
       expect(localStore.selectedVisitRecordId, added.id);
-      expect(find.text('7월 21일 합성 외래 기록 참고 중'), findsOneWidget);
+      expect(find.text('7월 21일 외래 기록 참고 중'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('내 기록'));
+      await tester.tap(find.byTooltip('메뉴 열기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('7월 21일 합성 외래 기록'));
+      await tester.tap(find.text('내 기록'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7월 21일 외래 기록'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('수정'));
       await tester.pumpAndSettle();
@@ -1126,7 +1141,11 @@ void main() {
   testWidgets('keeps all technical evidence out of the user conversation', (
     tester,
   ) async {
-    await tester.pumpWidget(CareonApp(demoApi: FakeConversationApi()));
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      CareonApp(demoApi: FakeConversationApi(), enableDeveloperTools: true),
+    );
 
     await tester.enterText(
       find.byKey(const ValueKey('message-input')),
@@ -1215,8 +1234,13 @@ void main() {
   testWidgets('network failure appears as an assistant message', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      CareonApp(demoApi: FakeConversationApi(fail: true)),
+      CareonApp(
+        demoApi: FakeConversationApi(fail: true),
+        enableDeveloperTools: true,
+      ),
     );
 
     await tester.enterText(

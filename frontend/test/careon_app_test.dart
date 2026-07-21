@@ -94,7 +94,7 @@ void main() {
       expect(find.textContaining(forbidden), findsNothing);
     }
     expect(find.text('CareON은 의료진의 진단이나 치료를 대신하지 않습니다.'), findsOneWidget);
-    expect(find.text('열이 39도예요'), findsOneWidget);
+    expect(find.text('체온이 평소보다 높아요'), findsOneWidget);
   });
 
   testWidgets('developer tools require an explicit app configuration', (
