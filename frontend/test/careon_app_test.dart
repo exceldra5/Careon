@@ -257,6 +257,24 @@ void main() {
     expect(find.textContaining('urgent_evaluation'), findsNothing);
   });
 
+  testWidgets('empty conversation history offers a new conversation action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: CareonRecordsPage(
+          conversations: <CachedConversationSummary>[],
+          visitRecords: <SyntheticVisitRecord>[],
+          selectedVisitRecordId: null,
+          initialTab: 1,
+        ),
+      ),
+    );
+
+    expect(find.text('아직 저장된 대화가 없습니다.'), findsOneWidget);
+    expect(find.text('새 대화 시작'), findsOneWidget);
+  });
+
   testWidgets('desktop layout keeps chat primary with a calm context rail', (
     tester,
   ) async {
