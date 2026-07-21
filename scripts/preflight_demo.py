@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_DATABASE = ROOT / "data/vector-db/runtime-public-demo/multi-pghd-shareable-v0.1.sqlite3"
 PUBLIC_INDEX_ID = "CAREON_PUBLIC_TECHNICAL_DEMO_V01"
 PUBLIC_INDEX_VERSION = "multi-pghd-shareable-v0.1-ablation"
-CLINICAL_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3"
+CLINICAL_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3"
 CLINICAL_INDEX_ID = "CAREON_MULTI_PGHD_V01_ABLATION"
-CLINICAL_INDEX_VERSION = "multi-pghd-v0.1-ablation"
+CLINICAL_INDEX_VERSION = "multi-pghd-v0.2-ablation"
 
 
 @dataclass(frozen=True)

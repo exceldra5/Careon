@@ -16,7 +16,7 @@ from careon.rag.inspector import AblationVectorInspector
 from careon.testing.ablation import create_embedding_provider
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3"
+DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3"
 DEFAULT_INDEX_ID = "CAREON_MULTI_PGHD_V01_ABLATION"
 
 

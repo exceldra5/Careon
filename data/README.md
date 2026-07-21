@@ -78,9 +78,13 @@ Vector DB는 승인 근거 자체가 아니라 재생성 가능한 검색 산출
 `vector-db/local-ablation/`은 재배포가 허용되지 않은 로컬 section text를 포함할 수
 있으므로 Git에서 제외합니다. 이 경로의 index는 제품용 active index가 아니며,
 `docs/ablation/multi-pghd.md`의 ablation 명령으로만 재생성합니다. 현재 기본 index는
-`CAREON_MULTI_PGHD_V01_ABLATION`, 버전은 `multi-pghd-v0.1-ablation`입니다.
+`CAREON_MULTI_PGHD_V01_ABLATION`, 버전은 `multi-pghd-v0.2-ablation`입니다.
 
-`ablation/scenarios/multi-pghd-v0.1.json`은 완전한 합성 프로파일과 32개 대화의 단일
+`vector-db/runtime-public-demo/`는 CC BY 4.0 공개 근거 chunk만 사용한 hashing 기반
+candidate index입니다. SQLite 파일, source section과 재생성 명령을 함께 추적하므로
+원문 재배포 제한 자료 없이도 심사위원이 검색 파이프라인을 재현할 수 있습니다.
+
+`ablation/scenarios/multi-pghd-v0.2.json`은 완전한 합성 프로파일과 34개 대화의 단일
 원본입니다. 실제 환자 사례를 변형해 추가하지 않습니다. `ablation/results/`에는
 시나리오별 expected/actual 값, 모델·Rule·manifest·index 버전과 checksum이 포함된
 기술 평가 결과만 저장하며 이를 임상 승인 자료로 해석하지 않습니다.

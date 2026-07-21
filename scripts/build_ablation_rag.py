@@ -14,7 +14,7 @@ DEFAULT_MANIFEST = ROOT / "data/evidence/manifest/ablation/multi-pghd-v0.1.json"
 DEFAULT_SECTIONS = (
     ROOT / "data/evidence/pending-permission/2026-07-19/ablation/multi-pghd-sections-v0.1.json"
 )
-DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.1.sqlite3"
+DEFAULT_DATABASE = ROOT / "data/vector-db/local-ablation/multi-pghd-v0.2.sqlite3"
 DEFAULT_INDEX_ID = "CAREON_MULTI_PGHD_V01_ABLATION"
 
 
