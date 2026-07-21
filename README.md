@@ -115,6 +115,7 @@ tests/harness/                하네스 검증 테스트
 - [하네스 팀 명세](docs/harness/careon/team-spec.md)
 - [현재 작업 범위](_workspace/00_scope.md)
 - [3~5분 데모 대본](docs/submission/demo_script_3_to_5_minutes.md)
+- [영상 녹화용 사용자 시나리오 10선](docs/submission/video_recording_scenarios_10.md)
 
 ## macOS 설치
 
