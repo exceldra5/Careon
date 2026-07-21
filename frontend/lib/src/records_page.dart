@@ -85,7 +85,10 @@ class _ConversationRecords extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.chat_bubble_outline),
               title: Text(summary.title),
-              subtitle: Text('최근 대화 ${_dateTime(summary.updatedAt)}'),
+              subtitle: Text(
+                '${_conversationStatus(summary.finalStatus)} · '
+                '최근 대화 ${_dateTime(summary.updatedAt)}',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(
                 context,
@@ -95,6 +98,15 @@ class _ConversationRecords extends StatelessWidget {
     ],
   );
 }
+
+String _conversationStatus(String? status) => switch (status) {
+  'urgent_evaluation' || 'contact_clinician' => '의료진 확인 필요',
+  'needs_info' => '추가 정보 필요',
+  'abstain' => '안내 보류',
+  'self_care' => '확인 완료',
+  'configuration_blocked' => '안내 준비 중',
+  _ => '상태 미확인',
+};
 
 class _VisitRecords extends StatelessWidget {
   const _VisitRecords({

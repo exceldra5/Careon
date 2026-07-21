@@ -24,6 +24,7 @@ class CachedConversationSummary {
     required this.createdAt,
     required this.updatedAt,
     required this.visitRecordId,
+    this.finalStatus,
   });
 
   factory CachedConversationSummary.fromJson(Map<String, Object?> json) {
@@ -33,6 +34,7 @@ class CachedConversationSummary {
       'created_at',
       'updated_at',
       'visit_record_id',
+      'final_status',
     });
     return CachedConversationSummary(
       sessionId: _requiredString(json, 'session_id'),
@@ -40,6 +42,7 @@ class CachedConversationSummary {
       createdAt: DateTime.parse(_requiredString(json, 'created_at')),
       updatedAt: DateTime.parse(_requiredString(json, 'updated_at')),
       visitRecordId: _nullableString(json, 'visit_record_id'),
+      finalStatus: _nullableString(json, 'final_status'),
     );
   }
 
@@ -48,6 +51,7 @@ class CachedConversationSummary {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? visitRecordId;
+  final String? finalStatus;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'session_id': sessionId,
@@ -55,6 +59,7 @@ class CachedConversationSummary {
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
     'visit_record_id': visitRecordId,
+    'final_status': finalStatus,
   };
 }
 

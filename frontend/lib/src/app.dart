@@ -260,6 +260,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
         createdAt: snapshot.createdAt,
         updatedAt: updatedAt,
         visitRecordId: profileFixtureId is String ? profileFixtureId : null,
+        finalStatus: snapshot.turns.last.response.status.wireValue,
       ),
     );
   }
@@ -267,6 +268,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
   Future<void> _cacheConversationTurn({
     required String sessionId,
     required String firstMessage,
+    required DecisionStatus finalStatus,
   }) async {
     if (widget.localDataStore == null) return;
     CachedConversationSummary? existing;
@@ -284,6 +286,7 @@ class _CareonHomePageState extends State<CareonHomePage> {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
         visitRecordId: existing?.visitRecordId ?? _selectedVisitRecordId,
+        finalStatus: finalStatus.wireValue,
       ),
     );
   }
@@ -354,7 +357,11 @@ class _CareonHomePageState extends State<CareonHomePage> {
           }
         }
       });
-      await _cacheConversationTurn(sessionId: sessionId, firstMessage: message);
+      await _cacheConversationTurn(
+        sessionId: sessionId,
+        firstMessage: message,
+        finalStatus: response.status,
+      );
     } on AblationDemoApiException catch (error) {
       if (!mounted) return;
       setState(() {
