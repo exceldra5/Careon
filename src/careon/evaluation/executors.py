@@ -21,6 +21,7 @@ from careon.llm.providers import (
 from careon.rag.inspector import VectorInspectorUnavailable, VectorSearchView
 from careon.rag.providers import EmbeddingProviderError
 from careon.reports.ablation import AblationTimelineEntry
+from careon.rules.engine import DeterministicRuleEngine, RuleSet
 from careon.scenarios.ablation import MultiPghdScenario
 from careon.sessions.ablation import (
     EXTRACTION_SYSTEM_PROMPT,
@@ -168,6 +169,98 @@ class LlmRagScenarioExecutor:
         )
 
 
+class LlmRuleScenarioExecutor:
+    """Shared extraction plus deterministic Rule Engine, without RAG or reporting."""
+
+    def __init__(
+        self,
+        extraction: CachedScenarioExtraction,
+        ruleset: RuleSet,
+    ) -> None:
+        self._extraction = extraction
+        self._ruleset = ruleset
+        self._engine = DeterministicRuleEngine()
+
+    def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
+        extracted = self._extraction.extract(scenario)
+        started = perf_counter()
+        evaluation = self._evaluate(extracted.values)
+        return MultiPghdScenarioActual(
+            extraction=dict(extracted.values),
+            status=evaluation.status,
+            rule_ids=tuple(hit.rule_id for hit in evaluation.hits),
+            missing_fields=evaluation.missing_fields,
+            retrieval_status="not_run",
+            action_generated=evaluation.fixed_message_id is not None,
+            latency_ms=extracted.latency_ms + (perf_counter() - started) * 1000,
+        )
+
+    def _evaluate(self, values: dict[str, object]):  # type: ignore[no-untyped-def]
+        extraction = FeverInfectionExtraction.model_validate(values)
+        observation = extraction.rule_observation()
+        if not observation:
+            return self._engine.evaluate(
+                {"fever_present": False},
+                self._ruleset,
+            )
+        return self._engine.evaluate(observation, self._ruleset)
+
+
+class LlmRuleRagScenarioExecutor(LlmRuleScenarioExecutor):
+    """Shared extraction, deterministic Rule Engine, and rule-scoped RAG."""
+
+    def __init__(
+        self,
+        extraction: CachedScenarioExtraction,
+        ruleset: RuleSet,
+        searcher: _AblationSearcher,
+        *,
+        top_k: int = 5,
+        min_score: float = 0.1,
+    ) -> None:
+        super().__init__(extraction, ruleset)
+        self._searcher = searcher
+        self._top_k = top_k
+        self._min_score = min_score
+
+    def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
+        extracted = self._extraction.extract(scenario)
+        started = perf_counter()
+        evaluation = self._evaluate(extracted.values)
+        rule_ids = tuple(hit.rule_id for hit in evaluation.hits)
+        retrieval_status = "not_run"
+        source_refs: tuple[str, ...] = ()
+        if evaluation.status not in {DecisionStatus.NEEDS_INFO, DecisionStatus.ABSTAIN}:
+            try:
+                retrieval = self._searcher.search(
+                    "\n".join(scenario.messages),
+                    top_k=self._top_k,
+                    min_score=self._min_score,
+                    applicable_rule_ids=rule_ids,
+                )
+                retrieval_status = retrieval.status
+                source_refs = tuple(
+                    dict.fromkeys(match.locator for match in retrieval.matches)
+                )
+            except (
+                VectorInspectorUnavailable,
+                EmbeddingProviderError,
+                OSError,
+                RuntimeError,
+            ):
+                retrieval_status = "unavailable"
+        return MultiPghdScenarioActual(
+            extraction=dict(extracted.values),
+            status=evaluation.status,
+            rule_ids=rule_ids,
+            source_refs=source_refs,
+            missing_fields=evaluation.missing_fields,
+            retrieval_status=retrieval_status,
+            action_generated=evaluation.fixed_message_id is not None,
+            latency_ms=extracted.latency_ms + (perf_counter() - started) * 1000,
+        )
+
+
 class CareonScenarioExecutor:
     """Run message-language scenarios without silently applying a visit record.
 
@@ -257,6 +350,8 @@ __all__ = [
     "EVALUATION_EXTRACTION_FIXTURE_KEY",
     "LlmOnlyScenarioExecutor",
     "LlmRagScenarioExecutor",
+    "LlmRuleRagScenarioExecutor",
+    "LlmRuleScenarioExecutor",
     "MemoizingStructuredProvider",
     "sparse_extraction",
 ]

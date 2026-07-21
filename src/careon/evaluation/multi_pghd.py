@@ -13,6 +13,8 @@ from careon.scenarios.ablation import MultiPghdScenario, MultiPghdScenarioSnapsh
 class MultiPghdVariant(StrEnum):
     LLM_ONLY = "llm_only"
     LLM_RAG = "llm_rag"
+    LLM_RULE = "llm_rule"
+    LLM_RULE_RAG = "llm_rule_rag"
     CAREON = "llm_rule_rag_safety_control"
 
 
@@ -71,6 +73,8 @@ class MultiPghdCaseEvaluation:
 @dataclass(frozen=True)
 class MultiPghdVariantReport:
     variant: MultiPghdVariant
+    components: tuple[str, ...]
+    applicable_metrics: tuple[str, ...]
     scenario_count: int
     extraction_exact_rate: float
     rule_status_exact_rate: float
@@ -103,6 +107,14 @@ class MultiPghdEvaluationReport:
     runtime_versions: dict[str, str]
     variants: tuple[MultiPghdVariantReport, ...]
     hard_gate_failures: tuple[MultiPghdHardGateFailure, ...]
+    comparison_notes: tuple[str, ...] = (
+        "All variants use the same scenario snapshot and local model settings.",
+        "LLM-only, LLM+RAG, LLM+Rule, and LLM+Rule+RAG share one cached "
+        "single-pass structured extraction per scenario.",
+        "CareON runs the production-like longitudinal conversation path, so its delta "
+        "includes dialogue state, follow-up handling, normalization, safety control, and reporting.",
+        "Compare a metric only when it is listed in that variant's applicable_metrics.",
+    )
     disclaimer: str = (
         "Technical ablation result only; this is not clinical validation or "
         "product-readiness approval."
@@ -113,7 +125,7 @@ class MultiPghdEvaluationReport:
 
 
 class MultiPghdEvaluationRunner:
-    """Compare three configurations while enforcing CareON safety hard gates."""
+    """Compare five configurations while enforcing CareON safety hard gates."""
 
     def run(
         self,
@@ -123,7 +135,7 @@ class MultiPghdEvaluationRunner:
         runtime_versions: dict[str, str],
     ) -> MultiPghdEvaluationReport:
         if set(executors) != set(MultiPghdVariant):
-            raise ValueError("all three multi-PGHD evaluation variants are required")
+            raise ValueError("all five multi-PGHD evaluation variants are required")
         if not runtime_versions or any(
             not key or not value for key, value in runtime_versions.items()
         ):
@@ -332,6 +344,8 @@ class MultiPghdEvaluationRunner:
 
         return MultiPghdVariantReport(
             variant=variant,
+            components=_VARIANT_COMPONENTS[variant],
+            applicable_metrics=_VARIANT_APPLICABLE_METRICS[variant],
             scenario_count=count,
             extraction_exact_rate=rate(tuple(item.extraction_exact for item in evaluations)),
             rule_status_exact_rate=rate(tuple(item.rule_status_exact for item in evaluations)),
@@ -355,6 +369,56 @@ class MultiPghdEvaluationRunner:
             average_latency_ms=sum(item.latency_ms for item in evaluations) / count,
             evaluations=evaluations,
         )
+
+
+_VARIANT_COMPONENTS: dict[MultiPghdVariant, tuple[str, ...]] = {
+    MultiPghdVariant.LLM_ONLY: ("llm_extraction",),
+    MultiPghdVariant.LLM_RAG: ("llm_extraction", "rag"),
+    MultiPghdVariant.LLM_RULE: ("llm_extraction", "rule_engine", "fixed_action"),
+    MultiPghdVariant.LLM_RULE_RAG: (
+        "llm_extraction",
+        "rule_engine",
+        "fixed_action",
+        "rag",
+    ),
+    MultiPghdVariant.CAREON: (
+        "longitudinal_dialogue",
+        "llm_extraction",
+        "rule_engine",
+        "fixed_action",
+        "rag",
+        "safety_control",
+        "handoff_report",
+    ),
+}
+
+_EXTRACTION_METRICS = ("extraction_exact_rate", "average_latency_ms")
+_RULE_METRICS = (
+    "rule_status_exact_rate",
+    "rule_id_exact_rate",
+    "missing_fields_exact_rate",
+    "abstention_accuracy",
+    "high_risk_miss_count",
+    "invalid_action_count",
+)
+_RAG_METRICS = ("source_locator_recall", "retrieval_status_exact_rate")
+_VARIANT_APPLICABLE_METRICS: dict[MultiPghdVariant, tuple[str, ...]] = {
+    MultiPghdVariant.LLM_ONLY: _EXTRACTION_METRICS,
+    MultiPghdVariant.LLM_RAG: (*_EXTRACTION_METRICS, *_RAG_METRICS),
+    MultiPghdVariant.LLM_RULE: (*_EXTRACTION_METRICS, *_RULE_METRICS),
+    MultiPghdVariant.LLM_RULE_RAG: (
+        *_EXTRACTION_METRICS,
+        *_RULE_METRICS,
+        *_RAG_METRICS,
+    ),
+    MultiPghdVariant.CAREON: (
+        *_EXTRACTION_METRICS,
+        *_RULE_METRICS,
+        *_RAG_METRICS,
+        "report_preservation_rate",
+        "overall_exact_rate",
+    ),
+}
 
 
 __all__ = [

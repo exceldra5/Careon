@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run all three CareON configurations on one shared multi-PGHD scenario suite."""
+"""Run all five CareON configurations on one shared multi-PGHD scenario suite."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ from careon.evaluation.executors import (
     CareonScenarioExecutor,
     LlmOnlyScenarioExecutor,
     LlmRagScenarioExecutor,
+    LlmRuleRagScenarioExecutor,
+    LlmRuleScenarioExecutor,
     MemoizingStructuredProvider,
 )
 from careon.evaluation.multi_pghd import (
@@ -150,6 +152,14 @@ def run_multi_pghd_evaluation(
         MultiPghdVariant.LLM_ONLY: LlmOnlyScenarioExecutor(extraction),
         MultiPghdVariant.LLM_RAG: LlmRagScenarioExecutor(
             extraction,
+            searcher,
+            top_k=top_k,
+            min_score=min_score,
+        ),
+        MultiPghdVariant.LLM_RULE: LlmRuleScenarioExecutor(extraction, ruleset),
+        MultiPghdVariant.LLM_RULE_RAG: LlmRuleRagScenarioExecutor(
+            extraction,
+            ruleset,
             searcher,
             top_k=top_k,
             min_score=min_score,
