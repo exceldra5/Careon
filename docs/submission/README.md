@@ -8,6 +8,7 @@ PPT 파일과 녹화 영상 자체는 포함하지 않으며, 모든 장면은 �
 | 목적 | 문서 | 사용 방법 |
 |---|---|---|
 | 3~5분 대표 영상 | [3~5분 제출 영상 대본](demo_script_3_to_5_minutes.md) | 시간 순서대로 읽으며 대표 사용자 흐름 촬영 |
+| 실제 Chrome 촬영본 | [Chrome 실연 기반 영상 스토리보드](chrome_recording_storyboard.md) | 실제 실행 화면 10장과 장면별 입력·설명 대본 사용 |
 | 여러 상황 보조 영상 | [영상 녹화용 사용자 시나리오 10선](video_recording_scenarios_10.md) | 필요한 안전 기능별 촬영 카드 선택 |
 | 화면별 구두 설명 | [화면별 녹화·구두 설명 가이드](screen_narration_guide.md) | 각 화면의 핵심 메시지와 금지 표현 확인 |
 | 발표자료 제작 | [발표자료 제작 계획과 슬라이드별 대본](presentation_plan_and_slide_script.md) | 슬라이드 내용·화면 캡처·발표자 노트 작성 |

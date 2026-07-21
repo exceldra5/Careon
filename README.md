@@ -116,6 +116,7 @@ tests/harness/                하네스 검증 테스트
 - [현재 작업 범위](_workspace/00_scope.md)
 - [최종 제출 준비 문서 안내](docs/submission/README.md)
 - [3~5분 데모 대본](docs/submission/demo_script_3_to_5_minutes.md)
+- [Chrome 실연 기반 영상 스토리보드](docs/submission/chrome_recording_storyboard.md)
 - [영상 녹화용 사용자 시나리오 10선](docs/submission/video_recording_scenarios_10.md)
 - [화면별 녹화·구두 설명 가이드](docs/submission/screen_narration_guide.md)
 - [발표자료 제작 계획과 슬라이드별 대본](docs/submission/presentation_plan_and_slide_script.md)
