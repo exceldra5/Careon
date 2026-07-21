@@ -30,6 +30,7 @@ from careon.sessions.ablation import (
 )
 
 EVALUATION_EXTRACTION_FIXTURE_KEY = "multi-pghd-evaluation-extraction-v0.1"
+EVALUATION_CONTEXT_VERSION = "message-only-v0.1"
 _TEXT_ONLY_FIELDS = frozenset({"symptom_onset_text", "symptom_duration_text"})
 _OutputModel = TypeVar("_OutputModel", bound=BaseModel)
 
@@ -168,15 +169,20 @@ class LlmRagScenarioExecutor:
 
 
 class CareonScenarioExecutor:
-    """Full safety-controlled processor over every turn of one synthetic scenario."""
+    """Run message-language scenarios without silently applying a visit record.
+
+    A patient profile may be supplied for a dedicated context-aware scenario suite.
+    The shared multi-PGHD language suite intentionally defaults to an empty profile so
+    its extraction and follow-up expectations are determined only by its messages.
+    """
 
     def __init__(
         self,
         processor: AblationDemoProcessor,
-        patient_profile: SyntheticPatientProfile,
+        patient_profile: SyntheticPatientProfile | None = None,
     ) -> None:
         self._processor = processor
-        self._patient_profile = patient_profile
+        self._patient_profile = patient_profile or SyntheticPatientProfile()
 
     def execute(self, scenario: MultiPghdScenario) -> MultiPghdScenarioActual:
         started = perf_counter()
@@ -247,6 +253,7 @@ def sparse_extraction(
 __all__ = [
     "CachedScenarioExtraction",
     "CareonScenarioExecutor",
+    "EVALUATION_CONTEXT_VERSION",
     "EVALUATION_EXTRACTION_FIXTURE_KEY",
     "LlmOnlyScenarioExecutor",
     "LlmRagScenarioExecutor",

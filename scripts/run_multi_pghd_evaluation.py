@@ -11,6 +11,7 @@ from pathlib import Path
 
 from careon.actions.ablation import AblationActionCatalogLoader
 from careon.evaluation.executors import (
+    EVALUATION_CONTEXT_VERSION,
     CachedScenarioExtraction,
     CareonScenarioExecutor,
     LlmOnlyScenarioExecutor,
@@ -153,10 +154,7 @@ def run_multi_pghd_evaluation(
             top_k=top_k,
             min_score=min_score,
         ),
-        MultiPghdVariant.CAREON: CareonScenarioExecutor(
-            processor,
-            snapshot.synthetic_profile,
-        ),
+        MultiPghdVariant.CAREON: CareonScenarioExecutor(processor),
     }
     return MultiPghdEvaluationRunner().run(
         snapshot,
@@ -165,6 +163,7 @@ def run_multi_pghd_evaluation(
             "actions": action_catalog.version,
             "database_sha256": str(build_result["database_sha256"]),
             "embedding": embedding.model,
+            "evaluation_context": EVALUATION_CONTEXT_VERSION,
             "extraction": EXTRACTION_VERSION,
             "index": str(build_result["index_version"]),
             "llm": llm_model,
