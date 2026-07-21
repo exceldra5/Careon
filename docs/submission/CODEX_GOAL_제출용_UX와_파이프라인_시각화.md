@@ -398,4 +398,3 @@ flutter build web --release
 그 외의 안전한 로컬 구현, 테스트, 브라우저 검증과 local commit은 사용자 확인 없이
 계속 진행한다.
 ```
-
